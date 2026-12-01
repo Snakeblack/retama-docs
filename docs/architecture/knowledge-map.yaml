@@ -1,0 +1,296 @@
+{
+  "schema": "ospec-knowledge-map/v1",
+  "profile": "public-library",
+  "slots": [
+    {
+      "id": "business.problem",
+      "dimension": "business",
+      "state": "confirmed",
+      "decisions": [
+        "system-boundaries"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 5 (2026-11-30): una sola persona no puede maquetar y subir a mano hasta seis PDF por proyecto en cada entrega, y los documentos se quedan desfasados respecto a lo que el proyecto ya tiene escrito; la prioridad es automatizar y reutilizar ese contenido"
+      }
+    },
+    {
+      "id": "business.goals",
+      "dimension": "business",
+      "state": "confirmed",
+      "decisions": [
+        "test-strategy"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 5 (2026-11-30): el área de clientes publica desde su CI sus seis documentos, sin maquetarlos ni subirlos a mano, y un proyecto nuevo puede hacerlo sin copiar la plantilla ni el código del generador; el segundo caso se puede probar con un proyecto de ejemplo. Sin plazos ni otras cifras"
+      }
+    },
+    {
+      "id": "business.constraints",
+      "dimension": "business",
+      "state": "confirmed",
+      "decisions": [
+        "trust-boundaries",
+        "technology-choice"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 5 (2026-11-30): (1) repositorio público, sin datos de clientes ni credenciales y sin depender de repositorios privados; sus ficheros hablan del área de clientes de Retama y describen su API de publicación, pero no nombran repositorios privados ni copian sus textos; (2) coste casi cero en servicios de terceros; (3) RGPD: los datos personales y los de clientes se guardan en la UE, también en logs y copias, y guardarlos fuera exige un ADR y el OK del usuario; (4) contrato de publicación v1 del área de clientes: hasta 10 MB por PDF y 20 documentos visibles por proyecto, cada versión es la siguiente a la que ve el cliente y, desde la 2, incluye de 1 a 20 cambios, y una versión publicada no se sustituye; (5) PDF con Typst, sin navegador. Sin fecha límite"
+      }
+    },
+    {
+      "id": "functional.actors",
+      "dimension": "functional",
+      "state": "confirmed",
+      "decisions": [
+        "system-boundaries"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 6 (2026-11-30): solo proyectos de Retama: quien mantiene el generador, quien prepara y revisa los documentos de cada proyecto con ayuda de agentes, el CI que los genera y publica, y el cliente que los lee; ospec y el área de clientes son sistemas externos; el código es visible, pero no se ofrece soporte a terceros"
+      }
+    },
+    {
+      "id": "functional.capabilities",
+      "dimension": "functional",
+      "state": "confirmed",
+      "decisions": [
+        "system-boundaries"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 6 (2026-11-30): la primera versión completa incluye los seis documentos, los mínimos por tipo de proyecto y los documentos a medida. Primer tramo: el documento funcional recorre todo el camino con un JSON de ejemplo (validación, PDF con la plantilla y publicación en el servidor simulado). retama-docs define qué secciones admite cada documento y excluye las demás, ospec da a cada sección un identificador estable y alguien revisa el PDF antes de declarar la versión"
+      }
+    },
+    {
+      "id": "functional.exclusions",
+      "dimension": "functional",
+      "state": "confirmed",
+      "decisions": [
+        "system-boundaries"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 6 (2026-11-30): fuera de la primera versión completa: (1) propuestas, presupuestos y facturas; (2) compartir código o piezas de marca con las plantillas comerciales privadas; (3) editar o generar documentos en la web, porque el área de clientes solo aloja los PDF; (4) retirar o restaurar versiones, que solo puede hacer el operador desde el área de clientes; (5) otros formatos y traducciones: solo PDF en el idioma del proyecto; (6) crear diagramas: solo figuras ya hechas con texto alternativo, y cómo se crean las del PSA se decide antes de empezar ese documento"
+      }
+    },
+    {
+      "id": "team.shape",
+      "dimension": "team",
+      "state": "confirmed",
+      "decisions": [
+        "deployment-topology",
+        "technology-choice"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 1 (2026-11-30): una persona senior que trabaja con agentes de IA"
+      }
+    },
+    {
+      "id": "team.production-owner",
+      "dimension": "team",
+      "state": "confirmed",
+      "decisions": [
+        "operability"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 1 (2026-11-30): el mantenedor de retama-docs publica las versiones corregidas y cada proyecto adopta la suya al actualizar la versión fijada; no hay servicio en producción"
+      }
+    },
+    {
+      "id": "quality.drivers",
+      "dimension": "quality",
+      "state": "confirmed",
+      "decisions": [
+        "system-boundaries",
+        "deployment-topology"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 2 (2026-11-30): los cinco, por prioridad: publicación segura, confianza, compatibilidad del contrato, estabilidad con la versión fijada y PDF accesible e imprimible; sin medidas numéricas. Escenarios en quality_scenarios"
+      }
+    },
+    {
+      "id": "architecture.boundaries",
+      "dimension": "architecture",
+      "state": "confirmed",
+      "decisions": [
+        "system-boundaries",
+        "integration-style"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 3 (2026-11-30): ospec exporta las fuentes del proyecto (brief, alcance, baseline, ADRs, roadmap y lo escrito aparte) sin conocer los documentos de Retama; retama-docs compone los documentos (secciones, orden y títulos) y pone la plantilla; la app aloja las versiones publicadas"
+      }
+    },
+    {
+      "id": "architecture.data",
+      "dimension": "architecture",
+      "state": "confirmed",
+      "decisions": [
+        "data-ownership"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 3 (2026-11-30): cada proyecto declara la versión de cada documento y sus cambios en un fichero versionado de su repositorio, sin huella del contenido, con un formato que define retama-docs; retama-docs no guarda nada entre ejecuciones y el área de clientes conserva las versiones publicadas"
+      }
+    },
+    {
+      "id": "architecture.integration",
+      "dimension": "architecture",
+      "state": "confirmed",
+      "decisions": [
+        "integration-style",
+        "contract-evolution"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 3 (2026-11-30): ospec entrega un JSON que declara la versión del contrato, con un conjunto cerrado de bloques (títulos, párrafos, listas, tablas, código y figuras con texto alternativo); ospec convierte el Markdown y retama-docs rechaza un bloque desconocido; el esquema y los ejemplos están en retama-docs"
+      }
+    },
+    {
+      "id": "architecture.deployment",
+      "dimension": "architecture",
+      "state": "confirmed",
+      "decisions": [
+        "deployment-topology"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 3 (2026-11-30): sin servicio desplegado; el CI de cada proyecto descarga retama-docs por el SHA completo del commit; retama-docs fija la versión y el SHA-256 de Typst y lo comprueba antes de ejecutarlo; las fuentes van en el repositorio si su licencia lo permite"
+      }
+    },
+    {
+      "id": "architecture.trust",
+      "dimension": "architecture",
+      "state": "confirmed",
+      "decisions": [
+        "trust-boundaries"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 9 (2026-12-01): dos jobs: el primero ejecuta ospec, retama-docs y Typst, y genera y valida los PDF sin la credencial; el segundo los recibe en un artefacto de 1 día, los vuelve a validar como no fiables y los publica sin ejecutar ospec ni Typst. Publica retama-docs, descargado por el SHA completo del commit y solo con Node: el destino está en su código, y la credencial se envía solo al área de clientes, por HTTPS, sin seguir redirecciones y sin aparecer en logs ni argumentos. Un proyecto con datos personales o de clientes no lo usa sin un ADR propio con el OK del usuario (datos, región, garantía de transferencia y por qué no hay opción en la UE); no está confirmado dónde guarda GitHub los artefactos con el plan actual. Los PDF se revisan en local, con las mismas versiones que el CI, antes de declarar la versión; el CI del PR los genera y valida, pero no los guarda. GitHub protege main cuando exista el primer check: PR también para los administradores, rama al día, CI en verde y sin force push"
+      }
+    },
+    {
+      "id": "technology.stack",
+      "dimension": "technology",
+      "state": "confirmed",
+      "decisions": [
+        "technology-choice"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 7 (2026-12-01): TypeScript en Node 26, sin compilar, con la versión de Node que fija retama-docs y no la del proyecto; ningún paquete de npm al ejecutarse en los proyectos; validador propio, que las pruebas contrastan con Ajv sobre los ejemplos del contrato; node:test, tsc, Biome y pnpm con versiones fijadas; Typst 0.15.1 como última versión consultada el 2026-11-30; las páginas PNG de Typst se comparan con referencias aprobadas, tras comprobar en el primer tramo que salen iguales en local y en el CI"
+      }
+    },
+    {
+      "id": "technology.licenses",
+      "dimension": "technology",
+      "state": "confirmed",
+      "decisions": [
+        "technology-choice"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 7 (2026-12-01): código con MIT y Commons Clause, la misma licencia que ospec-workflow; el nombre y el logo de Retama quedan fuera; Stack Sans Headline y Text van en el repositorio con su copyright y su licencia OFL 1.1 (sin nombre reservado, consultada el 2026-11-30); Typst (Apache 2.0) no se redistribuye. El titular se confirma al escribir el fichero de licencia"
+      }
+    },
+    {
+      "id": "operation.observability",
+      "dimension": "operation",
+      "state": "confirmed",
+      "decisions": [
+        "operability"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 8 (2026-12-01): el job del CI de cada proyecto falla e indica el documento, el campo y qué hay que corregir, sin mostrar el contenido ni la credencial; sin telemetría ni vista conjunta de los fallos; GitHub avisa a quien lanzó el workflow si tiene activadas esas notificaciones"
+      }
+    },
+    {
+      "id": "operation.backup",
+      "dimension": "operation",
+      "state": "confirmed",
+      "decisions": [
+        "data-ownership",
+        "operability"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 8 (2026-12-01): sin copia aparte: el código, las fuentes y las páginas de referencia están en Git (GitHub y el clon de quien lo mantiene), y los PDF publicados, en el área de clientes, con sus propias copias. Si falla una descarga, no se publica una versión nueva y las anteriores siguen disponibles; si desaparece el binario fijado de Typst, se busca una copia con el mismo SHA-256 o se pasa a otra versión"
+      }
+    },
+    {
+      "id": "delivery.environments",
+      "dimension": "delivery",
+      "state": "confirmed",
+      "decisions": [
+        "delivery-target",
+        "deployment-topology"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 4 (2026-11-30): sin servicio desplegado; el CI genera los PDF con el Typst real y datos inventados, y prueba la publicación contra un servidor local simulado, sin credenciales; el área de clientes de Retama adopta cada versión antes que los proyectos de clientes. Flujo de proyecto propio: solo main y un PR en vuelo. Ajustado en la ronda 9 (2026-12-01): una versión por cambio, en el último commit de su PR, porque main estará protegida"
+      }
+    },
+    {
+      "id": "delivery.versioning",
+      "dimension": "delivery",
+      "state": "confirmed",
+      "decisions": [
+        "contract-evolution",
+        "delivery-target"
+      ],
+      "source": {
+        "kind": "user",
+        "ref": "ronda 4 (2026-11-30): SemVer en serie 0.x hasta que el área de clientes de Retama publique sus documentos con el generador (entonces, 1.0.0); en 0.x, un cambio incompatible sube la versión menor. Rompe la compatibilidad dejar de admitir una versión del contrato de contenido o del fichero de versiones del proyecto, o cambiar de forma incompatible cómo lo invoca el CI; un cambio de aspecto no la rompe, pero va en el CHANGELOG. La versión del contrato es independiente de la del generador: una nueva se añade sin quitar la anterior, y retirar una rompe la compatibilidad"
+      }
+    }
+  ],
+  "quality_scenarios": [
+    {
+      "id": "safe-publication",
+      "origin": "El CI de un proyecto",
+      "stimulus": "Genera y publica los documentos, y uno está incompleto, no es válido o su PDF pasa de 10 MB, o la publicación se corta a medias",
+      "environment": "CI de un proyecto, con el área de clientes en producción, donde una versión publicada no se sustituye",
+      "artifact": "Generación, validación y publicación de los documentos",
+      "response": "Todos los documentos se generan y validan antes de publicar el primero: si uno falla, no se publica ninguno y el error dice qué corregir. Si la publicación se corta, repetirla publica lo que falta sin duplicar versiones"
+    },
+    {
+      "id": "ci-trust",
+      "origin": "Un tercero que altera una descarga, o un error del propio generador",
+      "stimulus": "El generador se descarga y se ejecuta con el contenido del cliente y la credencial de publicación de su proyecto",
+      "environment": "CI de un proyecto de cliente; el repositorio del generador es público",
+      "artifact": "Instalación del generador, credencial de publicación y contenido de los documentos",
+      "response": "Solo se ejecuta la versión fijada, con su integridad comprobada. La credencial solo se envía a la app y no sale en logs ni en argumentos. Ningún dato de cliente llega al repositorio público ni a terceros"
+    },
+    {
+      "id": "contract-compatibility",
+      "origin": "ospec",
+      "stimulus": "Exporta el contenido con una versión del contrato que el generador no admite",
+      "environment": "CI de un proyecto, con ospec y el generador en versiones que avanzan por separado",
+      "artifact": "Contrato del contenido exportado y su lectura",
+      "response": "El generador rechaza el contenido y dice qué hay que actualizar, y nunca genera un PDF a medias"
+    },
+    {
+      "id": "pinned-stability",
+      "origin": "El mantenedor del generador",
+      "stimulus": "Publica una versión nueva del generador",
+      "environment": "Proyectos con una versión anterior fijada",
+      "artifact": "Generador, plantilla, motor y fuentes",
+      "response": "Los documentos de un proyecto no cambian hasta que este adopta la versión nueva. Con la misma entrada y la misma versión, el contenido y el aspecto son iguales, aunque los bytes del PDF varíen"
+    },
+    {
+      "id": "accessible-printable-pdf",
+      "origin": "Una persona del cliente",
+      "stimulus": "Lee un documento con un lector de pantalla o lo imprime",
+      "environment": "PDF descargado del área de clientes",
+      "artifact": "Plantilla y PDF generado",
+      "response": "El lector de pantalla encuentra los títulos, el orden de lectura y los textos alternativos, y el documento impreso se lee bien"
+    }
+  ]
+}

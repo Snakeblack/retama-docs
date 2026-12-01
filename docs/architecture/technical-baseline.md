@@ -1,0 +1,194 @@
+# Technical baseline: retama-docs
+
+- Estado: foundation completada el 2026-12-01. Las respuestas de cada ronda están en `knowledge-map.yaml`
+
+## Context and boundaries
+
+ospec exporta las fuentes de un proyecto, retama-docs compone los documentos y crea los PDF, y el área de clientes
+guarda y muestra las versiones publicadas (ADR 0001). retama-docs se ejecuta en local y en el CI de cada proyecto, sin
+ningún servicio propio (ADR 0004).
+
+| Actor o sistema | Relación | Fuente |
+| --- | --- | --- |
+| Quien prepara los documentos, con ayuda de agentes | Escribe las fuentes, revisa los PDF en local y declara las versiones | Usuario, rondas 6 y 9 |
+| CI de cada proyecto | Genera sin la credencial y publica con ella en otro job | Usuario, ronda 9 |
+| Quien mantiene retama-docs | Publica las versiones corregidas, que cada proyecto adopta al cambiar el commit fijado | Usuario, ronda 1 |
+| ospec | Exporta las fuentes sin conocer los documentos de Retama | Usuario, ronda 3 |
+| Área de clientes de Retama | Recibe y guarda las versiones. Es el primer proyecto que adopta cada versión de retama-docs | Usuario, rondas 3 y 4 |
+| Cliente | Lee los PDF en el área de clientes | Usuario, ronda 6 |
+
+En el CI de un proyecto, una publicación sigue estos pasos:
+
+1. En el job sin credencial, ospec exporta el contenido. retama-docs lo valida junto con el fichero de versiones,
+   compone los documentos, crea los PDF y los comprueba. Si todos son válidos, los guarda con su manifiesto en un
+   artefacto de 1 día.
+2. En el job con credencial, retama-docs vuelve a validar el artefacto, sin fiarse de él, y publica los documentos. Este
+   job no ejecuta ospec ni Typst.
+
+Lo que queda fuera está en [el alcance funcional](../product/functional-scope.md#fuera-de-alcance).
+
+## Components and data
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `src/contract/` | Valida el contenido con una versión admitida de su contrato |
+| `src/versions/` | Valida el fichero de versiones del proyecto |
+| `src/compose/` | Elige las secciones permitidas de cada documento, su orden y sus títulos |
+| `src/render/` | Descarga y comprueba Typst, crea los PDF y los valida |
+| `src/publish/` | Valida el artefacto y lo envía al área de clientes |
+| `src/generate.ts`, `src/publish.ts` | Son las entradas de los dos jobs. La de publicación no puede cargar `compose` ni `render`, ni lanzar procesos |
+| `templates/`, `fonts/` | La plantilla y las fuentes, con sus licencias |
+| `contracts/` | Los esquemas, la documentación y los ejemplos de cada versión de los contratos |
+
+Los datos tienen un solo dueño:
+
+| Dato | Dueño | Quién lo escribe |
+| --- | --- | --- |
+| Fuentes | Repositorio del proyecto | Quien prepara los documentos |
+| Contenido exportado | Ejecución del CI o copia local. Se puede volver a crear | ospec |
+| Contratos del contenido y del fichero de versiones | retama-docs | Quien mantiene retama-docs |
+| Versión y cambios de cada documento | Repositorio del proyecto | Quien prepara los documentos |
+| PDF y manifiesto del artefacto | Ejecución del CI, durante 1 día | Job que genera |
+| Versiones publicadas | Área de clientes | Job que publica, con la credencial del proyecto. Solo el operador puede retirarlas o restaurarlas |
+
+retama-docs no guarda datos entre ejecuciones. Como Node lee JSON sin paquetes adicionales, el fichero de versiones
+también será JSON.
+
+### Estructura prevista
+
+```text
+contracts/content/v1/    esquema, documentación y ejemplos del contenido
+contracts/versions/v1/   esquema, documentación y ejemplos del fichero de versiones
+src/                     código que se ejecuta en los proyectos
+templates/               plantilla de Typst y piezas de marca
+fonts/                   Stack Sans con su licencia
+test/                    pruebas por módulo, datos inventados y referencias
+```
+
+## Integrations
+
+| Dependencia | Dueño | Protocolo | Modo de fallo |
+| --- | --- | --- | --- |
+| Exportación de ospec | ospec-workflow. Todavía no existe | Un fichero JSON que indica la versión del contrato | Si el contenido no es válido o su versión no se admite, no se crea ningún PDF y el error dice qué hay que corregir o actualizar |
+| Typst | Proyecto Typst | Un binario de su versión oficial, descargado por HTTPS. Se comprueba su SHA-256 antes de ejecutarlo | Si falla la descarga o el SHA-256 no coincide, no se ejecuta y no se publica nada |
+| GitHub Actions | GitHub | Dos jobs y un artefacto de 1 día entre ellos | Si falla, no se publican versiones nuevas y las anteriores siguen disponibles |
+| Repositorio de retama-docs | Retama, en GitHub | Descarga pública por el SHA completo del commit | Si falla la descarga, no se genera ni se publica nada |
+| Área de clientes | Retama | API de publicación, versión 1, por HTTPS | Se explica en la sección siguiente |
+
+### API de publicación
+
+Cada documento se envía por separado con `POST https://clientes.retama.dev/api/documents/`, como
+`multipart/form-data` y con la credencial del proyecto en `Authorization: Bearer`. La dirección está en el código y no
+se siguen redirecciones.
+
+| Campo | Obligatorio | Límites |
+| --- | --- | --- |
+| `key` | Sí | De 1 a 40 caracteres, con la forma `^[a-z0-9]+(-[a-z0-9]+)*$`. No cambia nunca |
+| `title` | Sí | De 1 a 100 caracteres |
+| `summary` | No | Hasta 200 caracteres |
+| `position` | No | Entero de 0 a 999 |
+| `version` | Sí | Entero de 1 a 9999. La primera es la 1, y cada una de las siguientes es la que ve el cliente más uno |
+| `changes` | Desde la versión 2 | JSON con entre 1 y 20 cambios. Cada uno tiene `text` (de 1 a 200 caracteres), `kind` (`product`, `technical` o `correction`), `by` (`client` o `retama`) y, si corresponde, `decision` (de 1 a 9999) |
+| `file` | Sí | PDF de hasta 10 MB. La petición completa puede ocupar hasta 11 MB |
+
+Los textos no pueden contener caracteres de control. Un cambio no admite otros campos.
+
+| Respuesta | Qué hace retama-docs |
+| --- | --- |
+| `201` | Sigue con el siguiente documento |
+| `200` con `unchanged` | Ya es la versión que ve el cliente, aunque el PDF sea distinto. Sigue con el siguiente |
+| `401` | Se detiene y pide revisar la credencial |
+| `409` | Se detiene e indica el documento y el motivo: `version`, `limit` o `storage`. Con `version`, también muestra la que ve el cliente |
+| `413`, `415` o `422` | Se detiene e indica el documento y, si la respuesta los incluye, los campos que hay que corregir, sin sus valores |
+| `429` | Espera lo que indique `Retry-After` y repite el envío, con un máximo de intentos |
+| Error de red o del servidor | Repite el envío, con un máximo de intentos, y después se detiene |
+
+Cualquier otra respuesta, incluida una redirección, detiene la publicación. Repetir un envío es seguro porque el área
+de clientes responde `unchanged` si ya tiene esa versión como la última. Los topes de cada proyecto son 20 documentos
+visibles para el cliente y, entre todas las versiones guardadas, 500 versiones y 500 MB.
+
+## Quality scenarios
+
+Los escenarios completos están en `knowledge-map.yaml`. El usuario los confirmó en la ronda 2, en este orden y sin
+cifras.
+
+| Id | Atributo | Estímulo | Respuesta | Medida | Prioridad |
+| --- | --- | --- | --- | --- | --- |
+| `safe-publication` | Fiabilidad | Un documento no es válido o la publicación se corta | Todos se generan y validan antes de publicar el primero. Si uno falla, no se publica ninguno. Si la publicación se corta, repetirla publica lo que falta sin duplicar versiones | Sin cifra | 1 |
+| `ci-trust` | Seguridad y privacidad | El generador se ejecuta con el contenido del cliente, y su proyecto tiene una credencial de publicación | Solo se ejecuta la versión fijada y comprobada. La credencial solo llega al área de clientes, y ningún dato de cliente llega al repositorio público ni a terceros | Sin cifra | 2 |
+| `contract-compatibility` | Compatibilidad | El contenido usa una versión del contrato que no se admite | Se rechaza, se indica qué hay que actualizar y no se crea un PDF a medias | Sin cifra | 3 |
+| `pinned-stability` | Estabilidad | Sale una versión nueva de retama-docs | Los documentos de un proyecto no cambian hasta que la adopta. Con la misma entrada y la misma versión, el contenido y el aspecto son iguales, aunque cambien los bytes | Sin cifra | 4 |
+| `accessible-printable-pdf` | Accesibilidad | Alguien usa un lector de pantalla o imprime un documento | Los títulos, el orden de lectura y los textos alternativos son accesibles, y el documento impreso se lee bien | Sin cifra | 5 |
+
+En `ci-trust`, «terceros» no incluye la plataforma de CI en la que el proyecto decide ejecutar retama-docs. El ADR 0005
+fija cuándo se puede usar con datos personales o de clientes.
+
+## Constraints
+
+| Id | Restricción | Fuente |
+| --- | --- | --- |
+| `public-repo` | El repositorio es público. No contiene datos de clientes ni credenciales, no depende de repositorios privados, no los nombra y no copia sus textos | Usuario, ronda 5 |
+| `low-cost` | Los servicios de terceros cuestan casi cero | Usuario, ronda 5 |
+| `eu-data` | Los datos personales y los de clientes se guardan en la UE, también en logs y copias. Guardarlos fuera exige un ADR del proyecto al que pertenecen y el OK del usuario | Usuario, rondas 5 y 9 |
+| `publication-contract` | Los documentos se publican con la versión 1 de la API del área de clientes. Una versión publicada no se sustituye | Usuario, ronda 5 |
+| `pdf-engine` | Los PDF se crean con Typst, sin navegador | Usuario, ronda 5 |
+| `solo-maintainer` | Lo mantiene una persona sénior que trabaja con agentes | Usuario, ronda 1 |
+| `retama-only` | Solo da servicio a proyectos de Retama y no ofrece soporte a terceros | Usuario, ronda 6 |
+
+No hay fecha límite.
+
+## Delivery
+
+- `main` es la única rama larga, con un solo PR en vuelo. GitHub la protege desde que existe el primer check: exige un
+  PR también a los administradores, con la rama al día y el CI en verde, y no permite force push (ADR 0007).
+- Cada cambio tiene su versión, en el último commit de su PR. Se usa SemVer en la serie 0.x hasta que el área de
+  clientes publique sus seis documentos. Mientras tanto, un cambio incompatible sube la versión menor.
+- Es incompatible dejar de admitir una versión del contrato del contenido o del fichero de versiones, o cambiar cómo
+  ejecuta el CI retama-docs de forma que deje de funcionar. Un cambio de aspecto es compatible, pero siempre va en
+  `CHANGELOG.md`.
+- El área de clientes adopta cada versión antes que los proyectos de clientes.
+- El CI de retama-docs es público. No usa credenciales y solo trabaja con datos inventados.
+
+## Operation
+
+- Si algo falla, el job también falla e indica el documento, el campo y qué hay que corregir. Los logs no muestran el
+  contenido ni la credencial. GitHub avisa a quien lanzó el workflow si tiene activadas esas notificaciones.
+- No hay telemetría ni una vista conjunta de los fallos de todos los proyectos.
+- No hay copias aparte. El código, las fuentes y las referencias están en Git. El área de clientes guarda los PDF
+  publicados y tiene sus propias copias.
+- Si desaparece el binario fijado de Typst, se busca una copia con el mismo SHA-256 o se adopta otra versión de
+  retama-docs.
+
+## Test strategy
+
+| Nivel | Qué protege |
+| --- | --- |
+| Unitarias | Las reglas de los contratos, las secciones permitidas y los mensajes de error, que no deben mostrar contenido |
+| De contrato | Cada versión admitida conserva sus ejemplos. El validador propio y Ajv aceptan y rechazan los mismos |
+| De integración, al generar | Usan el Typst real y datos inventados. Comprueban que un binario alterado no se ejecuta, que no se usan paquetes de Typst ni fuentes ajenas a retama-docs, que un aviso de Typst cuenta como error y que, si falla un documento, no se crea el artefacto |
+| De integración, al publicar | Usan un servidor local simulado. Comprueban todas las respuestas, los cortes, la repetición, el rechazo de redirecciones y que la credencial no aparece en los logs ni en los argumentos |
+| De límites | La entrada de publicación no puede cargar, ni siquiera de forma indirecta, los módulos que componen o crean PDF, y tampoco puede lanzar procesos |
+| De aspecto | Las páginas PNG se comparan con referencias aprobadas, si S1c confirma que salen iguales en local y en el CI |
+| Manuales | Un lector de pantalla y una impresión, antes de la primera publicación y con cada cambio de la plantilla. Las comprobaciones automáticas de PDF/UA-1 no cubren todos sus requisitos |
+
+El servidor simulado puede diferir de la API real. Por eso el área de clientes adopta cada versión antes que los
+proyectos de clientes. No se fija ningún porcentaje de cobertura.
+
+## Technology record
+
+Las versiones de las herramientas de desarrollo se fijan en S1a y la de Typst, en S1c.
+
+| Elección | Implementa | Alternativas | Motivo: equipo, madurez, licencia y coste | Fuente |
+| --- | --- | --- | --- | --- |
+| Typst, con la versión y el SHA-256 fijados | 0004 | Un navegador que imprima HTML, o una biblioteca de PDF para Node | Es un solo programa y etiqueta los PDF por defecto. Puede ignorar las fuentes del sistema y las integradas, y crear páginas PNG. Sigue en 0.x y sus versiones menores pueden incluir cambios incompatibles. Apache 2.0, sin coste. No se redistribuye | 2026-11-30: [Typst 0.15.0](https://typst.app/docs/changelog/0.15.0/), [versión 0.15.1](https://github.com/typst/typst/releases/tag/v0.15.1), la última ese día, [opciones](https://raw.githubusercontent.com/typst/typst/v0.15.1/crates/typst-cli/src/args.rs) y [PDF](https://typst.app/docs/reference/pdf/) |
+| Stack Sans Headline y Stack Sans Text, en el repositorio | 0004 | Las fuentes del sistema o las que incluye Typst | Son las de la marca y no dependen de la máquina. OFL 1.1 sin nombre reservado: se incluyen el copyright y la licencia. Sin coste | 2026-11-30: [licencia](https://raw.githubusercontent.com/google/fonts/main/ofl/stacksanstext/OFL.txt) |
+| TypeScript en Node 26, sin compilar | 0002, 0004, 0005 | JavaScript con JSDoc, o Go | Quien lo mantiene ya trabaja con TypeScript. Node 26 es LTS y tiene soporte hasta el 2029-04-30. Node ejecuta TypeScript sin comprobar los tipos, así que de eso se encarga tsc. Sin coste | 2026-11-30: [calendario de Node](https://raw.githubusercontent.com/nodejs/Release/main/schedule.json) y [TypeScript en Node](https://nodejs.org/api/typescript.html) |
+| Ningún paquete de npm en los proyectos | 0002, 0005 | Ajv como dependencia al ejecutarse | Los proyectos no instalan paquetes junto al contenido ni a la credencial. A cambio, hay que mantener un validador propio. Sin coste | 2026-12-01: usuario, ronda 7 |
+| Ajv, solo en las pruebas | 0002 | Probar el validador solo con resultados escritos a mano | Comprueba que el validador propio coincide con el esquema en los ejemplos. MIT, sin coste | 2026-12-01: registro de npm |
+| node:test, tsc, Biome y pnpm | 0002, 0004, 0005 | Vitest para las pruebas | node:test viene con Node, y Biome y pnpm ya se usan en otros proyectos de Retama. TypeScript usa Apache 2.0; Biome, MIT o Apache 2.0, y pnpm, MIT. Sin coste | 2026-12-01: usuario, ronda 7, y registro de npm |
+| GitHub Actions | 0004, 0005 | Otro sistema de CI | Los proyectos ya están en GitHub y lo usan. El repositorio público se descarga sin credenciales. El tipo de máquina del job que publica se decide en M2 | 2026-12-01: [máquinas de GitHub](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners), [artefactos](https://raw.githubusercontent.com/actions/upload-artifact/main/README.md) y [uso seguro](https://docs.github.com/en/actions/reference/security/secure-use) |
+
+### Licencias
+
+El código usa la licencia MIT con Commons Clause, como ospec-workflow. El nombre y el logo de Retama quedan fuera de
+esa licencia, y las fuentes conservan la suya. El titular se confirma en S1a, al escribir el fichero de licencia.

@@ -1,0 +1,44 @@
+# Configuración de IDD, aprobada por el usuario el 2026-12-01 al terminar la foundation.
+# Los comandos de checks se crean en S1a (docs/roadmap.md).
+
+# Una persona sénior que trabaja con agentes (docs/product/brief.md).
+team:
+  size: solo
+  experience: senior
+
+# Cómo llegan los cambios a main, aprobado por el usuario el 2026-12-01 (ADR 0007): un PR en vuelo, y la versión de cada
+# cambio en el último commit de su PR. Commits, PR, registro de cambios, documentación y comentarios, en español.
+delivery:
+  branching: serial
+  changelog: CHANGELOG.md
+  release: per-change
+  language: es
+
+# Comprobaciones de `ospec check`, en orden.
+checks:
+  lint: pnpm lint
+  typecheck: pnpm typecheck
+  test: pnpm test
+
+# Documentos de contrato: la base técnica, con la API de publicación que usa retama-docs, y los contratos propios.
+contracts:
+  documents:
+    - docs/architecture/technical-baseline.md
+    - contracts/**
+
+# Rutas de la estructura prevista. Se ajustan en S1 si cambia. No hay datos persistentes (ADR 0003).
+impact:
+  # Los contratos, sus validadores y las entradas que ejecuta el CI de los proyectos.
+  public_contract:
+    - contracts/**
+    - src/contract/**
+    - src/versions/**
+    - src/generate.ts
+    - src/publish.ts
+  # La credencial y los ficheros recibidos, la ejecución del motor, los workflows y los ejemplos que copian los proyectos.
+  security_boundary:
+    - src/publish.ts
+    - src/publish/**
+    - src/render/**
+    - .github/workflows/**
+    - examples/**
