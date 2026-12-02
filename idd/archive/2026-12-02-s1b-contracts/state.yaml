@@ -1,0 +1,408 @@
+{
+  "schema": "idd-state/v1",
+  "change": "s1b-contracts",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "continua",
+    "requested_at": "2026-12-02T21:16:41.772Z",
+    "kind": "feature",
+    "summary": "Versión 1 de los contratos del contenido y del fichero de versiones, con esquemas, documentación, ejemplos y validadores propios contrastados con Ajv",
+    "acceptance": "contracts/content/v1 y contracts/versions/v1 tienen esquema JSON Schema 2020-12, documentación y ejemplos válidos y no válidos; src/contract y src/versions los validan sin paquetes de npm; las pruebas de test/contract y test/versions comprueban que el validador propio y Ajv aceptan y rechazan los mismos ejemplos, que se rechazan los bloques desconocidos, las figuras sin texto alternativo y las versiones no admitidas, y que la versión 1 de un documento no lleva cambios y las siguientes llevan de 1 a 20; pnpm lint, pnpm typecheck y pnpm test pasan"
+  },
+  "facts": {
+    "coverage": [
+      {
+        "category": "inputs",
+        "question": "Contrato del contenido v1: ¿vale esta forma? Un objeto con contract: 1, language: \"es\" (la plantilla solo tiene textos en español; otro idioma sería otra versión) y sections, un objeto cuyas claves son los identificadores de sección, cada una con title y blocks. Bloques: subsection (un título con sus propios bloques, hasta 3 niveles, en lugar de un bloque de título con nivel, para que no se puedan saltar niveles, que PDF/UA prohíbe, y para que el esquema lo pueda expresar), paragraph, list (ordenada o no, hasta 3 niveles), table (una fila de cabecera obligatoria, de 1 a 8 columnas, todas las filas con el mismo número de celdas y un título opcional), code (texto con saltos de línea y lenguaje opcional) y figure. Los párrafos, los elementos de lista y las celdas son tramos de texto con las marcas strong, emphasis o code y un enlace opcional, solo https. Los títulos y los textos alternativos son texto plano. Alternativa: texto plano sin marcas ni enlaces, con un exportador más simple, pero se pierden los enlaces y el código en línea hasta una v2"
+      },
+      {
+        "category": "uniqueness",
+        "question": "Identificadores y normalización: ¿los identificadores de sección tienen de 1 a 100 caracteres, empiezan por una letra y solo llevan minúsculas sin acento, cifras y separadores sueltos . o - (como brief.problema o adr.0002), y se comparan tal cual, sin pasar a minúsculas? Como son claves de un objeto, no se repiten. Los textos del contenido no se normalizan. En el fichero de versiones, los textos de los cambios cuentan caracteres como la API (puntos de código, también después de NFC) y no pueden empezar ni terminar con espacios ni llevar caracteres de control"
+      },
+      {
+        "category": "persistence",
+        "question": "Fichero de versiones v1, lo único que el proyecto guarda a mano para retama-docs (ADR 0003): ¿lleva contract: 1 y documents, un objeto de 1 a 20 documentos cuyas claves tienen la forma de key de la API, cada uno con version (de 1 a 9999) y changes, prohibido en la versión 1 (la API responde 422) y obligatorio desde la 2 con 1 a 20 cambios, con los mismos campos y límites que la API? Para la portada propongo declarar ahí también el nombre del proyecto (project, de 1 a 100 caracteres) y la fecha de cada versión (date, AAAA-MM-DD y una fecha real), porque ospec no conoce el nombre que ve el cliente y la fecha no puede salir del reloj si la misma entrada debe dar el mismo documento. Alternativa: solo versión y cambios, una portada sin proyecto ni fecha, y añadirlos en una v2 si la plantilla de S1c los necesita"
+      },
+      {
+        "category": "copy",
+        "question": "Textos visibles: ¿los nombres de los campos van en inglés, como en la API del área de clientes, y la documentación de los contratos y los mensajes de error en español, el idioma del proyecto?"
+      },
+      {
+        "category": "accessibility",
+        "question": "Figuras (decisión aplazada a S1b): ¿van dentro del JSON en base64, solo PNG y JPEG, de 2 MiB como mucho cada una, con texto alternativo obligatorio de 1 a 1000 caracteres y pie opcional, y se comprueban por su firma (los primeros bytes) y su tamaño, tanto en el esquema como en el validador? Así el contenido es un solo fichero, sin rutas que resolver. Alternativas: ficheros junto al JSON con rutas relativas (JSON más pequeño, pero hay que validar rutas, enlaces simbólicos y que existan, y el esquema no lo puede expresar); añadir SVG, que conviene decidir con los diagramas del PSA en M3 y entraría en una v2"
+      },
+      {
+        "category": "errors",
+        "question": "Errores y ficheros dañados: ¿el validador devuelve todos los fallos, hasta 50 y después «y N más», cada uno con el fichero, la ruta como JSON Pointer (/sections/brief.problema/blocks/2/alt) y un mensaje fijo con lo que se espera, sin mostrar nunca el valor? Una clave no válida se señala por su posición («la clave 3 de /sections no es un identificador válido»). Una versión del contrato no admitida dice cuáles se admiten y qué hay que actualizar: retama-docs si es mayor, el exportador o el fichero si es menor. Antes de validar se rechaza el fichero que no es UTF-8 válido, el que no es JSON, el que repite una clave en un mismo objeto (JSON.parse se quedaría con la última sin avisar, y en el fichero de versiones, escrito a mano, puede pasar al resolver un conflicto), el contenido de más de 32 MiB y el fichero de versiones de más de 1 MiB; la marca BOM inicial se acepta y se ignora, como permite el RFC 8259"
+      }
+    ]
+  },
+  "plan": {
+    "paths": [
+      "contracts/content/v1/README.md",
+      "contracts/content/v1/examples",
+      "contracts/content/v1/schema.json",
+      "contracts/versions/v1/README.md",
+      "contracts/versions/v1/examples",
+      "contracts/versions/v1/schema.json",
+      "docs/architecture/technical-baseline.md",
+      "docs/product/glossary.md",
+      "docs/roadmap.md",
+      "package.json",
+      "pnpm-lock.yaml",
+      "src/contract/content.ts",
+      "src/contract/v1.ts",
+      "src/input/check.ts",
+      "src/input/issues.ts",
+      "src/input/json.ts",
+      "src/issues.ts",
+      "src/json.ts",
+      "src/versions/v1.ts",
+      "src/versions/versions.ts",
+      "test/contract/content.test.ts",
+      "test/input/issues.test.ts",
+      "test/input/json.test.ts",
+      "test/json.test.ts",
+      "test/schemas.ts",
+      "test/versions/versions.test.ts"
+    ],
+    "work_units": 3,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "Los esquemas expresan todas las reglas de los datos para que Ajv y el validador propio coincidan en cada ejemplo: las subsecciones y las listas anidadas tienen una definición por nivel, las tablas una rama de anyOf por número de columnas y el tamaño de una figura se mide en caracteres de base64 (2 796 204, que solo son 2 MiB si terminan en =)",
+      "Solo dos reglas quedan fuera de los esquemas y tienen pruebas propias: la lectura del fichero (tamaño, UTF-8, JSON y claves repetidas, en src/input/json.ts) y la longitud en NFC del texto de un cambio, que cuenta el área de clientes",
+      "Cada ejemplo no válido tiene un solo fallo; las pruebas fijan su JSON Pointer y fallan si hay un ejemplo sin su fallo esperado",
+      "Ajv 8.20.0 (2026-04-24), la última con al menos 7 días, va solo en devDependencies y compila los esquemas con Ajv2020 en modo estricto",
+      "Una clave repetida se detecta recorriendo el texto que ya aceptó JSON.parse y comparando las claves interpretadas, y se señala por su línea; de un JSON no válido solo se da la línea y la columna del error de V8, porque el resto de su mensaje puede citar el contenido",
+      "La posición de una clave no admitida es la de Object.keys, que pone primero las claves que son números enteros; la documentación de los contratos lo dice",
+      "La versión 1 de un documento no admite changes ni vacío, aunque la API del área de clientes acepta una lista vacía en la versión 1",
+      "El código común de lectura y de fallos va en src/input/, que usan src/contract/ y src/versions/",
+      "Prior decision (memory): TSR: Ajv solo en las pruebas -> docs/architecture/technical-baseline.md: current",
+      "Prior decision (memory): TSR: ningún paquete de npm en los proyectos -> docs/architecture/technical-baseline.md: current"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 14
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared 3 work units",
+      "source": "declaration",
+      "recorded_turn": 14
+    },
+    {
+      "id": "public-contract",
+      "reason": "public contract: touches contracts/content/v1/examples and 7 more (matches contracts/**)",
+      "source": "declaration",
+      "recorded_turn": 14
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0002, 0003 and quality scenario accessible-printable-pdf, ci-trust, contract-compatibility, safe-publication",
+      "source": "declaration",
+      "recorded_turn": 14
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0002",
+      "impact": "conforms",
+      "reason": "Fija la versión 1 del contrato de contenido como JSON con un conjunto cerrado de bloques (párrafo, lista, tabla, código, figura con texto alternativo obligatorio y el título como subsección anidada), con esquema, documentación y ejemplos en contracts/content/v1. El validador propio rechaza los bloques desconocidos, las figuras sin texto alternativo y las versiones no admitidas, dice qué actualizar, no interpreta Markdown y trata el contenido como datos; las pruebas lo contrastan con Ajv en todos los ejemplos"
+    },
+    {
+      "kind": "adr",
+      "id": "0003",
+      "impact": "conforms",
+      "reason": "Fija la versión 1 del contrato del fichero de versiones, que el proyecto escribe a mano: la versión 1 no lleva cambios y las siguientes llevan de 1 a 20, con los límites de la API. Añade el nombre del proyecto y la fecha de cada versión, declarados por el proyecto, sin huella del contenido, sin calcular versiones y sin guardar estado en retama-docs"
+    },
+    {
+      "kind": "scenario",
+      "id": "accessible-printable-pdf",
+      "impact": "conforms",
+      "reason": "El contrato exige texto alternativo en cada figura, una fila de cabecera con texto en cada tabla y títulos como subsecciones anidadas, que no pueden saltarse niveles"
+    },
+    {
+      "kind": "scenario",
+      "id": "ci-trust",
+      "impact": "conforms",
+      "reason": "Ningún mensaje copia un valor de los ficheros: las rutas son JSON Pointer, las claves no válidas se señalan por posición, las repetidas por línea y los errores de JSON solo con línea y columna; los validadores no usan paquetes de npm y Ajv solo está en las pruebas"
+    },
+    {
+      "kind": "scenario",
+      "id": "contract-compatibility",
+      "impact": "conforms",
+      "reason": "Una versión del contrato no admitida es el único fallo y dice qué actualizar: retama-docs si es posterior y el exportador o el fichero si ya no se admite; nada se valida ni se usa de un contenido no válido"
+    },
+    {
+      "kind": "scenario",
+      "id": "safe-publication",
+      "impact": "conforms",
+      "reason": "Los validadores del contenido y del fichero de versiones devuelven todos los fallos antes de componer nada; las reglas de los cambios coinciden con las de la API, también la cuenta en NFC, para que la publicación no falle a medias por un cambio que el área de clientes rechazaría"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-4"
+      ]
+    },
+    {
+      "id": "contract-spec-and-test",
+      "signal": "public-contract",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-3"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 14,
+      "recommendations": [
+        {
+          "question": "Contrato del contenido v1: ¿vale esta forma? Un objeto con contract: 1, language: \"es\" (la plantilla solo tiene textos en español; otro idioma sería otra versión) y sections, un objeto cuyas claves son los identificadores de sección, cada una con title y blocks. Bloques: subsection (un título con sus propios bloques, hasta 3 niveles, en lugar de un bloque de título con nivel, para que no se puedan saltar niveles, que PDF/UA prohíbe, y para que el esquema lo pueda expresar), paragraph, list (ordenada o no, hasta 3 niveles), table (una fila de cabecera obligatoria, de 1 a 8 columnas, todas las filas con el mismo número de celdas y un título opcional), code (texto con saltos de línea y lenguaje opcional) y figure. Los párrafos, los elementos de lista y las celdas son tramos de texto con las marcas strong, emphasis o code y un enlace opcional, solo https. Los títulos y los textos alternativos son texto plano. Alternativa: texto plano sin marcas ni enlaces, con un exportador más simple, pero se pierden los enlaces y el código en línea hasta una v2",
+          "answer": "Sí: la forma propuesta, con subsecciones anidadas hasta 3 niveles, tablas de 1 a 8 columnas con cabecera y tramos de texto con marcas y enlaces https"
+        },
+        {
+          "question": "Identificadores y normalización: ¿los identificadores de sección tienen de 1 a 100 caracteres, empiezan por una letra y solo llevan minúsculas sin acento, cifras y separadores sueltos . o - (como brief.problema o adr.0002), y se comparan tal cual, sin pasar a minúsculas? Como son claves de un objeto, no se repiten. Los textos del contenido no se normalizan. En el fichero de versiones, los textos de los cambios cuentan caracteres como la API (puntos de código, también después de NFC) y no pueden empezar ni terminar con espacios ni llevar caracteres de control",
+          "answer": "Sí: identificadores de 1 a 100 caracteres que empiezan por letra, con minúsculas, cifras y separadores . o - sueltos, comparados tal cual; textos del contenido sin normalizar; textos de los cambios contados como la API, sin espacios exteriores ni caracteres de control"
+        },
+        {
+          "question": "Fichero de versiones v1, lo único que el proyecto guarda a mano para retama-docs (ADR 0003): ¿lleva contract: 1 y documents, un objeto de 1 a 20 documentos cuyas claves tienen la forma de key de la API, cada uno con version (de 1 a 9999) y changes, prohibido en la versión 1 (la API responde 422) y obligatorio desde la 2 con 1 a 20 cambios, con los mismos campos y límites que la API? Para la portada propongo declarar ahí también el nombre del proyecto (project, de 1 a 100 caracteres) y la fecha de cada versión (date, AAAA-MM-DD y una fecha real), porque ospec no conoce el nombre que ve el cliente y la fecha no puede salir del reloj si la misma entrada debe dar el mismo documento. Alternativa: solo versión y cambios, una portada sin proyecto ni fecha, y añadirlos en una v2 si la plantilla de S1c los necesita",
+          "answer": "Sí: contract, project, y documents con version, date y changes con las reglas de la API"
+        },
+        {
+          "question": "Textos visibles: ¿los nombres de los campos van en inglés, como en la API del área de clientes, y la documentación de los contratos y los mensajes de error en español, el idioma del proyecto?",
+          "answer": "Sí: campos en inglés; documentación y mensajes en español"
+        },
+        {
+          "question": "Figuras (decisión aplazada a S1b): ¿van dentro del JSON en base64, solo PNG y JPEG, de 2 MiB como mucho cada una, con texto alternativo obligatorio de 1 a 1000 caracteres y pie opcional, y se comprueban por su firma (los primeros bytes) y su tamaño, tanto en el esquema como en el validador? Así el contenido es un solo fichero, sin rutas que resolver. Alternativas: ficheros junto al JSON con rutas relativas (JSON más pequeño, pero hay que validar rutas, enlaces simbólicos y que existan, y el esquema no lo puede expresar); añadir SVG, que conviene decidir con los diagramas del PSA en M3 y entraría en una v2",
+          "answer": "Sí: base64 dentro del JSON, PNG y JPEG, 2 MiB por figura, texto alternativo de 1 a 1000 caracteres, pie opcional, firma y tamaño comprobados; SVG se decide en M3"
+        },
+        {
+          "question": "Errores y ficheros dañados: ¿el validador devuelve todos los fallos, hasta 50 y después «y N más», cada uno con el fichero, la ruta como JSON Pointer (/sections/brief.problema/blocks/2/alt) y un mensaje fijo con lo que se espera, sin mostrar nunca el valor? Una clave no válida se señala por su posición («la clave 3 de /sections no es un identificador válido»). Una versión del contrato no admitida dice cuáles se admiten y qué hay que actualizar: retama-docs si es mayor, el exportador o el fichero si es menor. Antes de validar se rechaza el fichero que no es UTF-8 válido, el que no es JSON, el que repite una clave en un mismo objeto (JSON.parse se quedaría con la última sin avisar, y en el fichero de versiones, escrito a mano, puede pasar al resolver un conflicto), el contenido de más de 32 MiB y el fichero de versiones de más de 1 MiB; la marca BOM inicial se acepta y se ignora, como permite el RFC 8259",
+          "answer": "Sí: todos los fallos hasta 50, con fichero, JSON Pointer y mensaje fijo sin valores; los ficheros dañados o demasiado grandes se rechazan antes de validar y la BOM se ignora"
+        }
+      ],
+      "answer": "todo lo recomendado propuesto",
+      "source": "user",
+      "resolved_at": "2026-12-02T21:22:38.574Z",
+      "resolved_turn": 15
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-02T21:37:48.865Z",
+      "detail": {
+        "tree": "sha256:4aa1e19a51ba52c1be5a049c4a1d235956462d622ed401e048f92e03d74080ac",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-02T21:37:48.865Z",
+      "detail": {
+        "tree": "sha256:4aa1e19a51ba52c1be5a049c4a1d235956462d622ed401e048f92e03d74080ac",
+        "check": "ev-1",
+        "documents": [
+          "contracts/content/v1/README.md",
+          "contracts/content/v1/examples/invalid/blank-section-title.json",
+          "contracts/content/v1/examples/invalid/block-without-type.json",
+          "contracts/content/v1/examples/invalid/code-carriage-return.json",
+          "contracts/content/v1/examples/invalid/code-invalid-language.json",
+          "contracts/content/v1/examples/invalid/contract-as-text.json",
+          "contracts/content/v1/examples/invalid/empty-blocks.json",
+          "contracts/content/v1/examples/invalid/empty-paragraph.json",
+          "contracts/content/v1/examples/invalid/figure-blank-alt.json",
+          "contracts/content/v1/examples/invalid/figure-line-breaks.json",
+          "contracts/content/v1/examples/invalid/figure-svg.json",
+          "contracts/content/v1/examples/invalid/figure-without-alt.json",
+          "contracts/content/v1/examples/invalid/figure-without-padding.json",
+          "contracts/content/v1/examples/invalid/figure-wrong-signature.json",
+          "contracts/content/v1/examples/invalid/invalid-section-id.json",
+          "contracts/content/v1/examples/invalid/link-not-https.json",
+          "contracts/content/v1/examples/invalid/link-without-host.json",
+          "contracts/content/v1/examples/invalid/list-too-deep.json",
+          "contracts/content/v1/examples/invalid/list-without-ordered.json",
+          "contracts/content/v1/examples/invalid/missing-contract.json",
+          "contracts/content/v1/examples/invalid/no-sections.json",
+          "contracts/content/v1/examples/invalid/other-language.json",
+          "contracts/content/v1/examples/invalid/run-control-character.json",
+          "contracts/content/v1/examples/invalid/run-repeated-mark.json",
+          "contracts/content/v1/examples/invalid/run-unknown-mark.json",
+          "contracts/content/v1/examples/invalid/section-unknown-field.json",
+          "contracts/content/v1/examples/invalid/subsection-too-deep.json",
+          "contracts/content/v1/examples/invalid/table-empty-header-cell.json",
+          "contracts/content/v1/examples/invalid/table-ragged-row.json",
+          "contracts/content/v1/examples/invalid/table-too-many-columns.json",
+          "contracts/content/v1/examples/invalid/table-without-rows.json",
+          "contracts/content/v1/examples/invalid/unknown-block.json",
+          "contracts/content/v1/examples/invalid/unsupported-contract.json",
+          "contracts/content/v1/examples/valid/complete.json",
+          "contracts/content/v1/examples/valid/minimal.json",
+          "contracts/content/v1/examples/valid/table-eight-columns.json",
+          "contracts/content/v1/schema.json",
+          "contracts/versions/v1/README.md",
+          "contracts/versions/v1/examples/invalid/change-decision-zero.json",
+          "contracts/versions/v1/examples/invalid/change-text-line-break.json",
+          "contracts/versions/v1/examples/invalid/change-text-outer-space.json",
+          "contracts/versions/v1/examples/invalid/change-text-too-long.json",
+          "contracts/versions/v1/examples/invalid/change-unknown-by.json",
+          "contracts/versions/v1/examples/invalid/change-unknown-field.json",
+          "contracts/versions/v1/examples/invalid/change-unknown-kind.json",
+          "contracts/versions/v1/examples/invalid/date-format.json",
+          "contracts/versions/v1/examples/invalid/empty-changes.json",
+          "contracts/versions/v1/examples/invalid/first-version-with-changes.json",
+          "contracts/versions/v1/examples/invalid/impossible-date.json",
+          "contracts/versions/v1/examples/invalid/invalid-key.json",
+          "contracts/versions/v1/examples/invalid/key-too-long.json",
+          "contracts/versions/v1/examples/invalid/missing-changes.json",
+          "contracts/versions/v1/examples/invalid/missing-date.json",
+          "contracts/versions/v1/examples/invalid/missing-project.json",
+          "contracts/versions/v1/examples/invalid/no-documents.json",
+          "contracts/versions/v1/examples/invalid/project-outer-space.json",
+          "contracts/versions/v1/examples/invalid/project-too-long.json",
+          "contracts/versions/v1/examples/invalid/too-many-changes.json",
+          "contracts/versions/v1/examples/invalid/too-many-documents.json",
+          "contracts/versions/v1/examples/invalid/unsupported-contract.json",
+          "contracts/versions/v1/examples/invalid/version-not-integer.json",
+          "contracts/versions/v1/examples/invalid/version-too-high.json",
+          "contracts/versions/v1/examples/invalid/version-zero.json",
+          "contracts/versions/v1/examples/valid/first-version.json",
+          "contracts/versions/v1/examples/valid/next-version.json",
+          "contracts/versions/v1/schema.json",
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/contract/content.test.ts",
+          "test/input/issues.test.ts",
+          "test/input/json.test.ts",
+          "test/schemas.ts",
+          "test/versions/versions.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-02T21:37:48.865Z",
+      "detail": {
+        "refs": [
+          "adr:0002 conforms",
+          "adr:0003 conforms",
+          "scenario:accessible-printable-pdf conforms",
+          "scenario:ci-trust conforms",
+          "scenario:contract-compatibility conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:4aa1e19a51ba52c1be5a049c4a1d235956462d622ed401e048f92e03d74080ac",
+        "fitness": [
+          "run-4",
+          "run-5"
+        ]
+      }
+    },
+    {
+      "id": "ev-4",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-02T21:38:02.996Z"
+    }
+  ],
+  "base": "b75b5d383aafb623083daedc1668d41b06b6f690",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:3ecd2158673d0e2a4bfddc253a510828eec3a6c03e202a2b26108f9b5bd7c7a1",
+      "tree": "sha256:4aa1e19a51ba52c1be5a049c4a1d235956462d622ed401e048f92e03d74080ac",
+      "recorded_at": "2026-12-02T21:37:48.865Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:4aa1e19a51ba52c1be5a049c4a1d235956462d622ed401e048f92e03d74080ac",
+      "recorded_at": "2026-12-02T21:37:48.865Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:cd00e9fe4a144ee02f60b791f85dc7967bcf7ab0504eeb8b646d1a7232749f5e",
+      "tree": "sha256:4aa1e19a51ba52c1be5a049c4a1d235956462d622ed401e048f92e03d74080ac",
+      "recorded_at": "2026-12-02T21:37:48.865Z",
+      "tests": 114
+    },
+    {
+      "id": "run-4",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:f15a09c6d6916ef5d138c4c7212f06ca71ef63acf2a1084831c19def1edbaed9",
+      "tree": "sha256:4aa1e19a51ba52c1be5a049c4a1d235956462d622ed401e048f92e03d74080ac",
+      "recorded_at": "2026-12-02T21:37:48.865Z",
+      "tests": 50
+    },
+    {
+      "id": "run-5",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:c6fb36b7a55806b066c931ff68cf3ea04021f49a7e024a6948da513a37c699f1",
+      "tree": "sha256:4aa1e19a51ba52c1be5a049c4a1d235956462d622ed401e048f92e03d74080ac",
+      "recorded_at": "2026-12-02T21:37:48.865Z",
+      "tests": 38
+    }
+  ],
+  "closed_at": "2026-12-02T21:38:02.996Z"
+}
