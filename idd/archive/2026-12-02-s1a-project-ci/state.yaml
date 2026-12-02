@@ -2,7 +2,7 @@
   "schema": "idd-state/v1",
   "change": "s1a-project-ci",
   "mode": "idd",
-  "status": "open",
+  "status": "closed",
   "intent": {
     "request": "continua",
     "requested_at": "2026-12-02T07:50:35.843Z",
@@ -123,20 +123,30 @@
       "reason": "El CI del generador fija cada action por SHA, solo pide contents: read, no lee secrets y una prueba lo comprueba en cada PR"
     }
   ],
+  "attestations": [
+    {
+      "kind": "adr",
+      "id": "0007",
+      "evidence": "2026-12-02, GET repos/Snakeblack/retama-docs/branches/main/protection tras activarla con el OK del usuario: required_status_checks.checks=[quality, app_id 15368 (GitHub Actions)], strict=true, enforce_admins=true, required_approving_review_count=0 (PR obligatorio), required_linear_history=true, allow_force_pushes=false, allow_deletions=false. El CI no usa credenciales: test/repository.test.ts lo comprueba y quality pasó en el PR #1 (run 46964739988). La comprobación del commit de la versión queda en el procedimiento de fusión, como decidió el usuario",
+      "recorded_at": "2026-12-02T20:48:26.687Z"
+    }
+  ],
   "obligations": [
     {
       "id": "checks-pass",
       "signal": "always",
       "status": "satisfied",
       "evidence": [
-        "ev-4"
+        "ev-5"
       ]
     },
     {
       "id": "trust-review",
       "signal": "security-boundary",
-      "status": "pending",
-      "evidence": []
+      "status": "satisfied",
+      "evidence": [
+        "ev-6"
+      ]
     },
     {
       "id": "adr-impact-declaration",
@@ -149,8 +159,10 @@
     {
       "id": "living-doc",
       "signal": "multi-unit-or-decision",
-      "status": "pending",
-      "evidence": []
+      "status": "satisfied",
+      "evidence": [
+        "ev-7"
+      ]
     }
   ],
   "gates": [
@@ -241,6 +253,44 @@
           "run-6"
         ]
       }
+    },
+    {
+      "id": "ev-5",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-02T20:48:38.697Z",
+      "detail": {
+        "tree": "sha256:e826c8b13be0f69d1b8a8fcb4e7c955a5ba8afd6755323a303dc489b5b526ec0",
+        "runs": [
+          "run-7",
+          "run-8",
+          "run-9"
+        ]
+      }
+    },
+    {
+      "id": "ev-6",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-02T20:50:36.232Z",
+      "detail": {
+        "lineage_id": "sha256:49e338b2eaeb49c97678500d6be056b9c77345125f4f14c37925759864834f52",
+        "candidate_id": "sha256:dfaf0957cad98892900624317daef276510bb54d2cdf5be3c223e7e42a6fb9fa",
+        "candidate_tree": "7033e1def9cc397b4538f870c792b02d58d28ce6",
+        "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-trust",
+          "recorded_at": "2026-12-02T20:50:26.499Z",
+          "result_digest": "sha256:1ce1d38faada458dc9a7b3160ac51c0b3bc8e9f3e6a147f08fe872c0cab53395"
+        }
+      }
+    },
+    {
+      "id": "ev-7",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-02T20:50:42.459Z"
     }
   ],
   "base": "0f096821aa40c257db0e3aa544ee55bdf41a64dc",
@@ -305,6 +355,37 @@
       "output_sha256": "sha256:71ac60f07c5c578ec418ead832d43615ae4c20150fdcf27d55ff9c91f75b9a13",
       "tree": "sha256:efd4fc751fefdb991677957042a3d4251efc1aca677fb181ef30ae31a5a8e1fe",
       "recorded_at": "2026-12-02T20:33:01.670Z",
+      "tests": 9
+    },
+    {
+      "id": "run-7",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:2bcd668d763d87a7b3331ec5f9aa8ed809fff10f330f06b5030edcd36500d55f",
+      "tree": "sha256:e826c8b13be0f69d1b8a8fcb4e7c955a5ba8afd6755323a303dc489b5b526ec0",
+      "recorded_at": "2026-12-02T20:48:38.697Z"
+    },
+    {
+      "id": "run-8",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:e826c8b13be0f69d1b8a8fcb4e7c955a5ba8afd6755323a303dc489b5b526ec0",
+      "recorded_at": "2026-12-02T20:48:38.697Z"
+    },
+    {
+      "id": "run-9",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:8bfae419129b1c108478103b0d30fd66f521a93f57f4165a77eb8767243355ca",
+      "tree": "sha256:e826c8b13be0f69d1b8a8fcb4e7c955a5ba8afd6755323a303dc489b5b526ec0",
+      "recorded_at": "2026-12-02T20:48:38.697Z",
       "tests": 9
     }
   ],
@@ -467,6 +548,148 @@
       "pending_operation": null,
       "pending_correction": null,
       "terminal_reason": "no-unresolved-blocking-findings"
+    },
+    {
+      "schema_version": 2,
+      "lineage_id": "sha256:49e338b2eaeb49c97678500d6be056b9c77345125f4f14c37925759864834f52",
+      "generation": 2,
+      "predecessor_lineage_id": "sha256:a7a36d771f4c762e7eed86cdd1b919dfafaecfeed006c58b7e377025a9a93ca9",
+      "migration": null,
+      "recovery": null,
+      "revision": 3,
+      "status": "approved",
+      "genesis": {
+        "candidate": {
+          "projection": "idd-tree-diff/v1",
+          "base_tree": "dd21ffa5343e664eb708c1351396f6142e18015e",
+          "candidate_tree": "7033e1def9cc397b4538f870c792b02d58d28ce6",
+          "paths": [
+            ".github/workflows/ci.yml",
+            ".gitignore",
+            ".node-version",
+            "AGENTS.md",
+            "CHANGELOG.md",
+            "LICENSE",
+            "NOTICE",
+            "biome.json",
+            "docs/architecture/technical-baseline.md",
+            "docs/roadmap.md",
+            "package.json",
+            "pnpm-lock.yaml",
+            "pnpm-workspace.yaml",
+            "test/repository.test.ts",
+            "tsconfig.json"
+          ],
+          "diff_hash": "sha256:7909905990350d6e16ef612e1ca26c5b499823ba1343a07dc477ac3082230f28",
+          "paths_digest": "sha256:b25cf7a6fcbe653c7a29739f0c0bcb9eddaa90c578b72beacb5446726ab18118",
+          "authored_lines": 825,
+          "original_changed_lines": 831
+        },
+        "candidate_id": "sha256:dfaf0957cad98892900624317daef276510bb54d2cdf5be3c223e7e42a6fb9fa",
+        "paths": [
+          ".github/workflows/ci.yml",
+          ".gitignore",
+          ".node-version",
+          "AGENTS.md",
+          "CHANGELOG.md",
+          "LICENSE",
+          "NOTICE",
+          "biome.json",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "pnpm-workspace.yaml",
+          "test/repository.test.ts",
+          "tsconfig.json"
+        ],
+        "classification": "high-risk",
+        "selected_domains": [
+          "trust"
+        ],
+        "evidence_fingerprint": "7033e1def9cc397b4538f870c792b02d58d28ce6",
+        "original_changed_lines": 831,
+        "authored_lines": 825
+      },
+      "current_candidate_id": "sha256:dfaf0957cad98892900624317daef276510bb54d2cdf5be3c223e7e42a6fb9fa",
+      "current_candidate": {
+        "projection": "idd-tree-diff/v1",
+        "base_tree": "dd21ffa5343e664eb708c1351396f6142e18015e",
+        "candidate_tree": "7033e1def9cc397b4538f870c792b02d58d28ce6",
+        "paths": [
+          ".github/workflows/ci.yml",
+          ".gitignore",
+          ".node-version",
+          "AGENTS.md",
+          "CHANGELOG.md",
+          "LICENSE",
+          "NOTICE",
+          "biome.json",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "pnpm-workspace.yaml",
+          "test/repository.test.ts",
+          "tsconfig.json"
+        ],
+        "diff_hash": "sha256:7909905990350d6e16ef612e1ca26c5b499823ba1343a07dc477ac3082230f28",
+        "paths_digest": "sha256:b25cf7a6fcbe653c7a29739f0c0bcb9eddaa90c578b72beacb5446726ab18118",
+        "authored_lines": 825,
+        "original_changed_lines": 831
+      },
+      "lenses": {
+        "trust": {
+          "selected": true,
+          "status": "completed",
+          "request_id": "s1a-project-ci:lens-start:2:0",
+          "result_digest": "sha256:0fa38eeaca8882e0d194fd5ba5d8378917d98e795204f8f7a9dfdb78f111f3cc",
+          "result": {
+            "findings": []
+          },
+          "operation": null,
+          "result_request_id": "s1a-project-ci:lens-result:2:1"
+        },
+        "runtime": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "evolution": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "efficiency": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        }
+      },
+      "findings": [],
+      "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+      "correction_budget": {
+        "limit_lines": 200,
+        "used_lines": 0,
+        "failed_attempts": 0,
+        "max_failed_attempts": 3
+      },
+      "correction_history": [],
+      "validation_history": [],
+      "follow_ups": [],
+      "pending_operation": null,
+      "pending_correction": null,
+      "terminal_reason": "no-unresolved-blocking-findings"
     }
-  ]
+  ],
+  "closed_at": "2026-12-02T20:50:42.459Z"
 }

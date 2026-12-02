@@ -37,4 +37,11 @@ Answer 1 — open-facts, user, 2026-12-02T20:25:45.851Z:
 ## Evidence
 
 <!-- ospec:evidence:start -->
+- ev-1: check-run for checks-pass (2026-12-02T20:28:51.006Z)
+- ev-2: adr-impact-declaration for adr-impact-declaration (2026-12-02T20:28:51.006Z)
+- ev-3: frozen-review for trust-review (2026-12-02T20:32:23.968Z, subagent-stop)
+- ev-4: check-run for checks-pass (2026-12-02T20:33:01.670Z)
+- ev-5: check-run for checks-pass (2026-12-02T20:48:38.697Z)
+- ev-6: frozen-review for trust-review (2026-12-02T20:50:36.232Z, subagent-stop)
+- ev-7: living-doc-current for living-doc (2026-12-02T20:50:42.459Z)
 <!-- ospec:evidence:end -->
