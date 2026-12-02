@@ -1,0 +1,19 @@
+{
+  "name": "retama-docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Genera los documentos de los proyectos de Retama y los publica en su área de clientes",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975",
+  "scripts": {
+    "lint": "biome check",
+    "typecheck": "tsc",
+    "test": "node --test 'test/**/*.test.ts'"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "26.6.10",
+    "typescript": "7.0.2"
+  }
+}

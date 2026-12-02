@@ -32,7 +32,6 @@ corrige.
 
 | Decisión | Responsable | Último momento responsable |
 | --- | --- | --- |
-| Quién figura como titular en el fichero de licencia | Usuario | Antes de cerrar S1a |
 | Cuándo se hace público el repositorio, que es privado desde el 2026-12-01 | Usuario | Después de S1a, con la licencia y la protección de `main`, y antes de que otro proyecto lo descargue en su CI (M2) |
 | Formatos, tamaño máximo y ubicación de las figuras, y cómo se comprueban | Mantenimiento | Antes de fijar la versión 1 del contrato de contenido, en S1b |
 | Secciones permitidas en cada documento | Usuario | Para el funcional, en S1c con datos de ejemplo y en M1 con datos reales. Para los demás, antes de empezar cada uno |

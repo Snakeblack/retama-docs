@@ -140,9 +140,11 @@ No hay fecha límite.
 ## Delivery
 
 - `main` es la única rama larga, con un solo PR en vuelo. GitHub la protege desde que existe el primer check: exige un
-  PR también a los administradores, con la rama al día y el CI en verde, y no permite force push (ADR 0007).
+  PR también a los administradores, con la rama al día y el check `quality` en verde, y no permite force push, borrarla
+  ni merge commits (ADR 0007).
 - Cada cambio tiene su versión, en el último commit de su PR. Se usa SemVer en la serie 0.x hasta que el área de
-  clientes publique sus seis documentos. Mientras tanto, un cambio incompatible sube la versión menor.
+  clientes publique sus seis documentos. Mientras tanto, un cambio incompatible sube la versión menor. Cada versión se
+  marca con un tag anotado `vX.Y.Z`, sin GitHub Release.
 - Es incompatible dejar de admitir una versión del contrato del contenido o del fichero de versiones, o cambiar cómo
   ejecuta el CI retama-docs de forma que deje de funcionar. Un cambio de aspecto es compatible, pero siempre va en
   `CHANGELOG.md`.
@@ -176,7 +178,9 @@ proyectos de clientes. No se fija ningún porcentaje de cobertura.
 
 ## Technology record
 
-Las versiones de las herramientas de desarrollo se fijan en S1a y la de Typst, en S1c.
+Node se fija en `.node-version`; pnpm, en el `packageManager` de `package.json`; las herramientas de desarrollo, en
+`package.json` y `pnpm-lock.yaml`, y cada action del CI, por el SHA de su commit. Solo se adoptan versiones publicadas
+hace al menos 7 días, y pnpm lo exige con `minimumReleaseAge`. La versión de Typst se fija en S1c.
 
 | Elección | Implementa | Alternativas | Motivo: equipo, madurez, licencia y coste | Fuente |
 | --- | --- | --- | --- | --- |
@@ -191,4 +195,4 @@ Las versiones de las herramientas de desarrollo se fijan en S1a y la de Typst, e
 ### Licencias
 
 El código usa la licencia MIT con Commons Clause, como ospec-workflow. El nombre y el logo de Retama quedan fuera de
-esa licencia, y las fuentes conservan la suya. El titular se confirma en S1a, al escribir el fichero de licencia.
+esa licencia, y las fuentes conservan la suya. El titular figura en `LICENSE` y `NOTICE`.
