@@ -1,0 +1,17 @@
+{
+  "contract": 1,
+  "project": "Portal de pedidos",
+  "documents": {
+    "documento-funcional": {
+      "version": 1,
+      "date": "2026-12-02",
+      "changes": [
+        {
+          "text": "Primera versión.",
+          "kind": "product",
+          "by": "client"
+        }
+      ]
+    }
+  }
+}

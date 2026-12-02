@@ -1,0 +1,90 @@
+{
+  "contract": 1,
+  "project": "Portal de pedidos de Ferretería Ejemplo",
+  "documents": {
+    "documento-1": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-2": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-3": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-4": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-5": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-6": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-7": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-8": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-9": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-10": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-11": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-12": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-13": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-14": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-15": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-16": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-17": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-18": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-19": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-20": {
+      "version": 1,
+      "date": "2026-12-02"
+    },
+    "documento-21": {
+      "version": 1,
+      "date": "2026-12-02"
+    }
+  }
+}

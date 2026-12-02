@@ -1,0 +1,133 @@
+{
+  "contract": 1,
+  "project": "Portal de pedidos de Ferretería Ejemplo",
+  "documents": {
+    "documento-funcional": {
+      "version": 3,
+      "date": "2028-02-29",
+      "changes": [
+        {
+          "text": "Cambio 1.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 2.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 3.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 4.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 5.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 6.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 7.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 8.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 9.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 10.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 11.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 12.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 13.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 14.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 15.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 16.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 17.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 18.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 19.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 20.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Cambio 21.",
+          "kind": "product",
+          "by": "client"
+        }
+      ]
+    },
+    "guia-de-usuario": {
+      "version": 1,
+      "date": "2027-01-15"
+    },
+    "psa": {
+      "version": 2,
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "text": "Añade el diagrama de integración con el ERP.",
+          "kind": "technical",
+          "by": "retama",
+          "decision": 9999
+        }
+      ]
+    }
+  }
+}

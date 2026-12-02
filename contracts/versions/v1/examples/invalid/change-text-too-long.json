@@ -1,0 +1,44 @@
+{
+  "contract": 1,
+  "project": "Portal de pedidos de Ferretería Ejemplo",
+  "documents": {
+    "documento-funcional": {
+      "version": 3,
+      "date": "2028-02-29",
+      "changes": [
+        {
+          "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Las existencias se consultan al abrir cada producto.",
+          "kind": "technical",
+          "by": "retama",
+          "decision": 7
+        },
+        {
+          "text": "Corrige el nombre de la pantalla de devoluciones.",
+          "kind": "correction",
+          "by": "retama"
+        }
+      ]
+    },
+    "guia-de-usuario": {
+      "version": 1,
+      "date": "2027-01-15"
+    },
+    "psa": {
+      "version": 2,
+      "date": "2026-12-31",
+      "changes": [
+        {
+          "text": "Añade el diagrama de integración con el ERP.",
+          "kind": "technical",
+          "by": "retama",
+          "decision": 9999
+        }
+      ]
+    }
+  }
+}
