@@ -14,7 +14,7 @@
 | Documento | Uno de los seis documentos o uno a medida. Su clave (`key`) lo identifica dentro del proyecto y no cambia nunca |
 | Documento a medida | Documento que un proyecto añade a los seis |
 | Mínimo recomendado | Los documentos que se recomiendan para cada tipo de proyecto |
-| Fichero de versiones | Fichero del repositorio de cada proyecto que declara la versión de cada documento y sus cambios. retama-docs define su formato |
+| Fichero de versiones | Fichero del repositorio de cada proyecto que declara su nombre y la versión, la fecha y los cambios de cada documento. retama-docs define su formato |
 | Versión del documento | Número entero que declara el proyecto. Es distinto de la versión de retama-docs y de la versión del contrato |
 | Cambio | Lo que cambia entre dos versiones de un documento, de qué tipo es y quién lo decidió |
 | Artefacto | Conjunto temporal de PDF, con su manifiesto, que pasa del job que genera al que publica. Dura 1 día |

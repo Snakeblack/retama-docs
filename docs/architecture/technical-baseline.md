@@ -33,6 +33,7 @@ Lo que queda fuera está en [el alcance funcional](../product/functional-scope.m
 | --- | --- |
 | `src/contract/` | Valida el contenido con una versión admitida de su contrato |
 | `src/versions/` | Valida el fichero de versiones del proyecto |
+| `src/input/` | Lee los JSON de entrada, con un tamaño máximo y sin claves repetidas, y da sus fallos sin copiar ningún valor |
 | `src/compose/` | Elige las secciones permitidas de cada documento, su orden y sus títulos |
 | `src/render/` | Descarga y comprueba Typst, crea los PDF y los valida |
 | `src/publish/` | Valida el artefacto y lo envía al área de clientes |
@@ -47,12 +48,13 @@ Los datos tienen un solo dueño:
 | Fuentes | Repositorio del proyecto | Quien prepara los documentos |
 | Contenido exportado | Ejecución del CI o copia local. Se puede volver a crear | ospec |
 | Contratos del contenido y del fichero de versiones | retama-docs | Quien mantiene retama-docs |
-| Versión y cambios de cada documento | Repositorio del proyecto | Quien prepara los documentos |
+| Nombre del proyecto y versión, fecha y cambios de cada documento | Repositorio del proyecto | Quien prepara los documentos |
 | PDF y manifiesto del artefacto | Ejecución del CI, durante 1 día | Job que genera |
 | Versiones publicadas | Área de clientes | Job que publica, con la credencial del proyecto. Solo el operador puede retirarlas o restaurarlas |
 
-retama-docs no guarda datos entre ejecuciones. Como Node lee JSON sin paquetes adicionales, el fichero de versiones
-también será JSON.
+retama-docs no guarda datos entre ejecuciones. El contenido y el fichero de versiones son JSON, que Node lee sin
+paquetes adicionales. Las figuras van dentro del contenido, en base64: PNG o JPEG de 2 MiB como mucho, con su texto
+alternativo. Los contratos están en `contracts/`.
 
 ### Estructura prevista
 

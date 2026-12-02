@@ -33,7 +33,6 @@ corrige.
 | Decisión | Responsable | Último momento responsable |
 | --- | --- | --- |
 | Cuándo se hace público el repositorio, que es privado desde el 2026-12-01 | Usuario | Después de S1a, con la licencia y la protección de `main`, y antes de que otro proyecto lo descargue en su CI (M2) |
-| Formatos, tamaño máximo y ubicación de las figuras, y cómo se comprueban | Mantenimiento | Antes de fijar la versión 1 del contrato de contenido, en S1b |
 | Secciones permitidas en cada documento | Usuario | Para el funcional, en S1c con datos de ejemplo y en M1 con datos reales. Para los demás, antes de empezar cada uno |
 | Exigir que los PDF pasen las comprobaciones automáticas de PDF/UA-1 de Typst | Mantenimiento | Antes de cerrar S1c |
 | Usar páginas PNG de referencia, si salen iguales en local y en el CI, u otra forma de detectar cambios de aspecto | Mantenimiento | Antes de cerrar S1c |
