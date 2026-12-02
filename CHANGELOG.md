@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-02
+
 ### Added
 - Versión 1 de los contratos del contenido y del fichero de versiones, con esquemas, documentación, ejemplos y validadores propios contrastados con Ajv (s1b-contracts)
 
