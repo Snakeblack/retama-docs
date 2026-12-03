@@ -35,10 +35,11 @@ Lo que queda fuera está en [el alcance funcional](../product/functional-scope.m
 | `src/versions/` | Valida el fichero de versiones del proyecto |
 | `src/input/` | Lee los JSON de entrada, con un tamaño máximo y sin claves repetidas, y da sus fallos sin copiar ningún valor |
 | `src/compose/` | Elige las secciones permitidas de cada documento, su orden y sus títulos |
-| `src/render/` | Descarga y comprueba Typst, crea los PDF y los valida |
+| `src/render/` | Descarga y comprueba Typst, comprueba que las fuentes tienen cada carácter, crea los PDF en PDF/UA-1 y los valida |
+| `src/artifact/` | Define el manifiesto del artefacto, que pasa del job que genera al que publica |
 | `src/publish/` | Valida el artefacto y lo envía al área de clientes |
 | `src/generate.ts`, `src/publish.ts` | Son las entradas de los dos jobs. La de publicación no puede cargar `compose` ni `render`, ni lanzar procesos |
-| `templates/`, `fonts/` | La plantilla y las fuentes, con sus licencias |
+| `templates/`, `fonts/` | La plantilla de Retama y las fuentes, Stack Sans y JetBrains Mono, con sus licencias |
 | `contracts/` | Los esquemas, la documentación y los ejemplos de cada versión de los contratos |
 
 Los datos tienen un solo dueño:
@@ -62,17 +63,69 @@ alternativo. Los contratos están en `contracts/`.
 contracts/content/v1/    esquema, documentación y ejemplos del contenido
 contracts/versions/v1/   esquema, documentación y ejemplos del fichero de versiones
 src/                     código que se ejecuta en los proyectos
-templates/               plantilla de Typst y piezas de marca
-fonts/                   Stack Sans con su licencia
+templates/               plantilla de Typst, con la marca de Retama
+fonts/                   Stack Sans y JetBrains Mono con sus licencias
 test/                    pruebas por módulo, datos inventados y referencias
 ```
+
+### Generación
+
+```text
+node src/generate.ts --content <fichero> --versions <fichero> --out <carpeta>
+```
+
+El comando hace lo mismo en local y en el CI, y solo se ejecuta en Linux x86_64. La carpeta de salida no puede existir:
+se crea al final, con todo o con nada (ADR 0006). En este orden:
+
+1. Valida el contenido y el fichero de versiones, y da los fallos de los dos.
+2. Compone los documentos que declara el fichero de versiones. Una clave que retama-docs no conoce o una sección
+   obligatoria que falta detienen la composición de todos.
+3. Comprueba que las fuentes tienen cada carácter que se va a mostrar. Si falta uno, da el JSON Pointer del texto y el
+   código del carácter, como U+2705, sin copiar el texto.
+4. Prepara Typst y crea cada PDF en una carpeta temporal que solo tiene la plantilla, el documento y sus figuras. Un
+   fallo o un aviso de Typst, o un PDF de más de 10 MiB, detienen la generación. Los mensajes de Typst se muestran sin
+   lo que citen entre comillas, acentos graves, paréntesis, llaves o corchetes, porque puede venir del contenido.
+5. Escribe un PDF por documento, `<key>.pdf`, y `manifest.json`:
+
+```json
+{
+  "manifest": 1,
+  "documents": [
+    {
+      "key": "documento-funcional",
+      "title": "Documento funcional",
+      "summary": "Qué hace el sistema, para quién y con qué reglas",
+      "position": 1,
+      "version": 2,
+      "changes": [{ "text": "El almacén deja de ver los precios de los pedidos.", "kind": "product", "by": "client" }],
+      "file": "documento-funcional.pdf",
+      "bytes": 112818,
+      "sha256": "6386dd638fb687e9633e44508b3a5376138b60afe669d05aa73ded6395dadfcc"
+    }
+  ]
+}
+```
+
+`changes` solo va desde la versión 2. El job que publica vuelve a validar el manifiesto y los PDF (S1d).
+
+El documento funcional tiene la clave `documento-funcional` y estas secciones permitidas, en este orden: `brief.problem`
+(«El problema»), `brief.users` («Para quién»), `brief.goals` («Objetivos»), `scope.actors` («Actores»),
+`scope.capabilities` («Qué hace el sistema»), `scope.journeys` («Recorridos»), `scope.exclusions` («Fuera de alcance»)
+y `glossary` («Glosario»). `brief.problem` y `scope.capabilities` son obligatorias, y las demás se omiten si faltan.
+Los títulos son los de la composición, y las subsecciones conservan el suyo. Los identificadores son provisionales:
+los sustituyen los que asigne ospec (M1).
+
+La plantilla compone un A4 con portada, una página con los cambios de la versión desde la 2, el índice y las secciones
+numeradas, con cabecera y pie. Usa la tinta grafito y el naranja de Retama, este solo como acento decorativo, Stack Sans
+para el texto y JetBrains Mono para el código, y lleva la dirección de cada enlace a una nota al pie para que se lea
+impresa. Sus tokens están al principio de `templates/retama.typ`.
 
 ## Integrations
 
 | Dependencia | Dueño | Protocolo | Modo de fallo |
 | --- | --- | --- | --- |
 | Exportación de ospec | ospec-workflow. Todavía no existe | Un fichero JSON que indica la versión del contrato | Si el contenido no es válido o su versión no se admite, no se crea ningún PDF y el error dice qué hay que corregir o actualizar |
-| Typst | Proyecto Typst | Un binario de su versión oficial, descargado por HTTPS. Se comprueba su SHA-256 antes de ejecutarlo | Si falla la descarga o el SHA-256 no coincide, no se ejecuta y no se publica nada |
+| Typst | Proyecto Typst | El archivo de Linux x86_64 de la versión 0.15.1, descargado por HTTPS de su publicación en GitHub. Se comprueba su SHA-256 antes de extraerlo con el `tar` del sistema, porque Node no descomprime xz, y el del binario antes de guardarlo en `~/.cache/retama-docs/` y antes de cada ejecución | Si falla la descarga o un SHA-256 no coincide, no se ejecuta y no se publica nada. Un binario de la caché con otra huella se descarta y se descarga una vez más. En otra plataforma, el comando falla y lo dice |
 | GitHub Actions | GitHub | Dos jobs y un artefacto de 1 día entre ellos | Si falla, no se publican versiones nuevas y las anteriores siguen disponibles |
 | Repositorio de retama-docs | Retama, en GitHub | Descarga pública por el SHA completo del commit | Si falla la descarga, no se genera ni se publica nada |
 | Área de clientes | Retama | API de publicación, versión 1, por HTTPS | Se explica en la sección siguiente |
@@ -169,11 +222,11 @@ No hay fecha límite.
 | --- | --- |
 | Unitarias | Las reglas de los contratos, las secciones permitidas y los mensajes de error, que no deben mostrar contenido |
 | De contrato | Cada versión admitida conserva sus ejemplos. El validador propio y Ajv aceptan y rechazan los mismos |
-| De integración, al generar | Usan el Typst real y datos inventados. Comprueban que un binario alterado no se ejecuta, que no se usan paquetes de Typst ni fuentes ajenas a retama-docs, que un aviso de Typst cuenta como error y que, si falla un documento, no se crea el artefacto |
+| De integración, al generar | Usan el Typst real y datos inventados. Comprueban que un binario alterado no se ejecuta, que no se usan paquetes de Typst ni fuentes ajenas a retama-docs, que un aviso de Typst cuenta como error, que el contenido nunca se interpreta como código y que, si falla un documento, no se crea el artefacto |
 | De integración, al publicar | Usan un servidor local simulado. Comprueban todas las respuestas, los cortes, la repetición, el rechazo de redirecciones y que la credencial no aparece en los logs ni en los argumentos |
 | De límites | La entrada de publicación no puede cargar, ni siquiera de forma indirecta, los módulos que componen o crean PDF, y tampoco puede lanzar procesos |
-| De aspecto | Las páginas PNG se comparan con referencias aprobadas, si S1c confirma que salen iguales en local y en el CI |
-| Manuales | Un lector de pantalla y una impresión, antes de la primera publicación y con cada cambio de la plantilla. Las comprobaciones automáticas de PDF/UA-1 no cubren todos sus requisitos |
+| De aspecto | Las páginas PNG del ejemplo del documento funcional, a 72 ppi, se comparan byte a byte con las de `test/render/references/`, porque salen iguales en local y en el CI. Se vuelven a crear con `UPDATE_REFERENCES=1 node --test test/render/render.test.ts` y se aprueban al revisar los PNG en el PR |
+| Manuales | Un lector de pantalla y una impresión, antes de la primera publicación y con cada cambio de la plantilla. Los PDF se crean en PDF/UA-1, que hace fallar uno sin título, sin texto alternativo o con un carácter sin glifo, pero sus comprobaciones automáticas no cubren todos sus requisitos |
 
 El servidor simulado puede diferir de la API real. Por eso el área de clientes adopta cada versión antes que los
 proyectos de clientes. No se fija ningún porcentaje de cobertura.
@@ -182,12 +235,14 @@ proyectos de clientes. No se fija ningún porcentaje de cobertura.
 
 Node se fija en `.node-version`; pnpm, en el `packageManager` de `package.json`; las herramientas de desarrollo, en
 `package.json` y `pnpm-lock.yaml`, y cada action del CI, por el SHA de su commit. Solo se adoptan versiones publicadas
-hace al menos 7 días, y pnpm lo exige con `minimumReleaseAge`. La versión de Typst se fija en S1c.
+hace al menos 7 días, y pnpm lo exige con `minimumReleaseAge`. Typst se fija en `src/render/typst.ts`, con su versión
+y las huellas de su archivo y de su binario, y las fuentes están en `fonts/`, con su origen en `fonts/README.md`.
 
 | Elección | Implementa | Alternativas | Motivo: equipo, madurez, licencia y coste | Fuente |
 | --- | --- | --- | --- | --- |
-| Typst, con la versión y el SHA-256 fijados | 0004 | Un navegador que imprima HTML, o una biblioteca de PDF para Node | Es un solo programa y etiqueta los PDF por defecto. Puede ignorar las fuentes del sistema y las integradas, y crear páginas PNG. Sigue en 0.x y sus versiones menores pueden incluir cambios incompatibles. Apache 2.0, sin coste. No se redistribuye | 2026-11-30: [Typst 0.15.0](https://typst.app/docs/changelog/0.15.0/), [versión 0.15.1](https://github.com/typst/typst/releases/tag/v0.15.1), la última ese día, [opciones](https://raw.githubusercontent.com/typst/typst/v0.15.1/crates/typst-cli/src/args.rs) y [PDF](https://typst.app/docs/reference/pdf/) |
-| Stack Sans Headline y Stack Sans Text, en el repositorio | 0004 | Las fuentes del sistema o las que incluye Typst | Son las de la marca y no dependen de la máquina. OFL 1.1 sin nombre reservado: se incluyen el copyright y la licencia. Sin coste | 2026-11-30: [licencia](https://raw.githubusercontent.com/google/fonts/main/ofl/stacksanstext/OFL.txt) |
+| Typst, con la versión y el SHA-256 fijados | 0004 | Un navegador que imprima HTML, o una biblioteca de PDF para Node | Es un solo programa y etiqueta los PDF por defecto. Puede ignorar las fuentes del sistema y las integradas, y crear páginas PNG. Sigue en 0.x y sus versiones menores pueden incluir cambios incompatibles. Apache 2.0, sin coste. No se redistribuye | 2026-11-30: [Typst 0.15.0](https://typst.app/docs/changelog/0.15.0/), [versión 0.15.1](https://github.com/typst/typst/releases/tag/v0.15.1), la última ese día, [opciones](https://raw.githubusercontent.com/typst/typst/v0.15.1/crates/typst-cli/src/args.rs) y [PDF](https://typst.app/docs/reference/pdf/). 2026-12-02: 0.15.1, del 2026-07-17, sigue siendo la última, y la huella de su archivo coincide con la que publica GitHub |
+| Stack Sans Headline y Stack Sans Text, en el repositorio | 0004 | Las fuentes del sistema o las que incluye Typst | Son las de la marca y no dependen de la máquina. Se usan los ficheros estáticos de su repositorio, del commit que publica Google Fonts. OFL 1.1 sin nombre reservado: se incluyen el copyright y la licencia. Sin coste | 2026-11-30: [licencia](https://raw.githubusercontent.com/google/fonts/main/ofl/stacksanstext/OFL.txt). 2026-12-02: [repositorio](https://github.com/DylanYoungKoto/Stack-Sans) |
+| JetBrains Mono 2.304, en el repositorio | 0004 | Stack Sans Text también para el código | Stack Sans no tiene monoespaciada, y el código necesita columnas alineadas. Typst no avisa si falta: la plantilla la pide por su nombre. OFL 1.1 sin nombre reservado: se incluyen el copyright y la licencia. Sin coste | 2026-12-02: [versión 2.304](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304), la última, y [licencia](https://github.com/JetBrains/JetBrainsMono/blob/v2.304/OFL.txt) |
 | TypeScript en Node 26, sin compilar | 0002, 0004, 0005 | JavaScript con JSDoc, o Go | Quien lo mantiene ya trabaja con TypeScript. Node 26 es LTS y tiene soporte hasta el 2029-04-30. Node ejecuta TypeScript sin comprobar los tipos, así que de eso se encarga tsc. Sin coste | 2026-11-30: [calendario de Node](https://raw.githubusercontent.com/nodejs/Release/main/schedule.json) y [TypeScript en Node](https://nodejs.org/api/typescript.html) |
 | Ningún paquete de npm en los proyectos | 0002, 0005 | Ajv como dependencia al ejecutarse | Los proyectos no instalan paquetes junto al contenido ni a la credencial. A cambio, hay que mantener un validador propio. Sin coste | 2026-12-01: usuario, ronda 7 |
 | Ajv, solo en las pruebas | 0002 | Probar el validador solo con resultados escritos a mano | Comprueba que el validador propio coincide con el esquema en los ejemplos. MIT, sin coste | 2026-12-01: registro de npm |

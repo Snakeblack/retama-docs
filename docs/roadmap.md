@@ -33,9 +33,7 @@ corrige.
 | Decisión | Responsable | Último momento responsable |
 | --- | --- | --- |
 | Cuándo se hace público el repositorio, que es privado desde el 2026-12-01 | Usuario | Después de S1a, con la licencia y la protección de `main`, y antes de que otro proyecto lo descargue en su CI (M2) |
-| Secciones permitidas en cada documento | Usuario | Para el funcional, en S1c con datos de ejemplo y en M1 con datos reales. Para los demás, antes de empezar cada uno |
-| Exigir que los PDF pasen las comprobaciones automáticas de PDF/UA-1 de Typst | Mantenimiento | Antes de cerrar S1c |
-| Usar páginas PNG de referencia, si salen iguales en local y en el CI, u otra forma de detectar cambios de aspecto | Mantenimiento | Antes de cerrar S1c |
+| Secciones permitidas en cada documento | Usuario | Las del funcional se decidieron en S1c con datos de ejemplo, como dice la [base técnica](architecture/technical-baseline.md#generación), y se revisan en M1 con datos reales. Para los demás, antes de empezar cada uno |
 | Cuántas veces se repite un envío después de un fallo temporal | Mantenimiento | Antes de cerrar S1d |
 | Cómo asigna ospec los identificadores de sección y dónde se guardan los textos escritos aparte | Mantenimiento | Antes de encargar la exportación a ospec, en M1 |
 | Tipo de máquina para el job que publica: una virtual nueva o un contenedor en una compartida | Mantenimiento | Antes de terminar el workflow de ejemplo, en M2 |
@@ -50,3 +48,4 @@ corrige.
 | No está confirmado dónde guarda GitHub los artefactos con el plan actual ni si su acuerdo de tratamiento de datos cubre ese plan | Un proyecto con datos personales o de clientes no puede usar los dos jobs sin su propio ADR y el OK del usuario (ADR 0005) | El usuario consulta las condiciones de su plan o pregunta a GitHub antes de la primera publicación de un proyecto así |
 | El área de clientes todavía no tiene guía de usuario ni diagramas para el PSA | M3 no puede terminar | Se escriben o se crean en su repositorio antes de cada documento |
 | La protección de `main` está activa desde el 2026-12-02 con el repositorio privado, pero no se ha comprobado que se mantenga al hacerlo público | Si se pierde, `main` admite cambios directos, en contra del ADR 0007 | Se consulta con la API de GitHub justo después de hacerlo público. Si no se mantiene, se vuelve a activar o se pregunta al usuario y se revisa el ADR 0007 |
+| La plantilla solo se ha revisado con PDF/UA-1 y con la estructura etiquetada del PDF, no con un lector de pantalla ni impresa | Puede haber un problema de lectura o de impresión que las comprobaciones automáticas no ven (`accessible-printable-pdf`) | El usuario la revisa con un lector de pantalla y en papel antes de la primera publicación real (M2), y otra vez con cada cambio de la plantilla |
