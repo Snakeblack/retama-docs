@@ -1,0 +1,538 @@
+{
+  "contract": 1,
+  "language": "es",
+  "sections": {
+    "internal.notes": {
+      "title": "El problema",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "Nota interna: esta sección comparte título con una permitida y nunca llega al documento."
+            }
+          ]
+        }
+      ]
+    },
+    "brief.team": {
+      "title": "Equipo y operación",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "Nota interna: el equipo y su operación no salen en el documento funcional."
+            }
+          ]
+        }
+      ]
+    },
+    "glossary": {
+      "title": "Glosario",
+      "blocks": [
+        {
+          "type": "table",
+          "header": [
+            [
+              {
+                "text": "Término"
+              }
+            ],
+            [
+              {
+                "text": "Significado"
+              }
+            ]
+          ],
+          "rows": [
+            [
+              [
+                {
+                  "text": "Pedido"
+                }
+              ],
+              [
+                {
+                  "text": "Lo que encarga un cliente, con sus productos, su fecha de entrega y su estado."
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "text": "Turno"
+                }
+              ],
+              [
+                {
+                  "text": "La franja del día en la que trabaja una parte del personal: de mañana o de tarde."
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "text": "Estado"
+                },
+                {
+                  "text": " del pedido",
+                  "marks": ["emphasis"]
+                }
+              ],
+              [
+                {
+                  "text": "Pendiente, preparado o entregado. Se guarda en el campo "
+                },
+                {
+                  "text": "estado_pedido",
+                  "marks": ["code"]
+                },
+                {
+                  "text": "."
+                }
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    "brief.problem": {
+      "title": "Problema",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "La tienda recibe los pedidos por teléfono y los apunta en "
+            },
+            {
+              "text": "una hoja compartida",
+              "marks": ["emphasis"]
+            },
+            {
+              "text": ". Cada semana se pierde "
+            },
+            {
+              "text": "algún pedido",
+              "marks": ["strong"]
+            },
+            {
+              "text": ", y nadie sabe cuál hasta que el cliente llama para preguntar por él."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "El proveedor de la hoja explica sus límites en "
+            },
+            {
+              "text": "su guía",
+              "link": "https://example.com/guia?seccion=pedidos#limites"
+            },
+            {
+              "text": ", y el estado de cada pedido se apunta a mano en la columna "
+            },
+            {
+              "text": "estado_pedido",
+              "marks": ["code", "strong"]
+            },
+            {
+              "text": "."
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Cuánto cuesta hoy",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Repetir un pedido perdido cuesta una media de "
+                },
+                {
+                  "text": "40 €",
+                  "marks": ["strong", "emphasis"]
+                },
+                {
+                  "text": " y una llamada de disculpa."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "brief.users": {
+      "title": "Usuarios",
+      "blocks": [
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "El personal de la tienda"
+                }
+              ],
+              "list": {
+                "ordered": false,
+                "items": [
+                  {
+                    "content": [
+                      {
+                        "text": "Turno de mañana"
+                      }
+                    ],
+                    "list": {
+                      "ordered": false,
+                      "items": [
+                        {
+                          "content": [
+                            {
+                              "text": "Caja"
+                            }
+                          ]
+                        },
+                        {
+                          "content": [
+                            {
+                              "text": "Almacén"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "Turno de tarde"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "content": [
+                {
+                  "text": "Los clientes que esperan su pedido"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "brief.goals": {
+      "title": "Objetivos y medidas de éxito",
+      "blocks": [
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "Ningún pedido se pierde entre la llamada y la entrega."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "El cliente puede consultar el estado de su pedido sin llamar."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "El almacén prepara los pedidos del día siguiente antes de cerrar."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "scope.actors": {
+      "title": "Actores",
+      "blocks": [
+        {
+          "type": "table",
+          "caption": "Quién usa el portal",
+          "header": [
+            [
+              {
+                "text": "Actor"
+              }
+            ],
+            [
+              {
+                "text": "Qué hace"
+              }
+            ],
+            [
+              {
+                "text": "Desde dónde"
+              }
+            ]
+          ],
+          "rows": [
+            [
+              [
+                {
+                  "text": "Caja"
+                }
+              ],
+              [
+                {
+                  "text": "Apunta los pedidos que llegan por teléfono y avisa al cliente cuando están listos."
+                }
+              ],
+              [
+                {
+                  "text": "El ordenador del mostrador"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "text": "Almacén"
+                }
+              ],
+              [
+                {
+                  "text": "Prepara los pedidos y los marca como preparados."
+                }
+              ],
+              [
+                {
+                  "text": "Una tableta"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "text": "Cliente"
+                }
+              ],
+              [
+                {
+                  "text": "Consulta el estado de su pedido."
+                }
+              ],
+              []
+            ]
+          ]
+        }
+      ]
+    },
+    "scope.capabilities": {
+      "title": "Capacidades de la v1",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "El portal guarda cada pedido desde que se apunta hasta que se entrega. Estas son sus pantallas principales:"
+            }
+          ]
+        },
+        {
+          "type": "figure",
+          "format": "png",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAeAAAAEOCAIAAADe+FMwAAAFFklEQVR42u3b0Q3CIBSGUcdo09UIL0xLeGAUdQIdwaixXOGc/BM0zfdwEy7bfpiZWcBdfAIzM4E2MzOBNjMTaDMzE2gzM4E2MzOBNjMzgTYzE2gzMxNoMzOBNjMzgTYzM4E2MxNoMzMTaDMzgTYzM4E2MxNoMzMTaDMzE2gzM4E2MzOBNjMTaDMzE2gzMxNoMzOBNjMzgTYzmyzQDwBCEmgAgQZAoAEEGgCBBhBoAAQaAIEGEGgABBpAoAEQaAAEGkCgARBogHUDfb3d7YT5NQGBFmhAoE2gAYEWaECgTaABgRZoQKAFWqABgTaBBgR69kDX1s0s+ARaoM1MoM2JA3DiEGhAoAVaoAGBNoEGBFqgAYE2gQYEWqABgRZogQYE2gQaEGiBBgTaxgZ62w87YVKCQAu0QAs0Ai3QAm0CjUCbQAs0CLRAm0Aj0CbQAg0CLdACLdAItEALtAk0Am0eqgACLdCAQJtAAwIt0IBAm0ADAi3QgEALtEADAm0CDQi0QAMCbQINCLRAAwIt0AINCLR9GujaupkFn0ALtJkJtDlxAE4cAg0ItEALNCDQJtCAQAs0INAm0IBACzQg0AIt0IBAm0ADAi3QgEDb2ECnXGy+KZdAC7RAm0Aj0CbQJtAItECbQCPQJtAm0Ai0QAu0QCPQAi3QJtAItEALtAm0QAu0hyqAQJtAAwIt0IBAm0ADAi3QgEALtEADAm0CDQi0QAMCbQINCLRAAwIt0AINCLQJNCDQEwW6tm5mwSfQAm1mAm1OHIATh0ADAi3QAg0ItAk0INACDQi0CTQg0AINCLRACzQg0CbQgEALNCDQNjbQKRezLyeUAm0CbQKNQAu0mUALtAm0CTQCLdACbQIt0Oop0CbQCLRAC7QJtEALtECbCbRAm4cqgEALNCDQJtCAQAs0INACLdCAQJtAAwIt0IBAm0ADAi3QgEALtEADAm1+TUCgBRoQaPtloGvrZhZ8Ai3QZibQ5sQBOHEINCDQAi3QgECbQAMCLdCAQJtAAwIt0IBAC7RAAwJtAg0ItEADAm1jA51yMfuv6bJAC7SZQAu0CbSZQAu0QAu0CbRAm0CbCbRAC7RAm0ALtEALtJlAC7QJtJlAC7SHKoBAm0ADAi3QgEALtEADAm0CDQi0QAMCbQINCLRAAwIt0AINCLRAAwIt0AINCLQJNCDQiwW6tm5mwSfQAm1mAm1OHIATh0ADAi3QAg0ItAk0INACDQi0CTQg0AINCLRACzQg0CbQgEALNCDQNjbQKRcbOIlBoAVaoAUagRZogTaBRqAFWqAFGoEWaIE2gUagTaAFGgRaoAVaoBFoE2gTaARaoAGBFmiBBgTaBBoQaIEGBNoEGhBogQYEWqAFGhBoE2hAoAUaEGgTaECgBRoQaBNoQKAF+pXaupkFn0ALtJkJtDlxAE4cAg0ItEALNCDQJtCAQAs0INAm0IBACzQg0AIt0IBAm0ADAi3QgEDb2ECnXGydKZpAq6dAm0Aj0AIt0CbQAi3QAm0CjUCbQJtAI9ACLdACjUCbQJtAI9ACLdAm0AIt0B6qAAJtAg0ItEADAm0CDQi0QAMCLdACDQi0QAMCLdACDQi0CTQg0AINCLQJNCDQAg0ItEALNCDQJtCAQAs0INAm0IBACzQg0AIt0IBAm0ADAi3QgECbQAMCLdDAsoEGQKABBBoAgQZAoAEEGgCBBhBoAAQaAIEGEGgABBpAoAEQaAAEGkCgAXjLE5b0WU2G9d9XAAAAAElFTkSuQmCC",
+          "alt": "Esquema de la pantalla de pedidos: una barra superior, un menú a la izquierda con la opción Pedidos elegida y, a la derecha, una tabla con seis pedidos.",
+          "caption": "La pantalla de pedidos"
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "Apuntar un pedido con sus productos y su fecha de entrega."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Ver los pedidos del día, ordenados por hora de entrega."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Marcar un pedido como preparado o entregado."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Reglas",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Un pedido entregado ya no se puede cambiar. Si el cliente devuelve algo, se apunta un pedido nuevo."
+                }
+              ]
+            },
+            {
+              "type": "subsection",
+              "title": "Fechas de entrega",
+              "blocks": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "text": "La fecha de entrega nunca es anterior al día siguiente."
+                    }
+                  ]
+                },
+                {
+                  "type": "subsection",
+                  "title": "Días festivos",
+                  "blocks": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "text": "Los festivos locales no se pueden elegir como fecha de entrega."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "scope.journeys": {
+      "title": "Recorridos",
+      "blocks": [
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "Apuntar un pedido"
+                }
+              ],
+              "list": {
+                "ordered": true,
+                "items": [
+                  {
+                    "content": [
+                      {
+                        "text": "La caja busca al cliente o lo da de alta."
+                      }
+                    ]
+                  },
+                  {
+                    "content": [
+                      {
+                        "text": "Añade los productos y la fecha de entrega."
+                      }
+                    ],
+                    "list": {
+                      "ordered": true,
+                      "items": [
+                        {
+                          "content": [
+                            {
+                              "text": "Si falta existencia, el portal lo avisa."
+                            }
+                          ]
+                        },
+                        {
+                          "content": [
+                            {
+                              "text": "Si la fecha es un festivo, no se puede elegir."
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "content": [
+                {
+                  "text": "Preparar los pedidos del día"
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Entregar un pedido"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "Cada noche, el portal deja una copia de los pedidos en un fichero como este:"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "language": "csv",
+          "text": "fecha,cliente,estado\n2026-12-01,Ana López,entregado\n2026-12-02,Luis Pérez,pendiente\n\tcomentario: llamar antes de las 10:00"
+        }
+      ]
+    },
+    "scope.exclusions": {
+      "title": "Fuera de alcance",
+      "blocks": [
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "Cobrar los pedidos: se sigue cobrando en la tienda."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Enviar los pedidos a domicilio."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

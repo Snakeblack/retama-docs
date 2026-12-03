@@ -1,0 +1,23 @@
+{
+  "contract": 1,
+  "project": "Portal de pedidos",
+  "documents": {
+    "documento-funcional": {
+      "version": 2,
+      "date": "2026-12-02",
+      "changes": [
+        {
+          "text": "El almacén deja de ver los precios de los pedidos.",
+          "kind": "product",
+          "by": "client"
+        },
+        {
+          "text": "Las existencias se consultan al abrir cada producto.",
+          "kind": "technical",
+          "by": "retama",
+          "decision": 7
+        }
+      ]
+    }
+  }
+}

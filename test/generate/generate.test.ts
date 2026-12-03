@@ -1,0 +1,215 @@
+// Pruebas de la generación con el Typst real (ADR 0006): o se preparan todos los documentos, o ninguno.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, test } from 'node:test';
+import type { Manifest } from '../../src/artifact/manifest.ts';
+import { type DocumentDefinition, FUNCTIONAL } from '../../src/compose/documents.ts';
+import { generate } from '../../src/generate.ts';
+
+const FIXTURES = new URL('../fixtures/functional/', import.meta.url).pathname;
+const GENERATE = new URL('../../src/generate.ts', import.meta.url).pathname;
+const content = join(FIXTURES, 'content.json');
+const versions = join(FIXTURES, 'versions.json');
+const fixtureContent = JSON.parse(readFileSync(content, 'utf8'));
+const fixtureVersions = JSON.parse(readFileSync(versions, 'utf8'));
+
+const temp = mkdtempSync(join(tmpdir(), 'retama-docs-generate-'));
+after(() => rmSync(temp, { recursive: true, force: true }));
+
+let count = 0;
+function workspace(): string {
+  const dir = join(temp, String(++count));
+  mkdirSync(dir);
+  return dir;
+}
+
+function json(dir: string, name: string, value: unknown): string {
+  const path = join(dir, name);
+  writeFileSync(path, JSON.stringify(value));
+  return path;
+}
+
+// Lo que queda en la carpeta de un espacio de trabajo, para comprobar que no se crea nada a medias.
+function leftovers(dir: string, inputs: string[]): string[] {
+  return readdirSync(dir).filter((name) => !inputs.includes(name));
+}
+
+describe('generación de los documentos', () => {
+  test('crea el PDF y el manifiesto con lo que necesita la publicación', async () => {
+    const out = join(workspace(), 'salida');
+    const result = await generate({ content, versions, out });
+    assert.ok(result.ok, result.ok ? '' : result.problems.join('\n'));
+    assert.deepEqual(readdirSync(out).sort(), ['documento-funcional.pdf', 'manifest.json']);
+    const pdf = readFileSync(join(out, 'documento-funcional.pdf'));
+    assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-');
+    const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as Manifest;
+    assert.deepEqual(manifest, result.manifest);
+    assert.deepEqual(manifest, {
+      manifest: 1,
+      documents: [
+        {
+          key: 'documento-funcional',
+          title: 'Documento funcional',
+          summary: 'Qué hace el sistema, para quién y con qué reglas',
+          position: 1,
+          version: 2,
+          changes: fixtureVersions.documents['documento-funcional'].changes,
+          file: 'documento-funcional.pdf',
+          bytes: pdf.byteLength,
+          sha256: createHash('sha256').update(pdf).digest('hex'),
+        },
+      ],
+    });
+  });
+
+  test('la versión 1 no lleva cambios en el manifiesto', async () => {
+    const dir = workspace();
+    const first = json(dir, 'versiones.json', {
+      ...fixtureVersions,
+      documents: { 'documento-funcional': { version: 1, date: '2026-11-20' } },
+    });
+    const result = await generate({ content, versions: first, out: join(dir, 'salida') });
+    assert.ok(result.ok, result.ok ? '' : result.problems.join('\n'));
+    assert.equal(Object.hasOwn(result.manifest.documents[0] ?? {}, 'changes'), false);
+  });
+
+  test('no escribe en una carpeta que ya existe', async () => {
+    const out = join(workspace(), 'salida');
+    mkdirSync(out);
+    writeFileSync(join(out, 'anterior.txt'), 'se queda');
+    const result = await generate({ content, versions, out });
+    assert.deepEqual(result, { ok: false, problems: [`${out}: ya existe: indica una carpeta nueva`] });
+    assert.deepEqual(readdirSync(out), ['anterior.txt']);
+  });
+
+  test('da los fallos de los dos ficheros y no crea nada si alguno no es válido', async () => {
+    const dir = workspace();
+    const badContent = json(dir, 'contenido.json', { ...fixtureContent, contract: 2 });
+    const badVersions = json(dir, 'versiones.json', { ...fixtureVersions, project: ' Portal' });
+    const result = await generate({ content: badContent, versions: badVersions, out: join(dir, 'salida') });
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.deepEqual(
+        result.problems.map((problem) => problem.split(': ').slice(0, 2).join(': ')),
+        [`${badContent}: /contract`, `${badVersions}: /project`],
+      );
+    }
+    assert.deepEqual(leftovers(dir, ['contenido.json', 'versiones.json']), []);
+  });
+
+  test('un carácter que no tienen las fuentes detiene la generación antes de llamar a Typst', async () => {
+    const dir = workspace();
+    const withEmoji = structuredClone(fixtureContent);
+    withEmoji.sections['brief.problem'].blocks[0].content[0].text = 'Pedido secreto ✅';
+    const path = json(dir, 'contenido.json', withEmoji);
+    const result = await generate({
+      content: path,
+      versions,
+      out: join(dir, 'salida'),
+      typst: { cacheDir: join(dir, 'cache'), download: async () => assert.fail('no tiene que preparar Typst') },
+    });
+    assert.deepEqual(result, {
+      ok: false,
+      problems: [
+        `${path}: /sections/brief.problem/blocks/0/content/0/text: tiene un carácter que no está en las fuentes de la plantilla (U+2705)`,
+      ],
+    });
+    assert.deepEqual(leftovers(dir, ['contenido.json']), []);
+  });
+
+  test('un documento que Typst no puede crear impide preparar los demás', async () => {
+    const dir = workspace();
+    // Un segundo documento con una figura que Typst no puede leer.
+    const broken: DocumentDefinition = {
+      key: 'guia-de-usuario',
+      title: 'Guía de usuario',
+      summary: 'Cómo se usa',
+      position: 4,
+      sections: [{ id: 'guide.start', title: 'Primeros pasos', required: true }],
+    };
+    const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.from('roto')]);
+    const twoContent = structuredClone(fixtureContent);
+    twoContent.sections['guide.start'] = {
+      title: 'Inicio',
+      blocks: [{ type: 'figure', format: 'png', data: png.toString('base64'), alt: 'Una figura rota' }],
+    };
+    const twoVersions = structuredClone(fixtureVersions);
+    twoVersions.documents['guia-de-usuario'] = { version: 1, date: '2026-12-02' };
+    const result = await generate({
+      content: json(dir, 'contenido.json', twoContent),
+      versions: json(dir, 'versiones.json', twoVersions),
+      out: join(dir, 'salida'),
+      definitions: [FUNCTIONAL, broken],
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.match(result.problems.join('\n'), /^guia-de-usuario: Typst: .*failed to decode image/m);
+    assert.deepEqual(leftovers(dir, ['contenido.json', 'versiones.json']), []);
+  });
+
+  test('si Typst termina por una señal, falla sin copiar lo que escribió y sin crear la carpeta de salida', async () => {
+    const dir = workspace();
+    // Un Typst de prueba en una caché propia, con la huella que se le declara.
+    const binary = "#!/bin/sh\nprintf 'texto secreto' >&2\nkill -KILL $$\n";
+    const cacheDir = join(dir, 'cache');
+    mkdirSync(join(cacheDir, 'typst', '0.15.1'), { recursive: true });
+    writeFileSync(join(cacheDir, 'typst', '0.15.1', 'typst'), binary, { mode: 0o755 });
+    const release = { asset: 'typst-prueba', archive: '', binary: createHash('sha256').update(binary).digest('hex') };
+    await assert.rejects(generate({ content, versions, out: join(dir, 'salida'), typst: { cacheDir, release } }), {
+      name: 'Error',
+      message: 'typst terminó por la señal SIGKILL',
+    });
+    assert.deepEqual(leftovers(dir, ['cache']), []);
+  });
+});
+
+describe('comando', () => {
+  function run(args: string[]): { code: number; stdout: string; stderr: string } {
+    try {
+      const stdout = execFileSync(process.execPath, [GENERATE, ...args], { encoding: 'utf8', stdio: 'pipe' });
+      return { code: 0, stdout, stderr: '' };
+    } catch (error) {
+      const failed = error as { status: number; stdout: string; stderr: string };
+      return { code: failed.status, stdout: failed.stdout, stderr: failed.stderr };
+    }
+  }
+
+  test('genera con --content, --versions y --out y dice qué ha creado', () => {
+    const out = join(workspace(), 'salida');
+    const result = run(['--content', content, '--versions', versions, '--out', out]);
+    assert.equal(result.code, 0, result.stderr);
+    assert.match(result.stdout, /documento-funcional\.pdf: versión 2, \d+ bytes\n$/);
+    assert.ok(existsSync(join(out, 'manifest.json')));
+  });
+
+  test('sin todos los argumentos, o con uno que no conoce, termina con 2 y explica el uso', () => {
+    for (const args of [
+      ['--content', content],
+      ['--content', content, '--versions', versions, '--out', 'x', '--y'],
+    ]) {
+      const result = run(args);
+      assert.equal(result.code, 2);
+      assert.match(
+        result.stderr,
+        /uso: node src\/generate\.ts --content <fichero> --versions <fichero> --out <carpeta>/,
+      );
+    }
+  });
+
+  test('con un fallo termina con 1 y da un fallo por línea', () => {
+    const dir = workspace();
+    const result = run([
+      '--content',
+      join(dir, 'no-existe.json'),
+      '--versions',
+      versions,
+      '--out',
+      join(dir, 'salida'),
+    ]);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /^.*no-existe\.json: .+\n$/);
+  });
+});

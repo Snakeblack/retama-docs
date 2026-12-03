@@ -3,3 +3,7 @@ Copyright (c) 2026 Manuel Michael Retamozo García
 Se distribuye con la licencia MIT y la condición Commons Clause: véase LICENSE.
 
 La licencia no incluye el nombre ni el logo de Retama.
+
+Las fuentes de fonts/ conservan su licencia, la SIL Open Font License 1.1:
+- Stack Sans Headline y Stack Sans Text: Copyright 2025 The Stack Sans Project Authors. Véase fonts/OFL-StackSans.txt.
+- JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors. Véase fonts/OFL-JetBrainsMono.txt.
