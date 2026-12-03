@@ -1,0 +1,82 @@
+// La composición de los documentos (ADR 0001): cada documento que declara el fichero de versiones toma del contenido
+// solo sus secciones permitidas, por su identificador, en el orden y con los títulos de su definición.
+import type { Block, ContentV1 } from '../contract/v1.ts';
+import { type Checked, pointer } from '../input/issues.ts';
+import type { Change, VersionsV1 } from '../versions/v1.ts';
+import { DOCUMENTS, type DocumentDefinition } from './documents.ts';
+
+export interface ComposedSection {
+  /** El identificador de la sección en el contenido. */
+  id: string;
+  /** El título que le da la composición. */
+  title: string;
+  blocks: Block[];
+}
+
+export interface ComposedDocument {
+  key: string;
+  title: string;
+  summary: string;
+  position: number;
+  /** El nombre del proyecto que ve el cliente. */
+  project: string;
+  version: number;
+  /** AAAA-MM-DD. */
+  date: string;
+  /** Vacío en la versión 1. */
+  changes: Change[];
+  sections: ComposedSection[];
+}
+
+/** Cómo se nombran los ficheros de entrada en los mensajes. */
+export interface InputNames {
+  content: string;
+  versions: string;
+}
+
+/**
+ * Compone los documentos que declara el fichero de versiones. Si declara uno que retama-docs no conoce, o si al
+ * contenido le falta una sección obligatoria, no compone ninguno.
+ */
+export function compose(
+  content: ContentV1,
+  versions: VersionsV1,
+  names: InputNames,
+  definitions: readonly DocumentDefinition[] = DOCUMENTS,
+): Checked<ComposedDocument[]> {
+  const problems: string[] = [];
+  const known = definitions.map((definition) => definition.key);
+  for (const key of Object.keys(versions.documents)) {
+    if (!known.includes(key)) {
+      problems.push(
+        `${names.versions}: ${pointer('/documents', key)}: retama-docs no conoce este documento (conoce ${known.join(', ')}): quítalo o actualiza retama-docs`,
+      );
+    }
+  }
+
+  const documents: ComposedDocument[] = [];
+  for (const definition of definitions) {
+    const declared = versions.documents[definition.key];
+    if (!declared) continue;
+    for (const section of definition.sections) {
+      if (section.required && !Object.hasOwn(content.sections, section.id)) {
+        problems.push(`${names.content}: /sections: falta la sección ${section.id}, obligatoria en ${definition.key}`);
+      }
+    }
+    documents.push({
+      key: definition.key,
+      title: definition.title,
+      summary: definition.summary,
+      position: definition.position,
+      project: versions.project,
+      version: declared.version,
+      date: declared.date,
+      changes: declared.changes ?? [],
+      sections: definition.sections.flatMap((section) => {
+        const source = Object.hasOwn(content.sections, section.id) ? content.sections[section.id] : undefined;
+        return source ? [{ id: section.id, title: section.title, blocks: source.blocks }] : [];
+      }),
+    });
+  }
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, value: documents };
+}

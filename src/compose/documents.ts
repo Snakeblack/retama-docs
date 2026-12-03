@@ -1,0 +1,41 @@
+// Los documentos que conoce retama-docs y su composición (ADR 0001): las secciones permitidas de cada uno, en su orden
+// y con el título que llevan en el documento. Una sección que no está aquí nunca llega al documento.
+
+export interface AllowedSection {
+  /** El identificador estable de la sección en el contenido. */
+  id: string;
+  /** El título en el documento. El de la fuente no se usa. */
+  title: string;
+  /** Sin ella no hay documento, y la generación se detiene. Si no es obligatoria y falta, se omite. */
+  required: boolean;
+}
+
+export interface DocumentDefinition {
+  /** La `key` del documento en el área de clientes y en el fichero de versiones. No cambia nunca. */
+  key: string;
+  title: string;
+  summary: string;
+  /** El orden en el área de clientes, de 0 a 999. */
+  position: number;
+  sections: readonly AllowedSection[];
+}
+
+// Los identificadores son provisionales: los sustituyen los que asigne ospec al exportar el contenido (M1).
+export const FUNCTIONAL: DocumentDefinition = {
+  key: 'documento-funcional',
+  title: 'Documento funcional',
+  summary: 'Qué hace el sistema, para quién y con qué reglas',
+  position: 1,
+  sections: [
+    { id: 'brief.problem', title: 'El problema', required: true },
+    { id: 'brief.users', title: 'Para quién', required: false },
+    { id: 'brief.goals', title: 'Objetivos', required: false },
+    { id: 'scope.actors', title: 'Actores', required: false },
+    { id: 'scope.capabilities', title: 'Qué hace el sistema', required: true },
+    { id: 'scope.journeys', title: 'Recorridos', required: false },
+    { id: 'scope.exclusions', title: 'Fuera de alcance', required: false },
+    { id: 'glossary', title: 'Glosario', required: false },
+  ],
+};
+
+export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL];

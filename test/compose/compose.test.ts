@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { compose } from '../../src/compose/compose.ts';
+import { DOCUMENTS, type DocumentDefinition, FUNCTIONAL } from '../../src/compose/documents.ts';
+import type { Block, ContentV1, Section } from '../../src/contract/v1.ts';
+import type { VersionsV1 } from '../../src/versions/v1.ts';
+
+const names = { content: 'contenido.json', versions: 'versiones.json' };
+
+function paragraph(text: string): Block {
+  return { type: 'paragraph', content: [{ text }] };
+}
+
+function section(title: string, text = title): Section {
+  return { title, blocks: [paragraph(text)] };
+}
+
+function content(sections: Record<string, Section>): ContentV1 {
+  return { contract: 1, language: 'es', sections };
+}
+
+function versions(documents: VersionsV1['documents'] = { 'documento-funcional': { version: 1, date: '2026-12-02' } }) {
+  return { contract: 1, project: 'Portal de pedidos', documents } satisfies VersionsV1;
+}
+
+const required = { 'brief.problem': section('Problema'), 'scope.capabilities': section('Capacidades') };
+
+function composeOne(sections: Record<string, Section>) {
+  const composed = compose(content(sections), versions(), names);
+  assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+  const [document] = composed.value;
+  assert.ok(document);
+  return document;
+}
+
+describe('composición del documento funcional', () => {
+  test('toma solo las secciones permitidas, en su orden y con los títulos de la composición', () => {
+    const document = composeOne({
+      glossary: section('Glosario de la fuente'),
+      'scope.capabilities': section('Capacidades de la v1'),
+      'brief.team': section('Equipo y operación'),
+      'brief.problem': section('Problema'),
+      'notes.internal': section('Notas internas'),
+    });
+    assert.deepEqual(
+      document.sections.map(({ id, title }) => [id, title]),
+      [
+        ['brief.problem', 'El problema'],
+        ['scope.capabilities', 'Qué hace el sistema'],
+        ['glossary', 'Glosario'],
+      ],
+    );
+  });
+
+  test('una sección que no está permitida nunca llega al documento, aunque comparta título con una permitida', () => {
+    const document = composeOne({
+      ...required,
+      'internal.problem': section('El problema', 'Nota interna'),
+      'brief.team': section('Problema', 'Nota interna'),
+    });
+    assert.deepEqual(
+      document.sections.map((composed) => composed.id),
+      ['brief.problem', 'scope.capabilities'],
+    );
+    assert.equal(JSON.stringify(document).includes('Nota interna'), false);
+  });
+
+  test('cambiar el título de una sección en la fuente no cambia su lugar ni su título en el documento', () => {
+    const before = composeOne({ ...required, 'brief.goals': section('Objetivos') });
+    const after = composeOne({ ...required, 'brief.goals': section('Zzz, otro título') });
+    const placed = (document: typeof before) => document.sections.map(({ id, title }) => [id, title]);
+    assert.deepEqual(placed(after), placed(before));
+    assert.deepEqual(placed(after)[1], ['brief.goals', 'Objetivos']);
+  });
+
+  test('conserva los bloques de la sección tal como llegan', () => {
+    const blocks: Block[] = [{ type: 'subsection', title: 'Título de la fuente', blocks: [paragraph('Texto')] }];
+    const document = composeOne({ ...required, 'brief.problem': { title: 'Problema', blocks } });
+    assert.deepEqual(document.sections[0]?.blocks, blocks);
+  });
+
+  test('toma del fichero de versiones el proyecto, la versión, la fecha y los cambios', () => {
+    const change = { text: 'Cambia el texto.', kind: 'correction' as const, by: 'retama' as const };
+    const composed = compose(
+      content(required),
+      versions({ 'documento-funcional': { version: 3, date: '2026-12-03', changes: [change] } }),
+      names,
+    );
+    assert.ok(composed.ok);
+    const [document] = composed.value;
+    assert.deepEqual(
+      { ...document, sections: undefined },
+      {
+        key: 'documento-funcional',
+        title: 'Documento funcional',
+        summary: 'Qué hace el sistema, para quién y con qué reglas',
+        position: 1,
+        project: 'Portal de pedidos',
+        version: 3,
+        date: '2026-12-03',
+        changes: [change],
+        sections: undefined,
+      },
+    );
+  });
+
+  test('sin el problema o las capacidades no compone el documento', () => {
+    const composed = compose(content({ 'brief.goals': section('Objetivos') }), versions(), names);
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: [
+        'contenido.json: /sections: falta la sección brief.problem, obligatoria en documento-funcional',
+        'contenido.json: /sections: falta la sección scope.capabilities, obligatoria en documento-funcional',
+      ],
+    });
+  });
+});
+
+describe('documentos que declara el fichero de versiones', () => {
+  const other: DocumentDefinition = {
+    key: 'guia-de-usuario',
+    title: 'Guía de usuario',
+    summary: 'Cómo se usa',
+    position: 4,
+    sections: [{ id: 'guide.start', title: 'Primeros pasos', required: true }],
+  };
+
+  test('solo compone los documentos declarados, en el orden de la composición', () => {
+    const declared = versions({
+      'guia-de-usuario': { version: 1, date: '2026-12-02' },
+      'documento-funcional': { version: 1, date: '2026-12-02' },
+    });
+    const all = compose(content({ ...required, 'guide.start': section('Inicio') }), declared, names, [
+      FUNCTIONAL,
+      other,
+    ]);
+    assert.ok(all.ok);
+    assert.deepEqual(
+      all.value.map((document) => document.key),
+      ['documento-funcional', 'guia-de-usuario'],
+    );
+
+    const one = compose(content(required), versions(), names, [FUNCTIONAL, other]);
+    assert.ok(one.ok);
+    assert.deepEqual(
+      one.value.map((document) => document.key),
+      ['documento-funcional'],
+    );
+  });
+
+  test('un documento que retama-docs no conoce detiene la composición de todos', () => {
+    const composed = compose(
+      content(required),
+      versions({
+        'documento-funcional': { version: 1, date: '2026-12-02' },
+        'guia-de-usuario': { version: 1, date: '2026-12-02' },
+      }),
+      names,
+    );
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: [
+        'versiones.json: /documents/guia-de-usuario: retama-docs no conoce este documento (conoce documento-funcional): quítalo o actualiza retama-docs',
+      ],
+    });
+  });
+
+  test('las definiciones tienen claves y secciones únicas, y posiciones de la API', () => {
+    const keys = DOCUMENTS.map((document) => document.key);
+    assert.equal(new Set(keys).size, keys.length);
+    for (const document of DOCUMENTS) {
+      assert.match(document.key, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+      assert.ok(Number.isInteger(document.position) && document.position >= 0 && document.position <= 999);
+      const ids = document.sections.map((allowed) => allowed.id);
+      assert.equal(new Set(ids).size, ids.length, document.key);
+    }
+  });
+});
