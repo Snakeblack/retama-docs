@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- PDF del documento funcional con Typst 0.15.1 comprobado por SHA-256, las fuentes y la plantilla de Retama, sus secciones permitidas y el comando que genera los documentos y su manifiesto (s1c-functional-pdf)
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

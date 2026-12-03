@@ -1,0 +1,1461 @@
+{
+  "schema": "idd-state/v1",
+  "change": "s1c-functional-pdf",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "continua",
+    "requested_at": "2026-12-02T21:56:14.828Z",
+    "kind": "feature",
+    "summary": "PDF del documento funcional con Typst 0.15.1 comprobado por SHA-256, las fuentes y la plantilla de Retama, sus secciones permitidas y el comando que genera los documentos y su manifiesto (s1c)",
+    "acceptance": "node src/generate.ts genera con el Typst real, a partir de un contenido y un fichero de versiones de ejemplo, el PDF del documento funcional con la plantilla de Retama, solo con sus secciones permitidas, en PDF/UA-1, y su manifiesto; un binario de Typst con otra huella no se ejecuta, una fuente ausente, un aviso de Typst o un carácter que no tienen las fuentes detienen la generación sin copiar el contenido en los mensajes, y si un documento falla no se crea la carpeta de salida; las páginas PNG se comparan con referencias aprobadas si salen iguales en local y en el CI; pnpm lint, pnpm typecheck y pnpm test pasan en local y en el CI"
+  },
+  "facts": {
+    "coverage": [
+      {
+        "category": "inputs",
+        "question": "Comando y plataforma. ¿El comando es `node src/generate.ts --content <fichero> --versions <fichero> --out <carpeta>`, la carpeta de salida no puede existir y se crea al final con todo o nada (ADR 0006), y solo se admite Linux x86_64 (tu equipo y el CI), con un error claro en otra plataforma? Typst se guarda en `$XDG_CACHE_HOME/retama-docs/typst/0.15.1/` (o `~/.cache`), se comprueba el SHA-256 del binario antes de cada ejecución y en el CI se descarga cada vez, sin caché. Como Node no descomprime xz, el archivo se comprueba por su SHA-256 y después se extrae con el `tar` del sistema. Recomendado: sí a todo"
+      },
+      {
+        "category": "uniqueness",
+        "question": "Composición del documento funcional. ¿Clave `documento-funcional`, título «Documento funcional», resumen «Qué hace el sistema, para quién y con qué reglas» y posición 1 en el área de clientes, con estas secciones permitidas, en este orden y con el título que pone la composición (no el de la fuente; las subsecciones conservan el suyo): `brief.problem` «El problema», `brief.users` «Para quién», `brief.goals` «Objetivos», `scope.actors` «Actores», `scope.capabilities` «Qué hace el sistema», `scope.journeys` «Recorridos», `scope.exclusions` «Fuera de alcance» y `glossary` «Glosario»? Quedan fuera las restricciones y el equipo y operación del brief, y los identificadores son provisionales: M1 los sustituye por los que asigne ospec. `brief.problem` y `scope.capabilities` son obligatorias y las demás se omiten si faltan. Se generan solo los documentos que declara el fichero de versiones, y una clave que retama-docs no conoce detiene la generación con un mensaje que dice que hay que quitarla o actualizar retama-docs. Recomendado: sí a todo"
+      },
+      {
+        "category": "persistence",
+        "question": "Artefacto, caché y referencias. ¿La carpeta de salida lleva un PDF por documento (`<clave>.pdf`) y `manifest.json` con `{ \"manifest\": 1, \"documents\": [{ key, title, summary, position, version, changes (desde la 2), file, bytes, sha256 }] }`, que S1d volverá a validar? Si el binario de la caché no coincide con su SHA-256, no se ejecuta: se descarta y se descarga una vez más, y si tampoco coincide la generación se detiene. ¿Y se usan páginas PNG de referencia (decisión aplazada de S1c), a 72 ppi y comparadas byte a byte en `test/render/references/`, si el CI del PR las genera iguales que en local? Se aprueban al revisar los PNG en el PR; si no salen iguales, se compara el texto extraído de cada página. Recomendado: sí a todo"
+      },
+      {
+        "category": "copy",
+        "question": "Dirección visual, portada, énfasis y código. ¿A4 en papel blanco, tinta grafito #18191B y el naranja #FF4A1F solo como acento decorativo (barra superior de la portada y marca de los títulos), nunca en texto, porque sobre blanco da 3,4:1, con un gris de texto secundario más oscuro que el de la web (#9C9EA3 da 2,7:1 sobre blanco)? Títulos en Stack Sans Headline 300, texto en Stack Sans Text 400 y «Retama» compuesto en Headline 500, sin imagen de logo. Portada con el proyecto, «Documento funcional» y «Versión N · 2 de diciembre de 2026»; desde la versión 2, una página «Cambios de esta versión»; después el índice, las secciones numeradas, una cabecera con el proyecto y el documento y un pie con «Página X de Y». Stack Sans no tiene cursiva ni monoespaciada y Typst no avisa (lo he comprobado): ¿el énfasis en Medium 500 y lo fuerte en Bold 700; el código en JetBrains Mono 2.304 (OFL 1.1), sin resaltado y con fondo gris claro, y los enlaces subrayados en tinta con su dirección en nota al pie para leerla impresa? Recomendado: sí a todo"
+      },
+      {
+        "category": "accessibility",
+        "question": "PDF/UA-1 (decisión aplazada de S1c). ¿Se exige `--pdf-standard ua-1`, que hace fallar un PDF sin título, sin texto alternativo o con un carácter sin glifo? En S1c reviso yo la estructura etiquetada (títulos, orden de lectura, textos alternativos, tablas y artefactos de cabecera y pie) con las herramientas locales, y tú haces la revisión con lector de pantalla y la impresión antes de la primera publicación real (M2), como dice la estrategia de pruebas. Recomendado: sí"
+      },
+      {
+        "category": "errors",
+        "question": "Fallos de Typst. Su salida puede citar el contenido (el error de PDF/UA-1 cita el carácter que no puede mostrar), así que nunca se muestra tal cual. ¿Antes de llamar a Typst, retama-docs comprueba que las fuentes tienen cada carácter y, si falta uno, da el JSON Pointer del texto y el código del carácter (como U+2705), sin copiar el texto? Cualquier otro fallo o aviso de Typst detiene la generación con el documento y el mensaje de Typst sin lo que vaya entre comillas o acentos graves. Un PDF de más de 10 MiB, el límite del área de clientes, también la detiene. Recomendado: sí"
+      }
+    ]
+  },
+  "plan": {
+    "paths": [
+      "NOTICE",
+      "docs/architecture/technical-baseline.md",
+      "docs/roadmap.md",
+      "fonts/OFL-JetBrainsMono.txt",
+      "fonts/OFL-StackSans.txt",
+      "fonts/README.md",
+      "package.json",
+      "src/artifact/manifest.ts",
+      "src/compose/compose.ts",
+      "src/compose/documents.ts",
+      "src/generate.ts",
+      "src/render/glyphs.ts",
+      "src/render/manifest.ts",
+      "src/render/render.ts",
+      "src/render/typst.ts",
+      "templates/retama.typ",
+      "test/compose/compose.test.ts",
+      "test/fixtures/functional/content.json",
+      "test/fixtures/functional/versions.json",
+      "test/generate/generate.test.ts",
+      "test/render/glyphs.test.ts",
+      "test/render/references/documento-funcional",
+      "test/render/render.test.ts",
+      "test/render/typst.test.ts",
+      "test/repository.test.ts"
+    ],
+    "work_units": 4,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "Typst 0.15.1 solo para Linux x86_64: se descarga de su publicación en GitHub, se comprueba el SHA-256 del archivo, se extrae con el tar del sistema (Node no descomprime xz) y se comprueba el del binario antes de guardarlo en ~/.cache/retama-docs/typst/0.15.1/ y otra vez antes de cada compilación; un binario de la caché con otra huella se descarta y se descarga una sola vez más",
+      "Typst se ejecuta sin ninguna variable del entorno, con --ignore-system-fonts, --ignore-embedded-fonts, carpetas de paquetes vacías y --pdf-standard ua-1; cualquier salida por stderr, aviso o descarga de un paquete incluidos, es un fallo",
+      "Los mensajes de Typst se muestran sin la carpeta temporal y sin lo que citan entre acentos graves, comillas, paréntesis, llaves o corchetes, y una línea con uno sin cerrar se corta en él: con una figura rota, Typst cita bytes de la imagen dentro de un paréntesis",
+      "Antes de llamar a Typst, src/render/glyphs.ts lee la tabla cmap (formatos 4 y 12) de las fuentes y comprueba cada texto con los caracteres que tienen todos los pesos de su tipo de letra: títulos con Stack Sans Headline y Text, texto y enlaces con Text, código con JetBrains Mono; el texto alternativo no se dibuja y no se comprueba",
+      "La composición está en src/compose/documents.ts: cada documento tiene clave, título, resumen, posición y secciones permitidas con su título y si es obligatoria; solo se componen los documentos que declara el fichero de versiones y una clave desconocida o una sección obligatoria que falta detienen todos",
+      "El manifiesto va en src/artifact/manifest.ts y no en src/render/, para que la entrada de publicación de S1d pueda usarlo sin cargar render ni compose",
+      "Cada documento se compila en una carpeta temporal con una copia de la plantilla, document.json y las figuras decodificadas como ficheros; la fecha del PDF sale de la fecha de la versión (--creation-timestamp y document.date), no del reloj",
+      "La plantilla usa los ficheros estáticos de Stack Sans (Headline 300 y 500; Text 400, 500 y 700) y JetBrains Mono (400, 500 y 700): el énfasis es Text 500 y va por fuera de lo fuerte para que juntos den 700; el código va sin resaltado y sin pasar su lenguaje a Typst; las figuras se reducen al ancho del texto y a 140 mm de alto como mucho",
+      "La carpeta de salida se escribe en una carpeta temporal junto a ella y se renombra al final, así que un fallo no deja nada a medias",
+      "Las páginas de referencia son los PNG a 72 ppi del ejemplo de test/fixtures/functional, comparados byte a byte; UPDATE_REFERENCES=1 los vuelve a crear",
+      "Prior decision (memory): TSR: Typst con versión y SHA-256 fijados -> docs/architecture/technical-baseline.md: current",
+      "Prior decision (memory): TSR: Stack Sans con OFL en el repositorio -> docs/architecture/technical-baseline.md: current",
+      "Prior decision (memory): ADR 0001, 0004 y 0006 -> docs/architecture/decisions/: current",
+      "Si Typst o tar terminan por una señal, como al pasar de 120 segundos, o no se pueden ejecutar, el fallo es un Failure que solo dice eso: el error de execFile copiaría el stderr sin limpiar (hallazgo de la revisión de confianza)"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 17
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared 4 work units",
+      "source": "declaration",
+      "recorded_turn": 17
+    },
+    {
+      "id": "public-contract",
+      "reason": "public contract: touches src/generate.ts (matches src/generate.ts)",
+      "source": "declaration",
+      "recorded_turn": 17
+    },
+    {
+      "id": "security-boundary",
+      "reason": "security boundary: touches src/render/glyphs.ts and 3 more (matches src/render/**)",
+      "source": "declaration",
+      "recorded_turn": 17
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0001, 0002, 0003, 0004, 0006 and quality scenario accessible-printable-pdf, ci-trust, contract-compatibility, pinned-stability, safe-publication",
+      "source": "declaration",
+      "recorded_turn": 17
+    }
+  ],
+  "retracted": [
+    {
+      "id": "persistent-data",
+      "reason": "persistent data: src/generate.ts adds writeFile",
+      "source": "diff",
+      "retract_reason": "Las escrituras son la carpeta de salida, que se vuelve a crear en cada ejecución, los temporales, que se borran, y la caché de Typst, que se comprueba por SHA-256; no hay datos que migrar (ADR 0003)",
+      "confirmed_by": "persistent data: src/generate.ts adds writeFile",
+      "hits": [
+        "src/generate.ts adds writeFile: for (const { document, pdf } of pdfs) await writeFile(join(work, `${document.key}.pdf`), pdf);",
+        "src/generate.ts adds writeFile: await writeFile(join(work, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\\n`);",
+        "src/render/render.ts adds writeFile: await writeFile(join(root, 'document.json'), JSON.stringify(data));",
+        "src/render/render.ts adds writeFile: for (const figure of figures) await writeFile(join(root, figure.path), Buffer.from(figure.data, 'base64'));",
+        "src/render/typst.ts adds writeFile: await writeFile(join(work, 'typst.tar.xz'), archive);",
+        "src/generate.ts uses writeFile: for (const { document, pdf } of pdfs) await writeFile(join(work, `${document.key}.pdf`), pdf);",
+        "src/generate.ts uses writeFile: await writeFile(join(work, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\\n`);",
+        "src/render/render.ts uses writeFile: await writeFile(join(root, 'document.json'), JSON.stringify(data));",
+        "src/render/render.ts uses writeFile: for (const figure of figures) await writeFile(join(root, figure.path), Buffer.from(figure.data, 'base64'));",
+        "src/render/typst.ts uses writeFile: await writeFile(join(work, 'typst.tar.xz'), archive);",
+        "src/generate.ts imports src/render/render.ts, which uses writeFile: await writeFile(join(root, 'document.json'), JSON.stringify(data));",
+        "src/generate.ts imports src/render/render.ts, which uses writeFile: for (const figure of figures) await writeFile(join(root, figure.path), Buffer.from(figure.data, 'base64'));",
+        "src/generate.ts imports src/render/typst.ts, which uses writeFile: await writeFile(join(work, 'typst.tar.xz'), archive);",
+        "src/render/render.ts imports src/render/typst.ts, which uses writeFile: await writeFile(join(work, 'typst.tar.xz'), archive);"
+      ],
+      "answer": "si, no hay datos persistentes",
+      "answer_source": "user",
+      "resolved_at": "2026-12-03T23:05:43.525Z",
+      "recorded_turn": 18,
+      "resolved_turn": 23
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0001",
+      "impact": "conforms",
+      "reason": "src/compose/ compone el documento funcional solo con sus secciones permitidas, por su identificador estable, en el orden y con los títulos de su definición; una sección no permitida nunca llega aunque comparta título, y cambiar el título de la fuente no cambia su lugar (test/compose). El idioma de una sección no puede cambiar: el contrato v1 solo admite es"
+    },
+    {
+      "kind": "adr",
+      "id": "0002",
+      "impact": "conforms",
+      "reason": "La plantilla recibe el contenido ya validado como JSON y usa cada texto como datos: las pruebas comprueban que el marcado y el código de Typst en el contenido se muestran como texto; el contrato v1 no cambia"
+    },
+    {
+      "kind": "adr",
+      "id": "0003",
+      "impact": "conforms",
+      "reason": "La portada, la cabecera y el manifiesto toman del fichero de versiones el proyecto, la versión, la fecha y los cambios, sin calcular ninguna versión; la fecha del PDF es la de la versión y no la del reloj"
+    },
+    {
+      "kind": "adr",
+      "id": "0004",
+      "impact": "conforms",
+      "reason": "Typst 0.15.1 fijado por versión y por el SHA-256 de su archivo y de su binario, que se comprueba antes de cada ejecución; un binario con otra huella no se ejecuta; solo usa las fuentes de fonts/, ningún paquete ni variable del entorno, y cualquier aviso es un fallo; el mismo comando en local y en el CI, con páginas PNG de referencia (test/render)"
+    },
+    {
+      "kind": "adr",
+      "id": "0006",
+      "impact": "conforms",
+      "reason": "src/generate.ts valida, compone, comprueba los caracteres y crea todos los PDF antes de escribir nada; si un documento falla no crea la carpeta de salida, que se escribe en una temporal y se renombra al final (test/generate)"
+    },
+    {
+      "kind": "scenario",
+      "id": "accessible-printable-pdf",
+      "impact": "conforms",
+      "reason": "Los PDF se crean en PDF/UA-1, con títulos H1 a H4 sin saltos, listas, tablas con cabecera, figuras con texto alternativo, cabecera y pie como artefactos y la dirección de cada enlace en nota al pie; la revisión con lector de pantalla y en papel queda como gap del roadmap antes de M2"
+    },
+    {
+      "kind": "scenario",
+      "id": "ci-trust",
+      "impact": "conforms",
+      "reason": "Solo se ejecuta el Typst fijado y comprobado, sin variables del entorno ni paquetes; los mensajes no copian el contenido, también los de Typst, que se limpian; la generación no usa ninguna credencial"
+    },
+    {
+      "kind": "scenario",
+      "id": "contract-compatibility",
+      "impact": "conforms",
+      "reason": "El contenido y el fichero de versiones se validan con sus contratos antes de crear ningún PDF, y un contenido no admitido no crea ninguno"
+    },
+    {
+      "kind": "scenario",
+      "id": "pinned-stability",
+      "impact": "conforms",
+      "reason": "Versión de Typst, fuentes y plantilla fijadas en el repositorio; la fecha sale del fichero de versiones; las páginas PNG del ejemplo se comparan byte a byte con las de referencia"
+    },
+    {
+      "kind": "scenario",
+      "id": "safe-publication",
+      "impact": "conforms",
+      "reason": "Un documento que falla impide preparar el artefacto de todos, y el PDF de más de 10 MiB se detecta antes de publicar"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-13"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-16"
+      ]
+    },
+    {
+      "id": "contract-spec-and-test",
+      "signal": "public-contract",
+      "status": "satisfied",
+      "evidence": [
+        "ev-14"
+      ]
+    },
+    {
+      "id": "trust-review",
+      "signal": "security-boundary",
+      "status": "satisfied",
+      "evidence": [
+        "ev-9"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-15"
+      ]
+    },
+    {
+      "id": "migration-compat-and-test",
+      "signal": "persistent-data",
+      "status": "withdrawn",
+      "evidence": [],
+      "withdrawn_reason": "Las escrituras son la carpeta de salida, que se vuelve a crear en cada ejecución, los temporales, que se borran, y la caché de Typst, que se comprueba por SHA-256; no hay datos que migrar (ADR 0003)"
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 17,
+      "recommendations": [
+        {
+          "question": "Comando y plataforma. ¿El comando es `node src/generate.ts --content <fichero> --versions <fichero> --out <carpeta>`, la carpeta de salida no puede existir y se crea al final con todo o nada (ADR 0006), y solo se admite Linux x86_64 (tu equipo y el CI), con un error claro en otra plataforma? Typst se guarda en `$XDG_CACHE_HOME/retama-docs/typst/0.15.1/` (o `~/.cache`), se comprueba el SHA-256 del binario antes de cada ejecución y en el CI se descarga cada vez, sin caché. Como Node no descomprime xz, el archivo se comprueba por su SHA-256 y después se extrae con el `tar` del sistema. Recomendado: sí a todo",
+          "answer": "Sí, tal como se propone"
+        },
+        {
+          "question": "Composición del documento funcional. ¿Clave `documento-funcional`, título «Documento funcional», resumen «Qué hace el sistema, para quién y con qué reglas» y posición 1 en el área de clientes, con estas secciones permitidas, en este orden y con el título que pone la composición (no el de la fuente; las subsecciones conservan el suyo): `brief.problem` «El problema», `brief.users` «Para quién», `brief.goals` «Objetivos», `scope.actors` «Actores», `scope.capabilities` «Qué hace el sistema», `scope.journeys` «Recorridos», `scope.exclusions` «Fuera de alcance» y `glossary` «Glosario»? Quedan fuera las restricciones y el equipo y operación del brief, y los identificadores son provisionales: M1 los sustituye por los que asigne ospec. `brief.problem` y `scope.capabilities` son obligatorias y las demás se omiten si faltan. Se generan solo los documentos que declara el fichero de versiones, y una clave que retama-docs no conoce detiene la generación con un mensaje que dice que hay que quitarla o actualizar retama-docs. Recomendado: sí a todo",
+          "answer": "Sí, tal como se propone"
+        },
+        {
+          "question": "Artefacto, caché y referencias. ¿La carpeta de salida lleva un PDF por documento (`<clave>.pdf`) y `manifest.json` con `{ \"manifest\": 1, \"documents\": [{ key, title, summary, position, version, changes (desde la 2), file, bytes, sha256 }] }`, que S1d volverá a validar? Si el binario de la caché no coincide con su SHA-256, no se ejecuta: se descarta y se descarga una vez más, y si tampoco coincide la generación se detiene. ¿Y se usan páginas PNG de referencia (decisión aplazada de S1c), a 72 ppi y comparadas byte a byte en `test/render/references/`, si el CI del PR las genera iguales que en local? Se aprueban al revisar los PNG en el PR; si no salen iguales, se compara el texto extraído de cada página. Recomendado: sí a todo",
+          "answer": "Sí, tal como se propone"
+        },
+        {
+          "question": "Dirección visual, portada, énfasis y código. ¿A4 en papel blanco, tinta grafito #18191B y el naranja #FF4A1F solo como acento decorativo (barra superior de la portada y marca de los títulos), nunca en texto, porque sobre blanco da 3,4:1, con un gris de texto secundario más oscuro que el de la web (#9C9EA3 da 2,7:1 sobre blanco)? Títulos en Stack Sans Headline 300, texto en Stack Sans Text 400 y «Retama» compuesto en Headline 500, sin imagen de logo. Portada con el proyecto, «Documento funcional» y «Versión N · 2 de diciembre de 2026»; desde la versión 2, una página «Cambios de esta versión»; después el índice, las secciones numeradas, una cabecera con el proyecto y el documento y un pie con «Página X de Y». Stack Sans no tiene cursiva ni monoespaciada y Typst no avisa (lo he comprobado): ¿el énfasis en Medium 500 y lo fuerte en Bold 700; el código en JetBrains Mono 2.304 (OFL 1.1), sin resaltado y con fondo gris claro, y los enlaces subrayados en tinta con su dirección en nota al pie para leerla impresa? Recomendado: sí a todo",
+          "answer": "Sí, tal como se propone"
+        },
+        {
+          "question": "PDF/UA-1 (decisión aplazada de S1c). ¿Se exige `--pdf-standard ua-1`, que hace fallar un PDF sin título, sin texto alternativo o con un carácter sin glifo? En S1c reviso yo la estructura etiquetada (títulos, orden de lectura, textos alternativos, tablas y artefactos de cabecera y pie) con las herramientas locales, y tú haces la revisión con lector de pantalla y la impresión antes de la primera publicación real (M2), como dice la estrategia de pruebas. Recomendado: sí",
+          "answer": "Sí, tal como se propone"
+        },
+        {
+          "question": "Fallos de Typst. Su salida puede citar el contenido (el error de PDF/UA-1 cita el carácter que no puede mostrar), así que nunca se muestra tal cual. ¿Antes de llamar a Typst, retama-docs comprueba que las fuentes tienen cada carácter y, si falta uno, da el JSON Pointer del texto y el código del carácter (como U+2705), sin copiar el texto? Cualquier otro fallo o aviso de Typst detiene la generación con el documento y el mensaje de Typst sin lo que vaya entre comillas o acentos graves. Un PDF de más de 10 MiB, el límite del área de clientes, también la detiene. Recomendado: sí",
+          "answer": "Sí, tal como se propone"
+        }
+      ],
+      "answer": "si",
+      "source": "user",
+      "resolved_at": "2026-12-03T22:39:37.852Z",
+      "resolved_turn": 18
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-03T22:54:48.339Z",
+      "detail": {
+        "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-03T22:54:48.339Z",
+      "detail": {
+        "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+        "check": "ev-1",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/compose/compose.test.ts",
+          "test/fixtures/functional/content.json",
+          "test/fixtures/functional/versions.json",
+          "test/generate/generate.test.ts",
+          "test/render/glyphs.test.ts",
+          "test/render/references/documento-funcional/pagina-1.png",
+          "test/render/references/documento-funcional/pagina-2.png",
+          "test/render/references/documento-funcional/pagina-3.png",
+          "test/render/references/documento-funcional/pagina-4.png",
+          "test/render/references/documento-funcional/pagina-5.png",
+          "test/render/references/documento-funcional/pagina-6.png",
+          "test/render/render.test.ts",
+          "test/render/typst.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-03T22:54:48.339Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms",
+          "adr:0002 conforms",
+          "adr:0003 conforms",
+          "adr:0004 conforms",
+          "adr:0006 conforms",
+          "scenario:accessible-printable-pdf conforms",
+          "scenario:ci-trust conforms",
+          "scenario:contract-compatibility conforms",
+          "scenario:pinned-stability conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+        "fitness": [
+          "run-4",
+          "run-5",
+          "run-6",
+          "run-7",
+          "run-8"
+        ]
+      }
+    },
+    {
+      "id": "ev-4",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-03T23:01:01.179Z",
+      "detail": {
+        "lineage_id": "sha256:2833b720b470d3a02282011f41535a15de352372ee6db67d6652817863d89378",
+        "candidate_id": "sha256:90d37a3f3f5d4e1944317c21551da2157d00783298b5df08f8da2b05d23113f7",
+        "candidate_tree": "2916d40a3e1456d08e96f49f25488721b71d7303",
+        "findings_digest": "sha256:b1389273964aa21f5ea9e425c1e4c1ed05f5f06acf76127406cb61e73bd1d2ae",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-trust",
+          "recorded_at": "2026-12-03T23:00:52.653Z",
+          "result_digest": "sha256:2b90bd03ea35336287c3b4a9f729bb367fc1a2fb1432fe67e4f3916ea90f227c"
+        }
+      }
+    },
+    {
+      "id": "ev-5",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-03T23:02:41.933Z",
+      "detail": {
+        "lineage_id": "sha256:2833b720b470d3a02282011f41535a15de352372ee6db67d6652817863d89378",
+        "candidate_id": "sha256:90d37a3f3f5d4e1944317c21551da2157d00783298b5df08f8da2b05d23113f7",
+        "candidate_tree": "6a4329ec8f174c89360d9c418b4629a912fe4b5e",
+        "findings_digest": "sha256:b1389273964aa21f5ea9e425c1e4c1ed05f5f06acf76127406cb61e73bd1d2ae",
+        "correction": "advisory",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-correction",
+          "recorded_at": "2026-12-03T23:02:30.403Z",
+          "result_digest": "sha256:76a6810494925988aa516fc7d1cda516a653db959e0ee687e5cb119750694860"
+        }
+      }
+    },
+    {
+      "id": "ev-6",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-03T23:03:00.684Z",
+      "detail": {
+        "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+        "runs": [
+          "run-9",
+          "run-10",
+          "run-11"
+        ]
+      }
+    },
+    {
+      "id": "ev-7",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-03T23:03:00.684Z",
+      "detail": {
+        "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+        "check": "ev-6",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/compose/compose.test.ts",
+          "test/fixtures/functional/content.json",
+          "test/fixtures/functional/versions.json",
+          "test/generate/generate.test.ts",
+          "test/render/glyphs.test.ts",
+          "test/render/references/documento-funcional/pagina-1.png",
+          "test/render/references/documento-funcional/pagina-2.png",
+          "test/render/references/documento-funcional/pagina-3.png",
+          "test/render/references/documento-funcional/pagina-4.png",
+          "test/render/references/documento-funcional/pagina-5.png",
+          "test/render/references/documento-funcional/pagina-6.png",
+          "test/render/render.test.ts",
+          "test/render/typst.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-8",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-03T23:03:00.684Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms",
+          "adr:0002 conforms",
+          "adr:0003 conforms",
+          "adr:0004 conforms",
+          "adr:0006 conforms",
+          "scenario:accessible-printable-pdf conforms",
+          "scenario:ci-trust conforms",
+          "scenario:contract-compatibility conforms",
+          "scenario:pinned-stability conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+        "fitness": [
+          "run-12",
+          "run-13",
+          "run-14",
+          "run-15",
+          "run-16"
+        ]
+      }
+    },
+    {
+      "id": "ev-9",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-03T23:05:26.495Z",
+      "detail": {
+        "lineage_id": "sha256:228df15571bf9ba8b5292e2cc1911de8ce9a47cbb7ddad8b4bf3b4a14fae853f",
+        "candidate_id": "sha256:8c259e15bc5131d3c48de19677d23d59128999c2d249b5b82599aa141babbc72",
+        "candidate_tree": "013129c3f1af72786ec50d589228a31733761930",
+        "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-trust",
+          "recorded_at": "2026-12-03T23:03:53.143Z",
+          "result_digest": "sha256:d6df075f01bf20558d1876c996dca0d4352834ac6d432354e35deb9c1d733373"
+        }
+      }
+    },
+    {
+      "id": "ev-10",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-03T23:05:29.401Z",
+      "detail": {
+        "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+        "runs": [
+          "run-17",
+          "run-18",
+          "run-19"
+        ]
+      }
+    },
+    {
+      "id": "ev-11",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-03T23:05:29.401Z",
+      "detail": {
+        "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+        "check": "ev-10",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/compose/compose.test.ts",
+          "test/fixtures/functional/content.json",
+          "test/fixtures/functional/versions.json",
+          "test/generate/generate.test.ts",
+          "test/render/glyphs.test.ts",
+          "test/render/references/documento-funcional/pagina-1.png",
+          "test/render/references/documento-funcional/pagina-2.png",
+          "test/render/references/documento-funcional/pagina-3.png",
+          "test/render/references/documento-funcional/pagina-4.png",
+          "test/render/references/documento-funcional/pagina-5.png",
+          "test/render/references/documento-funcional/pagina-6.png",
+          "test/render/render.test.ts",
+          "test/render/typst.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-12",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-03T23:05:29.401Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms",
+          "adr:0002 conforms",
+          "adr:0003 conforms",
+          "adr:0004 conforms",
+          "adr:0006 conforms",
+          "scenario:accessible-printable-pdf conforms",
+          "scenario:ci-trust conforms",
+          "scenario:contract-compatibility conforms",
+          "scenario:pinned-stability conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+        "fitness": [
+          "run-20",
+          "run-21",
+          "run-22",
+          "run-23",
+          "run-24"
+        ]
+      }
+    },
+    {
+      "id": "ev-13",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-03T23:05:46.317Z",
+      "detail": {
+        "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+        "runs": [
+          "run-25",
+          "run-26",
+          "run-27"
+        ]
+      }
+    },
+    {
+      "id": "ev-14",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-03T23:05:46.317Z",
+      "detail": {
+        "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+        "check": "ev-13",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/compose/compose.test.ts",
+          "test/fixtures/functional/content.json",
+          "test/fixtures/functional/versions.json",
+          "test/generate/generate.test.ts",
+          "test/render/glyphs.test.ts",
+          "test/render/references/documento-funcional/pagina-1.png",
+          "test/render/references/documento-funcional/pagina-2.png",
+          "test/render/references/documento-funcional/pagina-3.png",
+          "test/render/references/documento-funcional/pagina-4.png",
+          "test/render/references/documento-funcional/pagina-5.png",
+          "test/render/references/documento-funcional/pagina-6.png",
+          "test/render/render.test.ts",
+          "test/render/typst.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-15",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-03T23:05:46.317Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms",
+          "adr:0002 conforms",
+          "adr:0003 conforms",
+          "adr:0004 conforms",
+          "adr:0006 conforms",
+          "scenario:accessible-printable-pdf conforms",
+          "scenario:ci-trust conforms",
+          "scenario:contract-compatibility conforms",
+          "scenario:pinned-stability conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+        "fitness": [
+          "run-28",
+          "run-29",
+          "run-30",
+          "run-31",
+          "run-32"
+        ]
+      }
+    },
+    {
+      "id": "ev-16",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-03T23:05:50.329Z"
+    }
+  ],
+  "base": "050a92cee2d165a1348058c40e337012da89728d",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:0781d73fbbd74920a612707c078a37c56d07809c3fec8edd441923e2642d10d5",
+      "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+      "recorded_at": "2026-12-03T22:54:48.339Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+      "recorded_at": "2026-12-03T22:54:48.339Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:f52dc3a163e786756cda737e61d3bf02cc997d9bceb25efd5eb09fe1deb3beda",
+      "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+      "recorded_at": "2026-12-03T22:54:48.339Z",
+      "tests": 163
+    },
+    {
+      "id": "run-4",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:7636ef9ae761c4f8d6829f83fb79e00ea7cffb1f82fb8808ef01f8bc08bd33bd",
+      "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+      "recorded_at": "2026-12-03T22:54:48.339Z",
+      "tests": 9
+    },
+    {
+      "id": "run-5",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:c7bf2e2d50a16be6f4dc392723d7b7eed5e7632c547dcc4f90a1a863fc7cca09",
+      "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+      "recorded_at": "2026-12-03T22:54:48.339Z",
+      "tests": 50
+    },
+    {
+      "id": "run-6",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:b61167ac678ffb095b950796c8059b703a1b8397c005a01e8b819e730309a80b",
+      "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+      "recorded_at": "2026-12-03T22:54:48.339Z",
+      "tests": 38
+    },
+    {
+      "id": "run-7",
+      "purpose": "fitness",
+      "ref": "adr:0004",
+      "command": "node --test \"test/render/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:3f9d3e509a463773e020a719828e0fd8316626690e3094db85ad9d17ed971da6",
+      "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+      "recorded_at": "2026-12-03T22:54:48.339Z",
+      "tests": 31
+    },
+    {
+      "id": "run-8",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:51960c08a49b4f83fcbee15d3717af66cea9b338efeb01c91186cc40282c5c9f",
+      "tree": "sha256:0c8480d76ed7155724539ee6cdb1b5638ed25d4b025ace8c144ed70f03180125",
+      "recorded_at": "2026-12-03T22:54:48.339Z",
+      "tests": 9
+    },
+    {
+      "id": "run-9",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:0781d73fbbd74920a612707c078a37c56d07809c3fec8edd441923e2642d10d5",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:03:00.684Z"
+    },
+    {
+      "id": "run-10",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:03:00.684Z"
+    },
+    {
+      "id": "run-11",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:cef8969c349cc323594459e2b4c8a08a131a7aadf1eb76a236851b99d988531b",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:03:00.684Z",
+      "tests": 165
+    },
+    {
+      "id": "run-12",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:025bb6b358832394f53ebf4d1aff9e879114209aaa696116354ad653117d4b07",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:03:00.684Z",
+      "tests": 9
+    },
+    {
+      "id": "run-13",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:6142b61ab406696581a1b693f2c5a405c64e6280f75b5397c47dfc081a381960",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:03:00.684Z",
+      "tests": 50
+    },
+    {
+      "id": "run-14",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:9f6fc1c6cb08dafd8f417aa9ba1e93e40e5b94047d457693c11b442f221c3159",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:03:00.684Z",
+      "tests": 38
+    },
+    {
+      "id": "run-15",
+      "purpose": "fitness",
+      "ref": "adr:0004",
+      "command": "node --test \"test/render/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:4c9d6a9e2a04f416919d6541895f310453a2d8a42bb4b82f7cb063a9130ba81e",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:03:00.684Z",
+      "tests": 32
+    },
+    {
+      "id": "run-16",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:f2c74373c83072de286ad9955bf27e432d9e918e1e7c94080f465602bbc7624c",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:03:00.684Z",
+      "tests": 10
+    },
+    {
+      "id": "run-17",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:0781d73fbbd74920a612707c078a37c56d07809c3fec8edd441923e2642d10d5",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:29.401Z"
+    },
+    {
+      "id": "run-18",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:29.401Z"
+    },
+    {
+      "id": "run-19",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:cd3d2188b1b4a538d174b6c2cee421237131c360637b927d31ae5cf83ba85b4c",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:29.401Z",
+      "tests": 165
+    },
+    {
+      "id": "run-20",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:3a534b81d414d27cb3f1ebb7d002b929f9936620a06bc41b2f698b9843ad30c7",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:29.401Z",
+      "tests": 9
+    },
+    {
+      "id": "run-21",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:d1b6ed02bd96f8ec0600958ed777a391237991a2795a274d6c2d92c695ff0599",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:29.401Z",
+      "tests": 50
+    },
+    {
+      "id": "run-22",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:110776554d342d5c3d34592f42e08907253d65d795860b574e033ba3f2b01de3",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:29.401Z",
+      "tests": 38
+    },
+    {
+      "id": "run-23",
+      "purpose": "fitness",
+      "ref": "adr:0004",
+      "command": "node --test \"test/render/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:593e7120a872e1146cbd9b44adf4b88cc3cb156ead95471f1fcbfb04c18686d6",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:29.401Z",
+      "tests": 32
+    },
+    {
+      "id": "run-24",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:3d594b8bd60afc55e9a35c44bf79e14990517c47af4745d1b6df76ece584405c",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:29.401Z",
+      "tests": 10
+    },
+    {
+      "id": "run-25",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:0781d73fbbd74920a612707c078a37c56d07809c3fec8edd441923e2642d10d5",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:46.317Z"
+    },
+    {
+      "id": "run-26",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:46.317Z"
+    },
+    {
+      "id": "run-27",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:e06e359b22bdf5b6aef1d525e8a6c341ecfd0e4cf965d14a76e40e60fb3ca922",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:46.317Z",
+      "tests": 165
+    },
+    {
+      "id": "run-28",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:a929911fe8d06161c891d656fbd91d61b5bb8bd7a6fe7dcdbe716fb937025c2e",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:46.317Z",
+      "tests": 9
+    },
+    {
+      "id": "run-29",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:f043895df870dd77e3f1c3a0e7d68b948bbd273e743571f233ebef25dca529df",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:46.317Z",
+      "tests": 50
+    },
+    {
+      "id": "run-30",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:04438081b2fbcbca4b9004fb73d02081d481c7e0a68e717890c367bcbc01f78a",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:46.317Z",
+      "tests": 38
+    },
+    {
+      "id": "run-31",
+      "purpose": "fitness",
+      "ref": "adr:0004",
+      "command": "node --test \"test/render/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:990f7a2f45760cdb41b1d44d7b567637e593d980baeccde6d423d7e22637d163",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:46.317Z",
+      "tests": 32
+    },
+    {
+      "id": "run-32",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:6721f5de43cdf2f01bbe0c064aef1f0bef0f338f69d514775fd87585d15e01c4",
+      "tree": "sha256:20eb17331ab50ac758fbbb01277dba7fb46351ec707802665a65c76c13338091",
+      "recorded_at": "2026-12-03T23:05:46.317Z",
+      "tests": 10
+    }
+  ],
+  "reviews": [
+    {
+      "schema_version": 2,
+      "lineage_id": "sha256:2833b720b470d3a02282011f41535a15de352372ee6db67d6652817863d89378",
+      "generation": 1,
+      "predecessor_lineage_id": null,
+      "migration": null,
+      "recovery": null,
+      "revision": 3,
+      "status": "approved",
+      "genesis": {
+        "candidate": {
+          "projection": "idd-tree-diff/v1",
+          "base_tree": "b80d7957d3e00c24d84d5b6597b52ca49d95981a",
+          "candidate_tree": "2916d40a3e1456d08e96f49f25488721b71d7303",
+          "paths": [
+            "NOTICE",
+            "docs/architecture/technical-baseline.md",
+            "docs/roadmap.md",
+            "fonts/JetBrainsMono-Bold.ttf",
+            "fonts/JetBrainsMono-Medium.ttf",
+            "fonts/JetBrainsMono-Regular.ttf",
+            "fonts/OFL-JetBrainsMono.txt",
+            "fonts/OFL-StackSans.txt",
+            "fonts/README.md",
+            "fonts/StackSansHeadline-Light.ttf",
+            "fonts/StackSansHeadline-Medium.ttf",
+            "fonts/StackSansText-Bold.ttf",
+            "fonts/StackSansText-Medium.ttf",
+            "fonts/StackSansText-Regular.ttf",
+            "src/artifact/manifest.ts",
+            "src/compose/compose.ts",
+            "src/compose/documents.ts",
+            "src/generate.ts",
+            "src/render/glyphs.ts",
+            "src/render/render.ts",
+            "src/render/typst.ts",
+            "templates/retama.typ",
+            "test/compose/compose.test.ts",
+            "test/fixtures/functional/content.json",
+            "test/fixtures/functional/versions.json",
+            "test/generate/generate.test.ts",
+            "test/render/glyphs.test.ts",
+            "test/render/references/documento-funcional/pagina-1.png",
+            "test/render/references/documento-funcional/pagina-2.png",
+            "test/render/references/documento-funcional/pagina-3.png",
+            "test/render/references/documento-funcional/pagina-4.png",
+            "test/render/references/documento-funcional/pagina-5.png",
+            "test/render/references/documento-funcional/pagina-6.png",
+            "test/render/render.test.ts",
+            "test/render/typst.test.ts"
+          ],
+          "diff_hash": "sha256:761cacc0cb44e6a29e47c474f5815ff1c1ee0921fa364cc19bdc86f2cdeb4c79",
+          "paths_digest": "sha256:8ae61529f5d2d47e0e3bacc9258b7227fcc6ed79e4493df97a3a1817e09f8997",
+          "authored_lines": 2744,
+          "original_changed_lines": 2758
+        },
+        "candidate_id": "sha256:90d37a3f3f5d4e1944317c21551da2157d00783298b5df08f8da2b05d23113f7",
+        "paths": [
+          "NOTICE",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "fonts/JetBrainsMono-Bold.ttf",
+          "fonts/JetBrainsMono-Medium.ttf",
+          "fonts/JetBrainsMono-Regular.ttf",
+          "fonts/OFL-JetBrainsMono.txt",
+          "fonts/OFL-StackSans.txt",
+          "fonts/README.md",
+          "fonts/StackSansHeadline-Light.ttf",
+          "fonts/StackSansHeadline-Medium.ttf",
+          "fonts/StackSansText-Bold.ttf",
+          "fonts/StackSansText-Medium.ttf",
+          "fonts/StackSansText-Regular.ttf",
+          "src/artifact/manifest.ts",
+          "src/compose/compose.ts",
+          "src/compose/documents.ts",
+          "src/generate.ts",
+          "src/render/glyphs.ts",
+          "src/render/render.ts",
+          "src/render/typst.ts",
+          "templates/retama.typ",
+          "test/compose/compose.test.ts",
+          "test/fixtures/functional/content.json",
+          "test/fixtures/functional/versions.json",
+          "test/generate/generate.test.ts",
+          "test/render/glyphs.test.ts",
+          "test/render/references/documento-funcional/pagina-1.png",
+          "test/render/references/documento-funcional/pagina-2.png",
+          "test/render/references/documento-funcional/pagina-3.png",
+          "test/render/references/documento-funcional/pagina-4.png",
+          "test/render/references/documento-funcional/pagina-5.png",
+          "test/render/references/documento-funcional/pagina-6.png",
+          "test/render/render.test.ts",
+          "test/render/typst.test.ts"
+        ],
+        "classification": "high-risk",
+        "selected_domains": [
+          "trust"
+        ],
+        "evidence_fingerprint": "2916d40a3e1456d08e96f49f25488721b71d7303",
+        "original_changed_lines": 2758,
+        "authored_lines": 2744
+      },
+      "current_candidate_id": "sha256:90d37a3f3f5d4e1944317c21551da2157d00783298b5df08f8da2b05d23113f7",
+      "current_candidate": {
+        "projection": "idd-tree-diff/v1",
+        "base_tree": "b80d7957d3e00c24d84d5b6597b52ca49d95981a",
+        "candidate_tree": "2916d40a3e1456d08e96f49f25488721b71d7303",
+        "paths": [
+          "NOTICE",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "fonts/JetBrainsMono-Bold.ttf",
+          "fonts/JetBrainsMono-Medium.ttf",
+          "fonts/JetBrainsMono-Regular.ttf",
+          "fonts/OFL-JetBrainsMono.txt",
+          "fonts/OFL-StackSans.txt",
+          "fonts/README.md",
+          "fonts/StackSansHeadline-Light.ttf",
+          "fonts/StackSansHeadline-Medium.ttf",
+          "fonts/StackSansText-Bold.ttf",
+          "fonts/StackSansText-Medium.ttf",
+          "fonts/StackSansText-Regular.ttf",
+          "src/artifact/manifest.ts",
+          "src/compose/compose.ts",
+          "src/compose/documents.ts",
+          "src/generate.ts",
+          "src/render/glyphs.ts",
+          "src/render/render.ts",
+          "src/render/typst.ts",
+          "templates/retama.typ",
+          "test/compose/compose.test.ts",
+          "test/fixtures/functional/content.json",
+          "test/fixtures/functional/versions.json",
+          "test/generate/generate.test.ts",
+          "test/render/glyphs.test.ts",
+          "test/render/references/documento-funcional/pagina-1.png",
+          "test/render/references/documento-funcional/pagina-2.png",
+          "test/render/references/documento-funcional/pagina-3.png",
+          "test/render/references/documento-funcional/pagina-4.png",
+          "test/render/references/documento-funcional/pagina-5.png",
+          "test/render/references/documento-funcional/pagina-6.png",
+          "test/render/render.test.ts",
+          "test/render/typst.test.ts"
+        ],
+        "diff_hash": "sha256:761cacc0cb44e6a29e47c474f5815ff1c1ee0921fa364cc19bdc86f2cdeb4c79",
+        "paths_digest": "sha256:8ae61529f5d2d47e0e3bacc9258b7227fcc6ed79e4493df97a3a1817e09f8997",
+        "authored_lines": 2744,
+        "original_changed_lines": 2758
+      },
+      "lenses": {
+        "trust": {
+          "selected": true,
+          "status": "completed",
+          "request_id": "s1c-functional-pdf:lens-start:1:0",
+          "result_digest": "sha256:5ebb5189db1070046a2e4d9f8613127c4fb8fe999b8225f6f26510ac49f98bd3",
+          "result": {
+            "findings": [
+              {
+                "severity": "SUGGESTION",
+                "summary": "En src/render/typst.ts:96-98, si Typst termina por una señal, error.code es null y run rechaza con el error de execFile. Pasa cuando el timeout de 120 s lo mata con SIGTERM, cuando lo mata el OOM killer o cuando aborta. Node crea ese error con el mensaje 'Command failed: <comando>' seguido del stderr de Typst tal cual. No es un Failure: atraviesa compile y renderDocument, y src/generate.ts:103 lo imprime en el log del CI como 'fallo inesperado: ...' sin pasar por cleanMessages. Es el único camino en que la salida de Typst se muestra sin limpiar, en contra de typst.ts:3 y de la base técnica (Generación, paso 4, y Operation). El riesgo es condicional: Typst escribe sus diagnósticos al terminar, así que tras un timeout el stderr suele estar vacío. Solo filtraría contenido si Typst hubiera escrito texto derivado de él antes de morir, por ejemplo un mensaje de pánico. No está demostrado que ocurra.",
+                "acceptance_criteria": "Cuando Typst termina por una señal o por el límite de tiempo, la generación falla con un mensaje que no copia el stderr de Typst sin limpiar. Lo prueba un Typst de prueba que escribe un texto secreto por stderr y se mata a sí mismo con una señal, por ejemplo kill -KILL $$. Ni el resultado de compile o generate ni lo que imprime el comando contienen ese texto ni 'Command failed'. La carpeta de salida no se crea.",
+                "location": "src/render/typst.ts:97"
+              }
+            ]
+          },
+          "operation": null,
+          "result_request_id": "s1c-functional-pdf:lens-result:1:1"
+        },
+        "runtime": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "evolution": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "efficiency": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        }
+      },
+      "findings": [
+        {
+          "id": "F-dabefb4da23470d2",
+          "owner": "trust",
+          "severity": "SUGGESTION",
+          "summary": "En src/render/typst.ts:96-98, si Typst termina por una señal, error.code es null y run rechaza con el error de execFile. Pasa cuando el timeout de 120 s lo mata con SIGTERM, cuando lo mata el OOM killer o cuando aborta. Node crea ese error con el mensaje 'Command failed: <comando>' seguido del stderr de Typst tal cual. No es un Failure: atraviesa compile y renderDocument, y src/generate.ts:103 lo imprime en el log del CI como 'fallo inesperado: ...' sin pasar por cleanMessages. Es el único camino en que la salida de Typst se muestra sin limpiar, en contra de typst.ts:3 y de la base técnica (Generación, paso 4, y Operation). El riesgo es condicional: Typst escribe sus diagnósticos al terminar, así que tras un timeout el stderr suele estar vacío. Solo filtraría contenido si Typst hubiera escrito texto derivado de él antes de morir, por ejemplo un mensaje de pánico. No está demostrado que ocurra.",
+          "acceptance_criteria": "Cuando Typst termina por una señal o por el límite de tiempo, la generación falla con un mensaje que no copia el stderr de Typst sin limpiar. Lo prueba un Typst de prueba que escribe un texto secreto por stderr y se mata a sí mismo con una señal, por ejemplo kill -KILL $$. Ni el resultado de compile o generate ni lo que imprime el comando contienen ese texto ni 'Command failed'. La carpeta de salida no se crea.",
+          "location": "src/render/typst.ts:97",
+          "blocking": false,
+          "resolution": "advisory"
+        }
+      ],
+      "findings_digest": "sha256:b1389273964aa21f5ea9e425c1e4c1ed05f5f06acf76127406cb61e73bd1d2ae",
+      "correction_budget": {
+        "limit_lines": 200,
+        "used_lines": 0,
+        "failed_attempts": 0,
+        "max_failed_attempts": 3
+      },
+      "correction_history": [],
+      "validation_history": [],
+      "follow_ups": [],
+      "pending_operation": null,
+      "pending_correction": null,
+      "terminal_reason": "no-unresolved-blocking-findings"
+    },
+    {
+      "schema_version": 2,
+      "lineage_id": "sha256:228df15571bf9ba8b5292e2cc1911de8ce9a47cbb7ddad8b4bf3b4a14fae853f",
+      "generation": 2,
+      "predecessor_lineage_id": "sha256:2833b720b470d3a02282011f41535a15de352372ee6db67d6652817863d89378",
+      "migration": null,
+      "recovery": null,
+      "revision": 3,
+      "status": "approved",
+      "genesis": {
+        "candidate": {
+          "projection": "idd-tree-diff/v1",
+          "base_tree": "b80d7957d3e00c24d84d5b6597b52ca49d95981a",
+          "candidate_tree": "013129c3f1af72786ec50d589228a31733761930",
+          "paths": [
+            "NOTICE",
+            "docs/architecture/technical-baseline.md",
+            "docs/roadmap.md",
+            "fonts/JetBrainsMono-Bold.ttf",
+            "fonts/JetBrainsMono-Medium.ttf",
+            "fonts/JetBrainsMono-Regular.ttf",
+            "fonts/OFL-JetBrainsMono.txt",
+            "fonts/OFL-StackSans.txt",
+            "fonts/README.md",
+            "fonts/StackSansHeadline-Light.ttf",
+            "fonts/StackSansHeadline-Medium.ttf",
+            "fonts/StackSansText-Bold.ttf",
+            "fonts/StackSansText-Medium.ttf",
+            "fonts/StackSansText-Regular.ttf",
+            "src/artifact/manifest.ts",
+            "src/compose/compose.ts",
+            "src/compose/documents.ts",
+            "src/generate.ts",
+            "src/render/glyphs.ts",
+            "src/render/render.ts",
+            "src/render/typst.ts",
+            "templates/retama.typ",
+            "test/compose/compose.test.ts",
+            "test/fixtures/functional/content.json",
+            "test/fixtures/functional/versions.json",
+            "test/generate/generate.test.ts",
+            "test/render/glyphs.test.ts",
+            "test/render/references/documento-funcional/pagina-1.png",
+            "test/render/references/documento-funcional/pagina-2.png",
+            "test/render/references/documento-funcional/pagina-3.png",
+            "test/render/references/documento-funcional/pagina-4.png",
+            "test/render/references/documento-funcional/pagina-5.png",
+            "test/render/references/documento-funcional/pagina-6.png",
+            "test/render/render.test.ts",
+            "test/render/typst.test.ts"
+          ],
+          "diff_hash": "sha256:a68c929e3801433aced5831eb8fe9eefbc392976be990c0ad8b09846e66433e3",
+          "paths_digest": "sha256:8ae61529f5d2d47e0e3bacc9258b7227fcc6ed79e4493df97a3a1817e09f8997",
+          "authored_lines": 2777,
+          "original_changed_lines": 2791
+        },
+        "candidate_id": "sha256:8c259e15bc5131d3c48de19677d23d59128999c2d249b5b82599aa141babbc72",
+        "paths": [
+          "NOTICE",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "fonts/JetBrainsMono-Bold.ttf",
+          "fonts/JetBrainsMono-Medium.ttf",
+          "fonts/JetBrainsMono-Regular.ttf",
+          "fonts/OFL-JetBrainsMono.txt",
+          "fonts/OFL-StackSans.txt",
+          "fonts/README.md",
+          "fonts/StackSansHeadline-Light.ttf",
+          "fonts/StackSansHeadline-Medium.ttf",
+          "fonts/StackSansText-Bold.ttf",
+          "fonts/StackSansText-Medium.ttf",
+          "fonts/StackSansText-Regular.ttf",
+          "src/artifact/manifest.ts",
+          "src/compose/compose.ts",
+          "src/compose/documents.ts",
+          "src/generate.ts",
+          "src/render/glyphs.ts",
+          "src/render/render.ts",
+          "src/render/typst.ts",
+          "templates/retama.typ",
+          "test/compose/compose.test.ts",
+          "test/fixtures/functional/content.json",
+          "test/fixtures/functional/versions.json",
+          "test/generate/generate.test.ts",
+          "test/render/glyphs.test.ts",
+          "test/render/references/documento-funcional/pagina-1.png",
+          "test/render/references/documento-funcional/pagina-2.png",
+          "test/render/references/documento-funcional/pagina-3.png",
+          "test/render/references/documento-funcional/pagina-4.png",
+          "test/render/references/documento-funcional/pagina-5.png",
+          "test/render/references/documento-funcional/pagina-6.png",
+          "test/render/render.test.ts",
+          "test/render/typst.test.ts"
+        ],
+        "classification": "high-risk",
+        "selected_domains": [
+          "trust"
+        ],
+        "evidence_fingerprint": "013129c3f1af72786ec50d589228a31733761930",
+        "original_changed_lines": 2791,
+        "authored_lines": 2777
+      },
+      "current_candidate_id": "sha256:8c259e15bc5131d3c48de19677d23d59128999c2d249b5b82599aa141babbc72",
+      "current_candidate": {
+        "projection": "idd-tree-diff/v1",
+        "base_tree": "b80d7957d3e00c24d84d5b6597b52ca49d95981a",
+        "candidate_tree": "013129c3f1af72786ec50d589228a31733761930",
+        "paths": [
+          "NOTICE",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "fonts/JetBrainsMono-Bold.ttf",
+          "fonts/JetBrainsMono-Medium.ttf",
+          "fonts/JetBrainsMono-Regular.ttf",
+          "fonts/OFL-JetBrainsMono.txt",
+          "fonts/OFL-StackSans.txt",
+          "fonts/README.md",
+          "fonts/StackSansHeadline-Light.ttf",
+          "fonts/StackSansHeadline-Medium.ttf",
+          "fonts/StackSansText-Bold.ttf",
+          "fonts/StackSansText-Medium.ttf",
+          "fonts/StackSansText-Regular.ttf",
+          "src/artifact/manifest.ts",
+          "src/compose/compose.ts",
+          "src/compose/documents.ts",
+          "src/generate.ts",
+          "src/render/glyphs.ts",
+          "src/render/render.ts",
+          "src/render/typst.ts",
+          "templates/retama.typ",
+          "test/compose/compose.test.ts",
+          "test/fixtures/functional/content.json",
+          "test/fixtures/functional/versions.json",
+          "test/generate/generate.test.ts",
+          "test/render/glyphs.test.ts",
+          "test/render/references/documento-funcional/pagina-1.png",
+          "test/render/references/documento-funcional/pagina-2.png",
+          "test/render/references/documento-funcional/pagina-3.png",
+          "test/render/references/documento-funcional/pagina-4.png",
+          "test/render/references/documento-funcional/pagina-5.png",
+          "test/render/references/documento-funcional/pagina-6.png",
+          "test/render/render.test.ts",
+          "test/render/typst.test.ts"
+        ],
+        "diff_hash": "sha256:a68c929e3801433aced5831eb8fe9eefbc392976be990c0ad8b09846e66433e3",
+        "paths_digest": "sha256:8ae61529f5d2d47e0e3bacc9258b7227fcc6ed79e4493df97a3a1817e09f8997",
+        "authored_lines": 2777,
+        "original_changed_lines": 2791
+      },
+      "lenses": {
+        "trust": {
+          "selected": true,
+          "status": "completed",
+          "request_id": "s1c-functional-pdf:lens-start:2:0",
+          "result_digest": "sha256:0fa38eeaca8882e0d194fd5ba5d8378917d98e795204f8f7a9dfdb78f111f3cc",
+          "result": {
+            "findings": []
+          },
+          "operation": null,
+          "result_request_id": "s1c-functional-pdf:lens-result:2:1"
+        },
+        "runtime": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "evolution": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "efficiency": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        }
+      },
+      "findings": [],
+      "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+      "correction_budget": {
+        "limit_lines": 200,
+        "used_lines": 0,
+        "failed_attempts": 0,
+        "max_failed_attempts": 3
+      },
+      "correction_history": [],
+      "validation_history": [],
+      "follow_ups": [],
+      "pending_operation": null,
+      "pending_correction": null,
+      "terminal_reason": "no-unresolved-blocking-findings"
+    }
+  ],
+  "advisory_corrections": [
+    {
+      "lineage_id": "sha256:2833b720b470d3a02282011f41535a15de352372ee6db67d6652817863d89378",
+      "status": "passed",
+      "finding_ids": [
+        "F-dabefb4da23470d2"
+      ],
+      "paths": [
+        "src/render/typst.ts",
+        "test/render/typst.test.ts"
+      ],
+      "changed_lines": 24,
+      "candidate_tree": "6a4329ec8f174c89360d9c418b4629a912fe4b5e",
+      "diff_hash": "sha256:e3d73e548b49a4b17919d4c49f51a2f3c2566a1fa7242be4ac55f7a3bfedac6a",
+      "recorded_at": "2026-12-03T23:01:25.443Z",
+      "validation": {
+        "recorded_at": "2026-12-03T23:02:41.933Z",
+        "outcomes": [
+          {
+            "id": "F-dabefb4da23470d2",
+            "status": "resolved"
+          }
+        ],
+        "regression": {
+          "detected": false,
+          "evidence": [
+            "No he ejecutado las pruebas. Lo que sigue sale de leer el código.",
+            "src/render/typst.ts:101-105: run ya no rechaza con el error de execFile. Un código numérico resuelve {code, stderr}, y esa salida pasa por cleanMessages en compile (typst.ts:249). Si hay señal, rechaza con Failure('<binario> terminó por la señal <SEÑAL>'). Si el límite de tiempo marca error.killed, el mensaje añade ' al pasar de 120 segundos'. Si no hay código ni señal, rechaza con Failure('no se pudo ejecutar <binario> (<código>)'). Ningún mensaje lleva el stderr ni 'Command failed'.",
+            "test/render/typst.test.ts:173-182: el Typst de prueba escribe 'texto secreto' por stderr y ejecuta kill -KILL $$. La prueba exige que compile rechace con un Failure y que el mensaje sea exactamente 'senal terminó por la señal SIGKILL'. Por eso el mensaje no puede contener ni el texto secreto ni 'Command failed'.",
+            "Fuera de los paths permitidos (solo lectura): renderDocument (src/render/render.ts:172-196) no captura errores, solo usa finally, y generate tampoco, así que el Failure llega sin cambios a src/generate.ts:55. Eso ocurre antes de mkdtemp y rename (generate.ts:62-67), de modo que la carpeta de salida no se crea. main imprime error.message tal cual porque es un Failure (generate.ts:103), sin el prefijo 'fallo inesperado'.",
+            "Sin regresiones en lo ya aprobado. Las salidas con código siguen resolviendo como antes: la prueba de las líneas 168-171 sigue esperando 'Typst terminó con el código 3' y la de las líneas 184-196 no cambia. tar, en ensureTypst (typst.ts:144-147), usa el mismo run y solo gana un Failure limpio si lo mata una señal o si no se puede ejecutar."
+          ]
+        },
+        "follow_ups": [
+          {
+            "owner": "trust",
+            "summary": "La única prueba del camino de la señal es la de compile, y el límite de 120 s no tiene prueba propia (comparte rama con la señal, error.killed). Que la carpeta de salida no se cree y lo que imprime el comando se deducen de generate.ts:55, 62 y 103, no de una aserción. Podría añadirse una prueba de generate con este Typst de prueba que compruebe las dos cosas."
+          }
+        ]
+      }
+    }
+  ],
+  "assumptions": [
+    "La máquina ubuntu-24.04 del CI tiene tar con xz y acceso a la publicación de Typst en GitHub; lo confirma el check quality del PR"
+  ],
+  "closed_at": "2026-12-03T23:05:50.329Z"
+}
