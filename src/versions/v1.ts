@@ -29,6 +29,9 @@ export interface VersionsV1 {
 }
 
 const MAX = { project: 100, documents: 20, key: 40, version: 9999, changes: 20, text: 200, decision: 9999 } as const;
+
+/** Cuántos documentos puede declarar un proyecto como mucho. */
+export const MAX_DOCUMENTS = MAX.documents;
 const KINDS = ['product', 'technical', 'correction'];
 const DECIDERS = ['client', 'retama'];
 const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -41,6 +44,11 @@ function trimmedRule(max: number): string {
 
 function isTrimmed(value: unknown, max: number): value is string {
   return typeof value === 'string' && codePoints(value) <= max && TRIMMED.test(value);
+}
+
+/** Una key de documento: de 1 a 40 caracteres, minúsculas sin acento y cifras, en grupos separados por un guion. */
+export function isDocumentKey(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= MAX.key && KEY.test(value);
 }
 
 function isDate(value: unknown): boolean {
@@ -77,6 +85,17 @@ function change(value: unknown, path: string, issues: Issues): void {
   }
 }
 
+/** Valida los cambios de una versión: una lista de 1 a 20, con las reglas del área de clientes. */
+export function validateChanges(changes: unknown, path: string, issues: Issues): void {
+  if (!Array.isArray(changes) || changes.length === 0 || changes.length > MAX.changes) {
+    issues.add(path, `debe ser una lista de 1 a ${MAX.changes} cambios`);
+    return;
+  }
+  changes.forEach((item, index) => {
+    change(item, pointer(path, index), issues);
+  });
+}
+
 function documentVersion(value: unknown, path: string, issues: Issues): void {
   if (!isObject(value)) {
     issues.add(path, 'debe ser un documento, un objeto con version y date');
@@ -99,14 +118,7 @@ function documentVersion(value: unknown, path: string, issues: Issues): void {
     issues.add(changesPath, 'la versión 1 no lleva cambios');
     return;
   }
-  const changes = value.changes;
-  if (!Array.isArray(changes) || changes.length === 0 || changes.length > MAX.changes) {
-    issues.add(changesPath, `debe ser una lista de 1 a ${MAX.changes} cambios`);
-    return;
-  }
-  changes.forEach((item, index) => {
-    change(item, pointer(changesPath, index), issues);
-  });
+  validateChanges(value.changes, changesPath, issues);
 }
 
 /** Valida un fichero de versiones que ya declara la versión 1 del contrato. */
@@ -126,7 +138,7 @@ export function validateVersionsV1(file: Json, issues: Issues): void {
     issues.add('/documents', `debe tener de 1 a ${MAX.documents} documentos`);
   }
   keys.forEach((key, index) => {
-    if (key.length > MAX.key || !KEY.test(key)) {
+    if (!isDocumentKey(key)) {
       issues.add(
         '/documents',
         `la clave ${index + 1} no es una key de documento: de 1 a ${MAX.key} caracteres, minúsculas sin acento y ` +

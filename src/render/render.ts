@@ -4,6 +4,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MAX_PDF_BYTES } from '../artifact/manifest.ts';
 import type { ComposedDocument, InputNames } from '../compose/compose.ts';
 import type { Block, Run } from '../contract/v1.ts';
 import { Issues, pointer, report } from '../input/issues.ts';
@@ -17,9 +18,6 @@ export const FONT_DIR = join(ROOT, 'fonts');
 
 /** La plantilla de Retama. */
 export const TEMPLATE = join(ROOT, 'templates', 'retama.typ');
-
-/** El tamaño máximo de un PDF, el que admite el área de clientes. */
-export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 const MONTHS = [
   'enero',

@@ -5,6 +5,9 @@ import type { Change } from '../versions/v1.ts';
 
 export const MANIFEST_FILE = 'manifest.json';
 
+/** El tamaño máximo de un PDF, el que admite el área de clientes. */
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
 export interface ManifestDocument {
   key: string;
   title: string;
