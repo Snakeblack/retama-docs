@@ -34,7 +34,6 @@ corrige.
 | --- | --- | --- |
 | Cuándo se hace público el repositorio, que es privado desde el 2026-12-01 | Usuario | Después de S1a, con la licencia y la protección de `main`, y antes de que otro proyecto lo descargue en su CI (M2) |
 | Secciones permitidas en cada documento | Usuario | Las del funcional se decidieron en S1c con datos de ejemplo, como dice la [base técnica](architecture/technical-baseline.md#generación), y se revisan en M1 con datos reales. Para los demás, antes de empezar cada uno |
-| Cuántas veces se repite un envío después de un fallo temporal | Mantenimiento | Antes de cerrar S1d |
 | Cómo asigna ospec los identificadores de sección y dónde se guardan los textos escritos aparte | Mantenimiento | Antes de encargar la exportación a ospec, en M1 |
 | Tipo de máquina para el job que publica: una virtual nueva o un contenedor en una compartida | Mantenimiento | Antes de terminar el workflow de ejemplo, en M2 |
 | Cómo se crean los diagramas del PSA | Usuario | Antes de empezar el PSA, en M3 |

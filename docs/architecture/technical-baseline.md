@@ -106,7 +106,8 @@ se crea al final, con todo o con nada (ADR 0006). En este orden:
 }
 ```
 
-`changes` solo va desde la versión 2. El job que publica vuelve a validar el manifiesto y los PDF (S1d).
+`changes` solo va desde la versión 2. El job que publica vuelve a validar el manifiesto y los PDF, como dice
+[Publicación](#publicación).
 
 El documento funcional tiene la clave `documento-funcional` y estas secciones permitidas, en este orden: `brief.problem`
 («El problema»), `brief.users` («Para quién»), `brief.goals` («Objetivos»), `scope.actors` («Actores»),
@@ -119,6 +120,34 @@ La plantilla compone un A4 con portada, una página con los cambios de la versi�
 numeradas, con cabecera y pie. Usa la tinta grafito y el naranja de Retama, este solo como acento decorativo, Stack Sans
 para el texto y JetBrains Mono para el código, y lleva la dirección de cada enlace a una nota al pie para que se lea
 impresa. Sus tokens están al principio de `templates/retama.typ`.
+
+### Publicación
+
+```text
+RETAMA_PUBLISHER=<credencial> node src/publish.ts --artifact <carpeta>
+```
+
+La credencial de publicación del proyecto solo llega en la variable de entorno `RETAMA_PUBLISHER`. El comando la lee
+una vez y la borra del entorno del proceso. No tiene más opciones: la dirección de la API está en el código, y solo
+las pruebas la cambian para usar el servidor simulado. La entrada carga solo `src/publish/`, `src/artifact/`,
+`src/input/` y `src/versions/`, nunca `compose` ni `render`, y no lanza procesos (ADR 0005). En este orden:
+
+1. Valida el artefacto sin fiarse de él. La carpeta solo puede tener `manifest.json` y los PDF que lista, y cada uno
+   tiene que ser un fichero normal: un fichero de más, una carpeta o un enlace simbólico detienen la publicación. El
+   manifiesto ocupa 1 MiB como mucho y cumple los límites de la API. Cada PDF tiene el tamaño y el SHA-256 de su
+   entrada y empieza como un PDF. Los mensajes no copian ningún valor ni nombre de fichero del artefacto, y el
+   manifiesto no se compara con el fichero de versiones del proyecto.
+2. Comprueba, sin mostrarla, que la credencial tiene de 1 a 4096 caracteres ASCII visibles, sin espacios. Si falla
+   esta comprobación o la anterior, no envía nada.
+3. Envía los documentos de uno en uno, en el orden del manifiesto, y escribe una línea por cada uno. Cada respuesta se
+   trata como dice la [API de publicación](#api-de-publicación). El primer rechazo detiene la publicación, y al
+   repetirla se publica lo que falta.
+
+Un fallo temporal es un error de red, una petición que pasa de 60 s, un 5xx o un 429. Cada documento se intenta 3
+veces como mucho. Tras un error de red o un 5xx, se espera 10 s antes del segundo intento y 30 s antes del tercero.
+Tras un 429 se espera lo que diga `Retry-After`, o 60 s si falta o no se entiende, y si pide más de 120 s la
+publicación se detiene sin repetir. Un documento que agota sus intentos también la detiene. De cada respuesta se leen
+64 KiB como mucho, y de un 422 solo se muestran los campos con forma de JSON Pointer, sin sus mensajes.
 
 ## Integrations
 
@@ -155,8 +184,8 @@ Los textos no pueden contener caracteres de control. Un cambio no admite otros c
 | `401` | Se detiene y pide revisar la credencial |
 | `409` | Se detiene e indica el documento y el motivo: `version`, `limit` o `storage`. Con `version`, también muestra la que ve el cliente |
 | `413`, `415` o `422` | Se detiene e indica el documento y, si la respuesta los incluye, los campos que hay que corregir, sin sus valores |
-| `429` | Espera lo que indique `Retry-After` y repite el envío, con un máximo de intentos |
-| Error de red o del servidor | Repite el envío, con un máximo de intentos, y después se detiene |
+| `429` | Espera lo que indique `Retry-After` y repite el envío, con un máximo de intentos ([Publicación](#publicación)) |
+| Error de red o del servidor | Repite el envío, con un máximo de intentos ([Publicación](#publicación)), y después se detiene |
 
 Cualquier otra respuesta, incluida una redirección, detiene la publicación. Repetir un envío es seguro porque el área
 de clientes responde `unchanged` si ya tiene esa versión como la última. Los topes de cada proyecto son 20 documentos
