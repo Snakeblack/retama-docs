@@ -114,7 +114,7 @@ El documento funcional tiene la clave `documento-funcional` y estas secciones pe
 `scope.capabilities` («Qué hace el sistema»), `scope.journeys` («Recorridos»), `scope.exclusions` («Fuera de alcance»)
 y `glossary` («Glosario»). `brief.problem` y `scope.capabilities` son obligatorias, y las demás se omiten si faltan.
 Los títulos son los de la composición, y las subsecciones conservan el suyo. Los identificadores son provisionales:
-los sustituyen los que asigne ospec (M1).
+los sustituyen los que fije ospec en M1a, y la composición los adopta en M1c.
 
 La plantilla compone un A4 con portada, una página con los cambios de la versión desde la 2, el índice y las secciones
 numeradas, con cabecera y pie. Usa la tinta grafito y el naranja de Retama, este solo como acento decorativo, Stack Sans
@@ -153,7 +153,7 @@ publicación se detiene sin repetir. Un documento que agota sus intentos tambié
 
 | Dependencia | Dueño | Protocolo | Modo de fallo |
 | --- | --- | --- | --- |
-| Exportación de ospec | ospec-workflow. Todavía no existe | Un fichero JSON que indica la versión del contrato | Si el contenido no es válido o su versión no se admite, no se crea ningún PDF y el error dice qué hay que corregir o actualizar |
+| Exportación de ospec | ospec-workflow. Llega en M1a y se explica en [Exportación de ospec](#exportación-de-ospec) | Un fichero JSON que indica la versión del contrato | Si el contenido no es válido o su versión no se admite, no se crea ningún PDF y el error dice qué hay que corregir o actualizar |
 | Typst | Proyecto Typst | El archivo de Linux x86_64 de la versión 0.15.1, descargado por HTTPS de su publicación en GitHub. Se comprueba su SHA-256 antes de extraerlo con el `tar` del sistema, porque Node no descomprime xz, y el del binario antes de guardarlo en `~/.cache/retama-docs/` y antes de cada ejecución | Si falla la descarga o un SHA-256 no coincide, no se ejecuta y no se publica nada. Un binario de la caché con otra huella se descarta y se descarga una vez más. En otra plataforma, el comando falla y lo dice |
 | GitHub Actions | GitHub | Dos jobs y un artefacto de 1 día entre ellos | Si falla, no se publican versiones nuevas y las anteriores siguen disponibles |
 | Repositorio de retama-docs | Retama, en GitHub | Descarga pública por el SHA completo del commit | Si falla la descarga, no se genera ni se publica nada |
@@ -190,6 +190,27 @@ Los textos no pueden contener caracteres de control. Un cambio no admite otros c
 Cualquier otra respuesta, incluida una redirección, detiene la publicación. Repetir un envío es seguro porque el área
 de clientes responde `unchanged` si ya tiene esa versión como la última. Los topes de cada proyecto son 20 documentos
 visibles para el cliente y, entre todas las versiones guardadas, 500 versiones y 500 MB.
+
+### Exportación de ospec
+
+ospec exporta solo las secciones marcadas en los Markdown de `docs/` del proyecto. La marca es un comentario HTML junto
+al título, que GitHub no muestra, con el identificador de la sección. Por ejemplo:
+
+```markdown
+<!-- ospec:section brief.problem -->
+## Problema
+```
+
+Así el identificador no depende del título ni del idioma (ADR 0001). La foundation de ospec escribe las marcas al crear
+los documentos, y un proyecto que ya los tenía, como el área de clientes, las añade una vez (M1b). Si alguien borra una
+marca, su sección deja de exportarse. Los ADR no llevan marca: su identificador sale del número, como `adr.0002`.
+
+Los textos que solo existen para los documentos del cliente, como la guía de usuario o la de mantenimiento, van en
+`docs/client/` con las mismas marcas, y ospec los exporta como cualquier otra sección marcada. En un repositorio
+público, esos textos también son públicos.
+
+La sintaxis exacta de la marca, los identificadores de cada documento de la foundation y el paso del Markdown a los
+bloques del contrato se fijan en M1a, en ospec-workflow.
 
 ## Quality scenarios
 
