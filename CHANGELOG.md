@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-04
+
 ### Changed
 - La decisión sobre cómo identifica ospec las secciones exportadas, con marcas en el Markdown, y M1 dividido en tres cambios (m1-split)
 
