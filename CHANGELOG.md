@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- La entrada del job que publica: vuelve a validar el artefacto sin fiarse de él y envía cada documento al área de clientes, con reintentos limitados, probada contra un servidor local simulado (s1d-publication)
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

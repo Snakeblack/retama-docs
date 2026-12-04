@@ -1,0 +1,859 @@
+{
+  "schema": "idd-state/v1",
+  "change": "s1d-publication",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "continua (siguiente elemento del roadmap: S1d. Publicación)",
+    "requested_at": "2026-12-03T23:46:43.257Z",
+    "kind": "feature",
+    "summary": "La entrada del job que publica: vuelve a validar el artefacto sin fiarse de él y envía cada documento al área de clientes, con reintentos limitados, probada contra un servidor local simulado",
+    "acceptance": "node src/publish.ts valida el manifiesto y los PDF recibidos antes del primer envío y no envía nada si algo falla; publica cada documento en el servidor simulado y trata cada respuesta de la API v1 como dice la base técnica; al repetir una publicación cortada publica lo que falta sin duplicar versiones; los reintentos tienen un límite; rechaza redirecciones; la credencial no aparece en logs ni argumentos; la entrada no carga compose ni render ni lanza procesos; el documento funcional de ejemplo recorre generación y publicación en el servidor simulado"
+  },
+  "facts": {
+    "coverage": [
+      {
+        "category": "inputs",
+        "question": "¿La entrada es node src/publish.ts --artifact <carpeta>, con la credencial solo en la variable de entorno RETAMA_PUBLISHER, que se borra de process.env al leerla, y sin ninguna opción para cambiar la dirección de destino?"
+      },
+      {
+        "category": "uniqueness",
+        "question": "¿El job que publica contrasta cada versión del manifiesto con el fichero de versiones del repositorio del proyecto, para publicar solo las declaradas, o solo valida el artefacto?"
+      },
+      {
+        "category": "persistence",
+        "question": "¿Se rechaza la publicación entera si la carpeta del artefacto tiene algo además de manifest.json y los PDF que lista (otro fichero, una carpeta o un enlace simbólico)?"
+      },
+      {
+        "category": "copy",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/technical-baseline.md",
+          "line": 211
+        }
+      },
+      {
+        "category": "errors",
+        "question": "¿Cuántas veces se repite un envío tras un fallo temporal (red, tiempo agotado, 5xx, 429), con qué esperas, qué tope para Retry-After y qué tiempo máximo por petición?"
+      }
+    ]
+  },
+  "plan": {
+    "paths": [
+      "docs/architecture/technical-baseline.md",
+      "docs/roadmap.md",
+      "src/artifact/manifest.ts",
+      "src/publish.ts",
+      "src/publish/artifact.ts",
+      "src/publish/send.ts",
+      "src/render/render.ts",
+      "src/versions/v1.ts",
+      "test/publish/artifact.test.ts",
+      "test/publish/boundary.test.ts",
+      "test/publish/fixtures.ts",
+      "test/publish/load-probe.ts",
+      "test/publish/publish.test.ts",
+      "test/publish/server.ts"
+    ],
+    "work_units": 3,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "La entrada es node src/publish.ts --artifact <carpeta>; la credencial solo llega en RETAMA_PUBLISHER, se lee una vez y se borra de process.env; la dirección está en el código y solo las pruebas la cambian con una opción de publish()",
+      "Hasta 3 intentos por documento tras un fallo temporal (red, tiempo agotado, 5xx, 429): esperas de 10 s y 30 s; un 429 espera Retry-After, 60 s si falta o no se entiende, y para si pide más de 120 s; 60 s por petición. Un documento que agota los intentos detiene la publicación",
+      "La carpeta del artefacto solo puede tener manifest.json y los PDF que lista, como ficheros normales comprobados con lstat; cualquier otra entrada rechaza la publicación entera",
+      "El job que publica solo valida el artefacto: no lo contrasta con el fichero de versiones del proyecto",
+      "El envío usa el fetch de Node con redirect manual: cualquier 3xx detiene la publicación, porque con redirect error una redirección parecería un fallo de red y se repetiría",
+      "MAX_PDF_BYTES pasa a src/artifact/manifest.ts, y el validador de los cambios de src/versions/v1.ts se exporta, para que la publicación los use sin cargar render ni compose",
+      "La credencial se valida antes de enviar (de 1 a 4096 caracteres ASCII visibles) porque el error de fetch con una cabecera no válida copia su valor; los errores de fetch nunca se muestran, solo si fue la red o el tiempo",
+      "Los ficheros del artefacto se abren con O_NOFOLLOW y O_NONBLOCK y se comprueban con fstat: un enlace simbólico, una carpeta o una tubería se rechazan sin seguirlos ni quedarse esperando",
+      "Un 201 o un 200 unchanged solo cuentan si el cuerpo dice ok y la versión enviada; de cada respuesta se leen 64 KiB como mucho, y de un 422 solo se muestran los path con forma de JSON Pointer",
+      "La prueba de límites carga src/publish.ts en otro proceso con un hook de resolución: ningún módulo propio importa child_process, cluster, worker_threads, vm, module, inspector, repl ni wasi, y de los internos de Node solo se exige que no se carguen child_process ni cluster, porque node:util carga worker_threads por dentro"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 31
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared 3 work units",
+      "source": "declaration",
+      "recorded_turn": 31
+    },
+    {
+      "id": "public-contract",
+      "reason": "public contract: touches src/publish.ts and 1 more (matches src/publish.ts)",
+      "source": "declaration",
+      "recorded_turn": 31
+    },
+    {
+      "id": "security-boundary",
+      "reason": "security boundary: touches src/publish.ts and 3 more (matches src/publish.ts)",
+      "source": "declaration",
+      "recorded_turn": 31
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0005, 0006 and quality scenario ci-trust, safe-publication",
+      "source": "declaration",
+      "recorded_turn": 31
+    }
+  ],
+  "retracted": [
+    {
+      "id": "persistent-data",
+      "reason": "persistent data: src/render/render.ts uses writeFile",
+      "source": "diff",
+      "retract_reason": "El diff solo cambia en src/render/render.ts de dónde se importa MAX_PDF_BYTES; sus escrituras son la carpeta temporal de compilación y la caché del binario de Typst, y la publicación no escribe en disco: no hay datos que se guarden entre ejecuciones (ADR 0003)",
+      "confirmed_by": "persistent data: src/render/render.ts uses writeFile",
+      "hits": [
+        "src/render/render.ts uses writeFile: await writeFile(join(root, 'document.json'), JSON.stringify(data));",
+        "src/render/render.ts uses writeFile: for (const figure of figures) await writeFile(join(root, figure.path), Buffer.from(figure.data, 'base64'));",
+        "src/render/render.ts imports src/render/typst.ts, which uses writeFile: await writeFile(join(work, 'typst.tar.xz'), archive);"
+      ],
+      "answer": "confirmo",
+      "answer_source": "user",
+      "resolved_at": "2026-12-04T00:01:22.091Z",
+      "recorded_turn": 32,
+      "resolved_turn": 33
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0005",
+      "impact": "conforms",
+      "reason": "La entrada de publicación recibe la credencial solo por RETAMA_PUBLISHER, tiene la dirección en el código, envía por HTTPS sin seguir redirecciones, no copia la credencial en mensajes ni argumentos, vuelve a validar el artefacto como no fiable y no carga compose ni render, ni lanza procesos ni usa paquetes; lo comprueban test/publish/"
+    },
+    {
+      "kind": "adr",
+      "id": "0006",
+      "impact": "conforms",
+      "reason": "La publicación valida todos los ficheros recibidos antes del primer envío y no envía nada si uno falla; repetirla tras un corte publica lo que falta sin duplicar versiones, y los reintentos tienen un límite de 3 intentos por documento"
+    },
+    {
+      "kind": "scenario",
+      "id": "ci-trust",
+      "impact": "conforms",
+      "reason": "La credencial solo llega a la dirección fija del área de clientes por HTTPS y no aparece en lo que escribe el comando; la entrada no carga paquetes de terceros ni el código que procesa el contenido"
+    },
+    {
+      "kind": "scenario",
+      "id": "safe-publication",
+      "impact": "conforms",
+      "reason": "Las pruebas cortan la publicación después de cada documento y comprueban que repetirla publica lo que falta sin duplicar versiones, y que un artefacto no válido no envía ninguno"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-7"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-11"
+      ]
+    },
+    {
+      "id": "contract-spec-and-test",
+      "signal": "public-contract",
+      "status": "satisfied",
+      "evidence": [
+        "ev-8"
+      ]
+    },
+    {
+      "id": "trust-review",
+      "signal": "security-boundary",
+      "status": "satisfied",
+      "evidence": [
+        "ev-10"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-9"
+      ]
+    },
+    {
+      "id": "migration-compat-and-test",
+      "signal": "persistent-data",
+      "status": "withdrawn",
+      "evidence": [],
+      "withdrawn_reason": "El diff solo cambia en src/render/render.ts de dónde se importa MAX_PDF_BYTES; sus escrituras son la carpeta temporal de compilación y la caché del binario de Typst, y la publicación no escribe en disco: no hay datos que se guarden entre ejecuciones (ADR 0003)"
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 31,
+      "answer": "todas las recomendadas: (1) node src/publish.ts --artifact <carpeta>, credencial solo en RETAMA_PUBLISHER, leída una vez y borrada de process.env, destino fijo en el código sin opción en CLI, entorno ni ficheros; las pruebas usan una opción de publish() solo para ellas; (2) 3 intentos por documento como mucho, esperas de 10 s y 30 s tras red o 5xx, 429 espera Retry-After (60 s si falta o no se entiende, para si pide más de 120 s), 60 s por petición, un documento que agota los intentos detiene la publicación; (3) la carpeta del artefacto solo puede tener manifest.json y los PDF que lista como ficheros normales (lstat): cualquier otra cosa rechaza la publicación entera; (4) no se contrasta con el fichero de versiones, solo se valida el artefacto. Entrega: rama feat/s1d-publication, un PR, versión 0.4.0 en el último commit",
+      "source": "user",
+      "resolved_at": "2026-12-03T23:48:40.547Z",
+      "resolved_turn": 32
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-03T23:58:41.250Z",
+      "detail": {
+        "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-03T23:58:41.250Z",
+      "detail": {
+        "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+        "check": "ev-1",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/publish/artifact.test.ts",
+          "test/publish/boundary.test.ts",
+          "test/publish/fixtures.ts",
+          "test/publish/load-probe.ts",
+          "test/publish/publish.test.ts",
+          "test/publish/server.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-04T00:01:42.046Z",
+      "detail": {
+        "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+        "runs": [
+          "run-6",
+          "run-7",
+          "run-8"
+        ]
+      }
+    },
+    {
+      "id": "ev-4",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-04T00:01:42.046Z",
+      "detail": {
+        "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+        "check": "ev-3",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/publish/artifact.test.ts",
+          "test/publish/boundary.test.ts",
+          "test/publish/fixtures.ts",
+          "test/publish/load-probe.ts",
+          "test/publish/publish.test.ts",
+          "test/publish/server.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-5",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-04T00:01:42.046Z",
+      "detail": {
+        "refs": [
+          "adr:0005 conforms",
+          "adr:0006 conforms",
+          "scenario:ci-trust conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+        "fitness": [
+          "run-9",
+          "run-10"
+        ]
+      }
+    },
+    {
+      "id": "ev-6",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-04T00:05:36.430Z",
+      "detail": {
+        "lineage_id": "sha256:39904fc3cb1cd72f72b25a327db74b3339422dd6fd680f240667e9d0761debae",
+        "candidate_id": "sha256:cc8b230777975ce6ae1a230f86927fbcd0fbb369a000d6eb5111d3f938b1699c",
+        "candidate_tree": "9c55cd12ffe3220bc4d0a150a2b8347372cba39e",
+        "findings_digest": "sha256:a05e6cbe78d566d8c5a87d9f029c51691766d5edfbf2fb568abc40bfa546385c",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-trust",
+          "recorded_at": "2026-12-04T00:05:20.176Z",
+          "result_digest": "sha256:d46c3edc311077caca359b77f7ea1bb72ba7f4eb36530c071e0b1bbb70e44163"
+        }
+      }
+    },
+    {
+      "id": "ev-7",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-04T00:05:59.381Z",
+      "detail": {
+        "tree": "sha256:df2f60f8e7a3c1fd4f3b2a3ffca789003dbd7a2e33db8dc339b64f87e87a34d1",
+        "runs": [
+          "run-11",
+          "run-12",
+          "run-13"
+        ]
+      }
+    },
+    {
+      "id": "ev-8",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-04T00:05:59.381Z",
+      "detail": {
+        "tree": "sha256:df2f60f8e7a3c1fd4f3b2a3ffca789003dbd7a2e33db8dc339b64f87e87a34d1",
+        "check": "ev-7",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/publish/artifact.test.ts",
+          "test/publish/boundary.test.ts",
+          "test/publish/fixtures.ts",
+          "test/publish/load-probe.ts",
+          "test/publish/publish.test.ts",
+          "test/publish/server.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-9",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-04T00:05:59.381Z",
+      "detail": {
+        "refs": [
+          "adr:0005 conforms",
+          "adr:0006 conforms",
+          "scenario:ci-trust conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:df2f60f8e7a3c1fd4f3b2a3ffca789003dbd7a2e33db8dc339b64f87e87a34d1",
+        "fitness": [
+          "run-14",
+          "run-15"
+        ]
+      }
+    },
+    {
+      "id": "ev-10",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-04T00:06:41.659Z",
+      "detail": {
+        "lineage_id": "sha256:1c9f8374ed292038e6d99c642c3c7b08100e85c0367a94041dc4fc88acbe7850",
+        "candidate_id": "sha256:02b5d338dc8228432ee36122281911213d184b4ef4795a5497792fb4f9aa9322",
+        "candidate_tree": "d08e8540fa5271085fcb3b0fec8caa3d9993132d",
+        "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-trust",
+          "recorded_at": "2026-12-04T00:06:31.822Z",
+          "result_digest": "sha256:e748f67f07b6fff05df3b93b9abb8f921b53daef4b56cedf620d933bdab347a2"
+        }
+      }
+    },
+    {
+      "id": "ev-11",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-04T00:06:47.667Z"
+    }
+  ],
+  "base": "515e4d0d9f7936ebe1fc2ca6d6741947542ec2f4",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:ec0c2c5f08170ffd79cba669f4132d9e9031fe60602faca38c36ca157ba8f9ff",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-03T23:58:41.250Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-03T23:58:41.250Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:9109465c1935d2b8501b7411fcd00bf0b0a2d91db62b3373a9cce0a974ebca60",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-03T23:58:41.250Z",
+      "tests": 195
+    },
+    {
+      "id": "run-4",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:f87550efd958d1f825f9e2dea9b16f61006d00bd9f78445b9b6a602df475f7fa",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-03T23:58:41.250Z",
+      "tests": 30
+    },
+    {
+      "id": "run-5",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:c5df3cdd8a023613a5bc55292210374e873de95d57d9ee96894f716835a40b85",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-03T23:58:41.250Z",
+      "tests": 10
+    },
+    {
+      "id": "run-6",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:b8f59ee0491beea798e59641186750e965ad8f7542fb7d4ff5e771c685a220bf",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-04T00:01:42.046Z"
+    },
+    {
+      "id": "run-7",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-04T00:01:42.046Z"
+    },
+    {
+      "id": "run-8",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:6a6252c8b08d557b492c24b1c896578fe3600c30cd2e760258a045ee52a237e1",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-04T00:01:42.046Z",
+      "tests": 195
+    },
+    {
+      "id": "run-9",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:8c5fb2f435fcd83a63ce9a0073447c7490df07ee6ffd91760ef19b67526f8dba",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-04T00:01:42.046Z",
+      "tests": 30
+    },
+    {
+      "id": "run-10",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:e43024735aa91a4a4d5edd701a5bcf50c6a9c57025ba742a0fbc128d113bce8c",
+      "tree": "sha256:0945cd59e92978755fb9a236080c3bb490e06faf5b9c926312e9474deaf26722",
+      "recorded_at": "2026-12-04T00:01:42.046Z",
+      "tests": 10
+    },
+    {
+      "id": "run-11",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:ec0c2c5f08170ffd79cba669f4132d9e9031fe60602faca38c36ca157ba8f9ff",
+      "tree": "sha256:df2f60f8e7a3c1fd4f3b2a3ffca789003dbd7a2e33db8dc339b64f87e87a34d1",
+      "recorded_at": "2026-12-04T00:05:59.381Z"
+    },
+    {
+      "id": "run-12",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:df2f60f8e7a3c1fd4f3b2a3ffca789003dbd7a2e33db8dc339b64f87e87a34d1",
+      "recorded_at": "2026-12-04T00:05:59.381Z"
+    },
+    {
+      "id": "run-13",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:874e5cc3646bee1dc46dad3c35436a8d7386f57bd67c61c6f5c835b7c3c295d4",
+      "tree": "sha256:df2f60f8e7a3c1fd4f3b2a3ffca789003dbd7a2e33db8dc339b64f87e87a34d1",
+      "recorded_at": "2026-12-04T00:05:59.381Z",
+      "tests": 195
+    },
+    {
+      "id": "run-14",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:f312905e8079e9e50d460739fb46fae0ed1828aaaefff433eb6c9ac60cbcf284",
+      "tree": "sha256:df2f60f8e7a3c1fd4f3b2a3ffca789003dbd7a2e33db8dc339b64f87e87a34d1",
+      "recorded_at": "2026-12-04T00:05:59.381Z",
+      "tests": 30
+    },
+    {
+      "id": "run-15",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:f972cc60f07b442aee463e98f62bf414520c949c351a6762ad886b321581158b",
+      "tree": "sha256:df2f60f8e7a3c1fd4f3b2a3ffca789003dbd7a2e33db8dc339b64f87e87a34d1",
+      "recorded_at": "2026-12-04T00:05:59.381Z",
+      "tests": 10
+    }
+  ],
+  "reviews": [
+    {
+      "schema_version": 2,
+      "lineage_id": "sha256:39904fc3cb1cd72f72b25a327db74b3339422dd6fd680f240667e9d0761debae",
+      "generation": 1,
+      "predecessor_lineage_id": null,
+      "migration": null,
+      "recovery": null,
+      "revision": 3,
+      "status": "approved",
+      "genesis": {
+        "candidate": {
+          "projection": "idd-tree-diff/v1",
+          "base_tree": "2f01c9fb745d36b6d881b405377ff0a4196baf67",
+          "candidate_tree": "9c55cd12ffe3220bc4d0a150a2b8347372cba39e",
+          "paths": [
+            "docs/architecture/technical-baseline.md",
+            "docs/roadmap.md",
+            "src/artifact/manifest.ts",
+            "src/publish.ts",
+            "src/publish/artifact.ts",
+            "src/publish/send.ts",
+            "src/render/render.ts",
+            "src/versions/v1.ts",
+            "test/publish/artifact.test.ts",
+            "test/publish/boundary.test.ts",
+            "test/publish/fixtures.ts",
+            "test/publish/load-probe.ts",
+            "test/publish/publish.test.ts",
+            "test/publish/server.ts"
+          ],
+          "diff_hash": "sha256:7e7e46eeff08d675f4f8e66dff1037dccdb9dd75e51dcc6f064c466af5f3421a",
+          "paths_digest": "sha256:655ccc614a2575bbe422a8ea197d74ab3272c9fea76ddffd2b0f5456fc22dbd8",
+          "authored_lines": 1616,
+          "original_changed_lines": 1632
+        },
+        "candidate_id": "sha256:cc8b230777975ce6ae1a230f86927fbcd0fbb369a000d6eb5111d3f938b1699c",
+        "paths": [
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "src/artifact/manifest.ts",
+          "src/publish.ts",
+          "src/publish/artifact.ts",
+          "src/publish/send.ts",
+          "src/render/render.ts",
+          "src/versions/v1.ts",
+          "test/publish/artifact.test.ts",
+          "test/publish/boundary.test.ts",
+          "test/publish/fixtures.ts",
+          "test/publish/load-probe.ts",
+          "test/publish/publish.test.ts",
+          "test/publish/server.ts"
+        ],
+        "classification": "high-risk",
+        "selected_domains": [
+          "trust"
+        ],
+        "evidence_fingerprint": "9c55cd12ffe3220bc4d0a150a2b8347372cba39e",
+        "original_changed_lines": 1632,
+        "authored_lines": 1616
+      },
+      "current_candidate_id": "sha256:cc8b230777975ce6ae1a230f86927fbcd0fbb369a000d6eb5111d3f938b1699c",
+      "current_candidate": {
+        "projection": "idd-tree-diff/v1",
+        "base_tree": "2f01c9fb745d36b6d881b405377ff0a4196baf67",
+        "candidate_tree": "9c55cd12ffe3220bc4d0a150a2b8347372cba39e",
+        "paths": [
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "src/artifact/manifest.ts",
+          "src/publish.ts",
+          "src/publish/artifact.ts",
+          "src/publish/send.ts",
+          "src/render/render.ts",
+          "src/versions/v1.ts",
+          "test/publish/artifact.test.ts",
+          "test/publish/boundary.test.ts",
+          "test/publish/fixtures.ts",
+          "test/publish/load-probe.ts",
+          "test/publish/publish.test.ts",
+          "test/publish/server.ts"
+        ],
+        "diff_hash": "sha256:7e7e46eeff08d675f4f8e66dff1037dccdb9dd75e51dcc6f064c466af5f3421a",
+        "paths_digest": "sha256:655ccc614a2575bbe422a8ea197d74ab3272c9fea76ddffd2b0f5456fc22dbd8",
+        "authored_lines": 1616,
+        "original_changed_lines": 1632
+      },
+      "lenses": {
+        "trust": {
+          "selected": true,
+          "status": "completed",
+          "request_id": "s1d-publication:lens-start:1:0",
+          "result_digest": "sha256:be2dd30bb980c0a788bf7f548806e4ddc42ff5294700557dffb3c875c9f58b7d",
+          "result": {
+            "findings": [
+              {
+                "severity": "SUGGESTION",
+                "summary": "La comprobación de límites del ADR 0005 («la entrada no lanza procesos») solo ve lo que se carga al importar src/publish.ts. test/publish/load-probe.ts:19-21 lee process.moduleLoadList justo después del import y no ejecuta publish(). Además, la lista DYNAMIC de test/publish/boundary.test.ts:22-29 no incluye process.getBuiltinModule, que carga módulos de Node sin import ni require. Si un cambio futuro en src/publish/ llamara a process.getBuiltinModule('node:child_process') dentro de una función, el paso que tiene la credencial podría lanzar procesos y las pruebas de límites seguirían pasando. El código actual no lo usa. Es un riesgo de regresión que las pruebas no detectarían, no una exposición actual.",
+                "acceptance_criteria": "Las pruebas de límites fallan si código de src/ que carga src/publish.ts obtiene child_process o cluster mientras se ejecuta, también con process.getBuiltinModule. Por ejemplo, porque comprueban los módulos internos cargados después de una publicación completa contra el servidor simulado, o porque el análisis del código fuente también rechaza getBuiltinModule. Con el código actual, las pruebas siguen pasando.",
+                "location": "test/publish/boundary.test.ts:22"
+              }
+            ]
+          },
+          "operation": null,
+          "result_request_id": "s1d-publication:lens-result:1:1"
+        },
+        "runtime": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "evolution": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "efficiency": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        }
+      },
+      "findings": [
+        {
+          "id": "F-89f062faa5c8eaf9",
+          "owner": "trust",
+          "severity": "SUGGESTION",
+          "summary": "La comprobación de límites del ADR 0005 («la entrada no lanza procesos») solo ve lo que se carga al importar src/publish.ts. test/publish/load-probe.ts:19-21 lee process.moduleLoadList justo después del import y no ejecuta publish(). Además, la lista DYNAMIC de test/publish/boundary.test.ts:22-29 no incluye process.getBuiltinModule, que carga módulos de Node sin import ni require. Si un cambio futuro en src/publish/ llamara a process.getBuiltinModule('node:child_process') dentro de una función, el paso que tiene la credencial podría lanzar procesos y las pruebas de límites seguirían pasando. El código actual no lo usa. Es un riesgo de regresión que las pruebas no detectarían, no una exposición actual.",
+          "acceptance_criteria": "Las pruebas de límites fallan si código de src/ que carga src/publish.ts obtiene child_process o cluster mientras se ejecuta, también con process.getBuiltinModule. Por ejemplo, porque comprueban los módulos internos cargados después de una publicación completa contra el servidor simulado, o porque el análisis del código fuente también rechaza getBuiltinModule. Con el código actual, las pruebas siguen pasando.",
+          "location": "test/publish/boundary.test.ts:22",
+          "blocking": false,
+          "resolution": "advisory"
+        }
+      ],
+      "findings_digest": "sha256:a05e6cbe78d566d8c5a87d9f029c51691766d5edfbf2fb568abc40bfa546385c",
+      "correction_budget": {
+        "limit_lines": 200,
+        "used_lines": 0,
+        "failed_attempts": 0,
+        "max_failed_attempts": 3
+      },
+      "correction_history": [],
+      "validation_history": [],
+      "follow_ups": [],
+      "pending_operation": null,
+      "pending_correction": null,
+      "terminal_reason": "no-unresolved-blocking-findings"
+    },
+    {
+      "schema_version": 2,
+      "lineage_id": "sha256:1c9f8374ed292038e6d99c642c3c7b08100e85c0367a94041dc4fc88acbe7850",
+      "generation": 2,
+      "predecessor_lineage_id": "sha256:39904fc3cb1cd72f72b25a327db74b3339422dd6fd680f240667e9d0761debae",
+      "migration": null,
+      "recovery": null,
+      "revision": 3,
+      "status": "approved",
+      "genesis": {
+        "candidate": {
+          "projection": "idd-tree-diff/v1",
+          "base_tree": "2f01c9fb745d36b6d881b405377ff0a4196baf67",
+          "candidate_tree": "d08e8540fa5271085fcb3b0fec8caa3d9993132d",
+          "paths": [
+            "docs/architecture/technical-baseline.md",
+            "docs/roadmap.md",
+            "src/artifact/manifest.ts",
+            "src/publish.ts",
+            "src/publish/artifact.ts",
+            "src/publish/send.ts",
+            "src/render/render.ts",
+            "src/versions/v1.ts",
+            "test/publish/artifact.test.ts",
+            "test/publish/boundary.test.ts",
+            "test/publish/fixtures.ts",
+            "test/publish/load-probe.ts",
+            "test/publish/publish.test.ts",
+            "test/publish/server.ts"
+          ],
+          "diff_hash": "sha256:8c4808ec2fd7e42bd4fcdf0d9f5fe5febd61ad45dba1867eab1c6d2411d5017c",
+          "paths_digest": "sha256:655ccc614a2575bbe422a8ea197d74ab3272c9fea76ddffd2b0f5456fc22dbd8",
+          "authored_lines": 1617,
+          "original_changed_lines": 1633
+        },
+        "candidate_id": "sha256:02b5d338dc8228432ee36122281911213d184b4ef4795a5497792fb4f9aa9322",
+        "paths": [
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "src/artifact/manifest.ts",
+          "src/publish.ts",
+          "src/publish/artifact.ts",
+          "src/publish/send.ts",
+          "src/render/render.ts",
+          "src/versions/v1.ts",
+          "test/publish/artifact.test.ts",
+          "test/publish/boundary.test.ts",
+          "test/publish/fixtures.ts",
+          "test/publish/load-probe.ts",
+          "test/publish/publish.test.ts",
+          "test/publish/server.ts"
+        ],
+        "classification": "high-risk",
+        "selected_domains": [
+          "trust"
+        ],
+        "evidence_fingerprint": "d08e8540fa5271085fcb3b0fec8caa3d9993132d",
+        "original_changed_lines": 1633,
+        "authored_lines": 1617
+      },
+      "current_candidate_id": "sha256:02b5d338dc8228432ee36122281911213d184b4ef4795a5497792fb4f9aa9322",
+      "current_candidate": {
+        "projection": "idd-tree-diff/v1",
+        "base_tree": "2f01c9fb745d36b6d881b405377ff0a4196baf67",
+        "candidate_tree": "d08e8540fa5271085fcb3b0fec8caa3d9993132d",
+        "paths": [
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "src/artifact/manifest.ts",
+          "src/publish.ts",
+          "src/publish/artifact.ts",
+          "src/publish/send.ts",
+          "src/render/render.ts",
+          "src/versions/v1.ts",
+          "test/publish/artifact.test.ts",
+          "test/publish/boundary.test.ts",
+          "test/publish/fixtures.ts",
+          "test/publish/load-probe.ts",
+          "test/publish/publish.test.ts",
+          "test/publish/server.ts"
+        ],
+        "diff_hash": "sha256:8c4808ec2fd7e42bd4fcdf0d9f5fe5febd61ad45dba1867eab1c6d2411d5017c",
+        "paths_digest": "sha256:655ccc614a2575bbe422a8ea197d74ab3272c9fea76ddffd2b0f5456fc22dbd8",
+        "authored_lines": 1617,
+        "original_changed_lines": 1633
+      },
+      "lenses": {
+        "trust": {
+          "selected": true,
+          "status": "completed",
+          "request_id": "s1d-publication:lens-start:2:0",
+          "result_digest": "sha256:0fa38eeaca8882e0d194fd5ba5d8378917d98e795204f8f7a9dfdb78f111f3cc",
+          "result": {
+            "findings": []
+          },
+          "operation": null,
+          "result_request_id": "s1d-publication:lens-result:2:1"
+        },
+        "runtime": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "evolution": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "efficiency": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        }
+      },
+      "findings": [],
+      "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+      "correction_budget": {
+        "limit_lines": 200,
+        "used_lines": 0,
+        "failed_attempts": 0,
+        "max_failed_attempts": 3
+      },
+      "correction_history": [],
+      "validation_history": [],
+      "follow_ups": [],
+      "pending_operation": null,
+      "pending_correction": null,
+      "terminal_reason": "no-unresolved-blocking-findings"
+    }
+  ],
+  "closed_at": "2026-12-04T00:06:47.667Z"
+}
