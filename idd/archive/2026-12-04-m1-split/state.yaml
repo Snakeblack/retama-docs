@@ -1,0 +1,167 @@
+{
+  "schema": "idd-state/v1",
+  "change": "m1-split",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "continua → Empezar M1 (Recomendado) → IDs: Marca en el Markdown (Recomendado); textos aparte: Carpeta docs/client/ (Recomendado) → registro: Ahora, cambio de docs (Recomendado)",
+    "requested_at": "2026-12-04T01:03:17.133Z",
+    "kind": "docs",
+    "summary": "Registrar cómo identifica ospec las secciones exportadas y dividir M1 en tres cambios",
+    "acceptance": "El roadmap da por tomada la decisión sobre los identificadores de sección y los textos escritos aparte, y divide M1 en M1a (exportación en ospec-workflow), M1b (marcas en el área de clientes) y M1c (documento funcional real en retama-docs); la base técnica describe la exportación de ospec con marcas en el Markdown, adr.NNNN por número y docs/client/ para los textos aparte"
+  },
+  "facts": {
+    "basis": "El usuario eligió en esta sesión las marcas en el Markdown, docs/client/ y la división de M1 en M1a, M1b y M1c; la sintaxis exacta de la marca y el vocabulario de identificadores se deciden en M1a, en ospec-workflow"
+  },
+  "plan": {
+    "paths": [
+      "docs/architecture/technical-baseline.md",
+      "docs/roadmap.md"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "Las filas M1a, M1b y M1c sustituyen la de M1 en la tabla de hitos, como en el roadmap del área de clientes; M1a y M1b se hacen en otros repositorios y lo dicen en su fila"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 39
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 39
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0001",
+      "source": "declaration",
+      "recorded_turn": 39
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0001",
+      "impact": "conforms",
+      "reason": "Las marcas dan a cada sección un identificador que no depende de su título ni de su idioma, como exige el ADR 0001; la composición sigue eligiendo las secciones permitidas"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-3"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    }
+  ],
+  "gates": [],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-04T01:04:12.983Z",
+      "detail": {
+        "tree": "sha256:ac5c703bd12c9a880bddb5d9d57318e109b29bc790a2c589ae816357ab4c3b26",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-04T01:04:12.983Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms"
+        ],
+        "records": [],
+        "tree": "sha256:ac5c703bd12c9a880bddb5d9d57318e109b29bc790a2c589ae816357ab4c3b26",
+        "fitness": [
+          "run-4"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-04T01:04:21.453Z"
+    }
+  ],
+  "base": "e233c668a131e271e104ae6192282287ba61de75",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:ec0c2c5f08170ffd79cba669f4132d9e9031fe60602faca38c36ca157ba8f9ff",
+      "tree": "sha256:ac5c703bd12c9a880bddb5d9d57318e109b29bc790a2c589ae816357ab4c3b26",
+      "recorded_at": "2026-12-04T01:04:12.983Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:ac5c703bd12c9a880bddb5d9d57318e109b29bc790a2c589ae816357ab4c3b26",
+      "recorded_at": "2026-12-04T01:04:12.983Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:44ebf2e73deaf475bcdba99b7f8ae979ddd1772257f3f86c6e5e9ae0f90e152b",
+      "tree": "sha256:ac5c703bd12c9a880bddb5d9d57318e109b29bc790a2c589ae816357ab4c3b26",
+      "recorded_at": "2026-12-04T01:04:12.983Z",
+      "tests": 195
+    },
+    {
+      "id": "run-4",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:9766861b4a0cf3d88d36cb4518f589070cca5b3eb8a25658b4a83dd7b98d9a6f",
+      "tree": "sha256:ac5c703bd12c9a880bddb5d9d57318e109b29bc790a2c589ae816357ab4c3b26",
+      "recorded_at": "2026-12-04T01:04:12.983Z",
+      "tests": 9
+    }
+  ],
+  "closed_at": "2026-12-04T01:04:21.453Z"
+}
