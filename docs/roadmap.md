@@ -1,7 +1,7 @@
 # Roadmap: retama-docs
 
 - Estado: foundation completada el 2026-12-01. Cada fase de S1 es un cambio IDD. Los hitos se dividen en cambios al
-  empezarlos
+  empezarlos. El repositorio es público desde el 2026-12-08
 
 ## S1. Walking skeleton
 
@@ -37,7 +37,6 @@ cerrar M1c.
 
 | Decisión | Responsable | Último momento responsable |
 | --- | --- | --- |
-| Cuándo se hace público el repositorio, que es privado desde el 2026-12-01 | Usuario | Después de S1a, con la licencia y la protección de `main`, y antes de que otro proyecto lo descargue en su CI (M2) |
 | Secciones permitidas en cada documento | Usuario | Las del funcional se decidieron en S1c con datos de ejemplo y se confirmaron en M1c con los del área de clientes, como dice la [base técnica](architecture/technical-baseline.md#generación). Para los demás, antes de empezar cada uno |
 | Tipo de máquina para el job que publica: una virtual nueva o un contenedor en una compartida | Mantenimiento | Antes de terminar el workflow de ejemplo, en M2 |
 | Cómo se crean los diagramas del PSA | Usuario | Antes de empezar el PSA, en M3 |
@@ -49,5 +48,4 @@ cerrar M1c.
 | --- | --- | --- |
 | No está confirmado dónde guarda GitHub los artefactos con el plan actual ni si su acuerdo de tratamiento de datos cubre ese plan | Un proyecto con datos personales o de clientes no puede usar los dos jobs sin su propio ADR y el OK del usuario (ADR 0005) | El usuario consulta las condiciones de su plan o pregunta a GitHub antes de la primera publicación de un proyecto así |
 | El área de clientes todavía no tiene guía de usuario ni diagramas para el PSA | M3 no puede terminar | Se escriben o se crean en su repositorio antes de cada documento |
-| La protección de `main` está activa desde el 2026-12-02 con el repositorio privado, pero no se ha comprobado que se mantenga al hacerlo público | Si se pierde, `main` admite cambios directos, en contra del ADR 0007 | Se consulta con la API de GitHub justo después de hacerlo público. Si no se mantiene, se vuelve a activar o se pregunta al usuario y se revisa el ADR 0007 |
 | La plantilla solo se ha revisado con PDF/UA-1 y con la estructura etiquetada del PDF, no con un lector de pantalla ni impresa | Puede haber un problema de lectura o de impresión que las comprobaciones automáticas no ven (`accessible-printable-pdf`) | El usuario la revisa con un lector de pantalla y en papel antes de la primera publicación real (M2), y otra vez con cada cambio de la plantilla |
