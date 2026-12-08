@@ -1,0 +1,142 @@
+{
+  "schema": "idd-state/v1",
+  "change": "public-repo-cleanup",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "continua → Siguiente: Limpieza previa (Recomendado) → Historial: Aceptarlo",
+    "requested_at": "2026-12-08T14:28:25.002Z",
+    "kind": "docs",
+    "summary": "Quitar de los ficheros versionados las menciones a un repositorio privado y ampliar .gitignore antes de hacer público el repositorio",
+    "acceptance": "Ningún fichero versionado nombra el repositorio privado del área de clientes ni copia términos de su contenido interno; .gitignore cubre ficheros de secretos, la configuración local del agente, las auditorías locales y los PDF generados; pnpm lint, pnpm typecheck y pnpm test pasan"
+  },
+  "facts": {
+    "open": [
+      "¿Con qué se sustituye el nombre del repositorio privado en el roadmap y en los registros archivados: «el área de clientes» (el producto, que ya nombran la base técnica y el roadmap) o un genérico como «el primer proyecto que publica»?",
+      "El registro archivado de m1c-functional-content copia términos internos de ese repositorio y describe sus notas de procedencia. ¿Se reescriben en genérico o solo se cambia el nombre?",
+      "Las respuestas del usuario que guardan los registros (change.md y state.yaml de m1c-functional-content) citan el nombre literalmente. ¿Se cambia también dentro de esas citas, o se dejan como están?",
+      "¿Qué entradas añade .gitignore: .env*, .dev.vars, *.pem, *.key, .claude/settings.local.json, .security-audit/ y *.pdf (generate no tiene carpeta de salida fija y el repositorio no versiona ningún PDF)? ¿Alguna más o alguna menos?",
+      "El historial anterior a este cambio seguirá nombrando el repositorio privado, y lo aceptaste. ¿Se deja constancia solo en las decisiones de este cambio, o también junto a la restricción public-repo de la base técnica, que es documento de contrato?"
+    ]
+  },
+  "plan": {
+    "paths": [
+      ".gitignore",
+      "docs/roadmap.md",
+      "idd/archive/2026-12-04-m1-split/change.md",
+      "idd/archive/2026-12-04-m1-split/state.yaml",
+      "idd/archive/2026-12-05-m1c-functional-content/change.md",
+      "idd/archive/2026-12-05-m1c-functional-content/state.yaml",
+      "idd/archive/2026-12-08-m1c-functional-docs/change.md",
+      "idd/archive/2026-12-08-m1c-functional-docs/state.yaml"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "El nombre del repositorio privado se sustituye por «el área de clientes» en el roadmap y en los registros archivados, también dentro de las respuestas citadas, y los términos internos copiados de su contenido se reescriben en genérico; solo cambia el texto de los registros, no su estructura",
+      "El historial de git anterior a este cambio sigue nombrando ese repositorio: el usuario lo acepta y no se reescribe (ADR 0007 no permite force push en main)",
+      ".gitignore ignora todos los PDF porque generate no tiene carpeta de salida fija y el repositorio no versiona ninguno"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 72
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 74
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 72,
+      "answer": "todas las recomendadas (es decir: 1, el nombre de ese repositorio se sustituye por «el área de clientes»; 2, los términos internos copiados en m1c-functional-content se reescriben en genérico; 3, el nombre se cambia también dentro de las respuestas citadas; 4, .gitignore con .env*, .dev.vars, *.pem, *.key, .claude/settings.local.json, .security-audit/ y *.pdf; 5, la constancia del historial aceptado queda solo en las decisiones del cambio)",
+      "source": "user",
+      "resolved_at": "2026-12-08T19:38:03.240Z",
+      "resolved_turn": 74
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-08T19:39:21.360Z",
+      "detail": {
+        "tree": "sha256:fd3cff750075d8711624f90aa5cd88c2c76a90e2860a04dba202a494cfbf79da",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-08T19:39:31.072Z"
+    }
+  ],
+  "base": "15b8e215994c92ffdc879cdeb89ec63c0a5dfe32",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:fadf5abf3fc7b0f38e4c0d58414dcdff8addd09b2e8713533f980eba992d2527",
+      "tree": "sha256:fd3cff750075d8711624f90aa5cd88c2c76a90e2860a04dba202a494cfbf79da",
+      "recorded_at": "2026-12-08T19:39:21.360Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:fd3cff750075d8711624f90aa5cd88c2c76a90e2860a04dba202a494cfbf79da",
+      "recorded_at": "2026-12-08T19:39:21.360Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:792b565e3e6d6b04f1c9f92c29bbc8dfc04ea848f1dc8ea29acc2095452d7026",
+      "tree": "sha256:fd3cff750075d8711624f90aa5cd88c2c76a90e2860a04dba202a494cfbf79da",
+      "recorded_at": "2026-12-08T19:39:21.360Z",
+      "tests": 195
+    }
+  ],
+  "closed_at": "2026-12-08T19:39:31.072Z"
+}

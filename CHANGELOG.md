@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+- Quitar de los ficheros versionados las menciones a un repositorio privado y ampliar .gitignore antes de hacer público el repositorio (public-repo-cleanup)
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
