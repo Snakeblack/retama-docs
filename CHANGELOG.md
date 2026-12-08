@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
 ### Added
 - El documento funcional se compone con el contenido que exporta ospec content, con los identificadores definitivos de sus secciones (m1c-functional-docs)
 
