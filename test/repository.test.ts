@@ -5,13 +5,17 @@ import { describe, test } from 'node:test';
 
 const root = join(import.meta.dirname, '..');
 const workflowsDir = join(root, '.github', 'workflows');
+const examplesDir = join(root, 'examples');
+// El commit de retama-docs que cada proyecto escribe al copiar un ejemplo: un fichero no puede llevar el de su commit.
+const RETAMA_DOCS_MARKER = 'COMMIT_DE_RETAMA_DOCS';
 
 type Workflow = { name: string; lines: string[] };
 
-function readWorkflows(): Workflow[] {
-  return readdirSync(workflowsDir)
+function readWorkflows(dir: string): Workflow[] {
+  return readdirSync(dir)
     .filter((name) => /\.ya?ml$/.test(name))
-    .map((name) => ({ name, lines: readFileSync(join(workflowsDir, name), 'utf8').split('\n') }));
+    .sort()
+    .map((name) => ({ name, lines: readFileSync(join(dir, name), 'utf8').split('\n') }));
 }
 
 function indentOf(line: string): number {
@@ -20,6 +24,75 @@ function indentOf(line: string): number {
 
 function withoutComment(line: string): string {
   return line.replace(/\s+#.*$/, '').trimEnd();
+}
+
+// Devuelve las claves que cuelgan de una clave de primer nivel, como los jobs de `jobs:` o los eventos de `on:`, con
+// sus líneas.
+function childBlocks(lines: string[], key: string): Map<string, string[]> {
+  const blocks = new Map<string, string[]>();
+  const start = lines.findIndex((line) => withoutComment(line) === `${key}:`);
+  if (start === -1) return blocks;
+  let current: string[] | undefined;
+  for (const line of lines.slice(start + 1)) {
+    const content = withoutComment(line);
+    if (content.trim() === '' || content.trimStart().startsWith('#')) continue;
+    if (indentOf(content) === 0) break;
+    const child = /^ {2}([\w-]+):/.exec(content);
+    if (child?.[1] !== undefined) {
+      current = [];
+      blocks.set(child[1], current);
+    }
+    current?.push(line);
+  }
+  return blocks;
+}
+
+// Devuelve la línea de la que cuelga la de `index`: la anterior con menos sangría, sin contar las vacías ni los
+// comentarios.
+function parentOf(lines: string[], index: number): string | undefined {
+  const indent = indentOf(lines[index] ?? '');
+  for (let i = index - 1; i >= 0; i--) {
+    const content = withoutComment(lines[i] ?? '');
+    if (content.trim() === '' || content.trimStart().startsWith('#')) continue;
+    if (indentOf(content) < indent) return content;
+  }
+  return undefined;
+}
+
+// Devuelve las líneas del paso que contiene la de `index`: desde su `- ` hasta el paso siguiente o el final del job.
+function stepOf(lines: string[], index: number): string[] {
+  const indent = indentOf(lines[index] ?? '');
+  let start = index;
+  while (start >= 0) {
+    const content = withoutComment(lines[start] ?? '');
+    if (/^\s*- /.test(content) && indentOf(content) < indent) break;
+    start--;
+  }
+  if (start < 0) return [];
+  const stepIndent = indentOf(lines[start] ?? '');
+  const step = [lines[start] ?? ''];
+  for (const line of lines.slice(start + 1)) {
+    const content = withoutComment(line);
+    if (content.trim() !== '' && !content.trimStart().startsWith('#') && indentOf(content) <= stepIndent) break;
+    step.push(line);
+  }
+  return step;
+}
+
+function pinnedActionRefs(lines: string[]): string[] {
+  const refs: string[] = [];
+  for (const line of lines) {
+    const ref = /^\s*(?:-\s+)?uses:\s*(\S+)/.exec(withoutComment(line))?.[1];
+    if (ref !== undefined && !ref.startsWith('./')) refs.push(ref);
+  }
+  return refs;
+}
+
+function checkoutsWithoutPersistedCredentials(lines: string[]): { checkouts: number; withoutPersist: number } {
+  return {
+    checkouts: lines.filter((line) => /uses:\s*actions\/checkout@/.test(withoutComment(line))).length,
+    withoutPersist: lines.filter((line) => /^\s*persist-credentials:\s*false$/.test(withoutComment(line))).length,
+  };
 }
 
 // Devuelve, para cada clave `permissions:`, su sangría y lo que concede: el valor en línea o las líneas del bloque.
@@ -93,7 +166,7 @@ describe('package.json', () => {
 });
 
 describe('workflows de GitHub Actions', () => {
-  const workflows = readWorkflows();
+  const workflows = readWorkflows(workflowsDir);
 
   test('hay al menos uno', () => {
     assert.ok(workflows.length > 0);
@@ -101,10 +174,7 @@ describe('workflows de GitHub Actions', () => {
 
   test('cada action va fijada por el SHA completo de un commit', () => {
     for (const { name, lines } of workflows) {
-      for (const line of lines) {
-        const match = /^\s*(?:-\s+)?uses:\s*(\S+)/.exec(withoutComment(line));
-        const ref = match?.[1];
-        if (ref === undefined || ref.startsWith('./')) continue;
+      for (const ref of pinnedActionRefs(lines)) {
         assert.match(ref, /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/, `${name}: ${ref}`);
       }
     }
@@ -131,11 +201,136 @@ describe('workflows de GitHub Actions', () => {
 
   test('checkout no deja la credencial en el repositorio clonado', () => {
     for (const { name, lines } of workflows) {
-      const checkouts = lines.filter((line) => /uses:\s*actions\/checkout@/.test(withoutComment(line))).length;
-      const withoutPersist = lines.filter((line) =>
-        /^\s*persist-credentials:\s*false$/.test(withoutComment(line)),
-      ).length;
+      const { checkouts, withoutPersist } = checkoutsWithoutPersistedCredentials(lines);
       assert.equal(withoutPersist, checkouts, `${name}: cada checkout necesita persist-credentials: false`);
     }
+  });
+});
+
+describe('workflows de ejemplo para los proyectos', () => {
+  const examples = readWorkflows(examplesDir);
+  const linesOf = (name: string): string[] => {
+    const example = examples.find((workflow) => workflow.name === name);
+    assert.ok(example, `falta examples/${name}`);
+    return example.lines;
+  };
+  const publication = linesOf('documents.yml');
+  const check = linesOf('documents-check.yml');
+  const jobs = childBlocks(publication, 'jobs');
+  const generateJob = jobs.get('generate') ?? [];
+  const publishJob = jobs.get('publish') ?? [];
+
+  test('son el que publica y el que comprueba cada PR', () => {
+    assert.deepEqual(
+      examples.map((example) => example.name),
+      ['documents-check.yml', 'documents.yml'],
+    );
+    assert.deepEqual([...jobs.keys()], ['generate', 'publish']);
+  });
+
+  test('cada action va fijada por el SHA completo de un commit', () => {
+    for (const { name, lines } of examples) {
+      for (const ref of pinnedActionRefs(lines)) {
+        assert.match(ref, /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/, `${name}: ${ref}`);
+      }
+    }
+  });
+
+  test('fijan ospec por su commit y retama-docs por el commit que escribe el proyecto', () => {
+    for (const { name, lines } of examples) {
+      const repositories = lines.filter((line) => /^\s*repository:/.test(withoutComment(line)));
+      const refs = lines.flatMap((line) => /^\s*ref:\s*(\S+)$/.exec(withoutComment(line))?.[1] ?? []);
+      assert.equal(refs.length, repositories.length, `${name}: cada repositorio necesita su ref`);
+      for (const ref of refs) assert.match(ref, new RegExp(`^(?:[0-9a-f]{40}|${RETAMA_DOCS_MARKER})$`), name);
+      const retamaDocs = repositories.filter((line) => /Snakeblack\/retama-docs$/.test(withoutComment(line)));
+      const markers = refs.filter((ref) => ref === RETAMA_DOCS_MARKER);
+      assert.equal(markers.length, retamaDocs.length, `${name}: retama-docs va por el commit que escribe el proyecto`);
+    }
+  });
+
+  test('checkout no deja la credencial en el repositorio clonado', () => {
+    for (const { name, lines } of examples) {
+      const { checkouts, withoutPersist } = checkoutsWithoutPersistedCredentials(lines);
+      assert.equal(withoutPersist, checkouts, `${name}: cada checkout necesita persist-credentials: false`);
+    }
+  });
+
+  test('solo piden permiso para leer el contenido, y el job que publica ninguno', () => {
+    for (const { name, lines } of examples) {
+      const blocks = permissionBlocks(lines);
+      const workflowBlocks = blocks.filter((block) => block.indent === 0);
+      assert.deepEqual(
+        workflowBlocks.map((block) => block.grants),
+        [['contents: read']],
+        name,
+      );
+    }
+    assert.equal(permissionBlocks(check).length, 1, 'documents-check.yml no cambia los permisos en un job');
+    assert.deepEqual(
+      permissionBlocks(publication).filter((block) => block.indent > 0),
+      [{ indent: 4, grants: ['{}'] }],
+    );
+    assert.deepEqual(
+      permissionBlocks(publishJob).map((block) => block.grants),
+      [['{}']],
+    );
+  });
+
+  test('la comprobación de cada PR genera y valida, sin credenciales y sin guardar nada', () => {
+    assert.deepEqual([...childBlocks(check, 'on').keys()], ['pull_request']);
+    assert.deepEqual(credentialReferences(check), []);
+    const text = check.join('\n');
+    assert.match(text, /ospec\.js content /);
+    assert.match(text, /\.retama-docs\/src\/generate\.ts /);
+    assert.doesNotMatch(text, /upload-artifact|publish\.ts|RETAMA_PUBLISHER/);
+  });
+
+  test('publica desde la rama de integración y una ejecución espera a la anterior', () => {
+    assert.deepEqual([...childBlocks(publication, 'on').keys()], ['push', 'workflow_dispatch']);
+    assert.deepEqual(
+      childBlocks(publication, 'concurrency')
+        .get('cancel-in-progress')
+        ?.map((line) => withoutComment(line).trim()),
+      ['cancel-in-progress: false'],
+    );
+    for (const [name, lines] of jobs) {
+      assert.ok(
+        lines.some((line) => withoutComment(line).trim() === "if: github.ref == 'refs/heads/main'"),
+        `${name} solo se ejecuta en la rama de integración`,
+      );
+    }
+  });
+
+  test('el job que genera no recibe la credencial y pasa los PDF en un artefacto de 1 día', () => {
+    assert.deepEqual(credentialReferences(generateJob), []);
+    const text = generateJob.join('\n');
+    assert.match(text, /ospec\.js content /);
+    assert.match(text, /\.retama-docs\/src\/generate\.ts /);
+    assert.match(text, /uses: actions\/upload-artifact@/);
+    assert.deepEqual(
+      generateJob.filter((line) => /retention-days:/.test(line)).map((line) => withoutComment(line).trim()),
+      ['retention-days: 1'],
+    );
+  });
+
+  test('solo el paso que publica recibe la credencial, y ese job no ejecuta ospec ni el generador', () => {
+    const references = credentialReferences(publication);
+    assert.equal(references.length, 1, references.join('; '));
+    const index = publication.findIndex((line) => /\bsecrets\b/.test(line));
+    assert.equal(
+      withoutComment(publication[index] ?? '').trim(),
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: es una expresión de GitHub Actions, no de JavaScript
+      'RETAMA_PUBLISHER: ${{ secrets.RETAMA_PUBLISHER }}',
+    );
+    assert.ok(publishJob.includes(publication[index] ?? ''), 'la credencial va en el job que publica');
+    // El env de un paso cuelga de un elemento de `steps:`; el de un job o el del workflow, no.
+    assert.match(parentOf(publication, index) ?? '', /^ {6}- env:$/);
+    // Ese paso es el que ejecuta publish.ts, sin ninguna action.
+    const step = stepOf(publication, index);
+    assert.match(step.join('\n'), /node \.retama-docs\/src\/publish\.ts --artifact /, step.join('\n'));
+    assert.deepEqual(pinnedActionRefs(step), [], 'el paso con la credencial no usa ninguna action');
+    const text = publishJob.join('\n');
+    assert.match(text, /node \.retama-docs\/src\/publish\.ts --artifact /);
+    assert.doesNotMatch(text, /ospec|generate\.ts|upload-artifact/);
   });
 });
