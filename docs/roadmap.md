@@ -28,7 +28,7 @@ cerrar M1c.
 | M1a. Exportación de ospec | En ospec-workflow: ospec exporta según el contrato las secciones marcadas de `docs/` y los ADR, con identificadores estables, como dice la [base técnica](architecture/technical-baseline.md#exportación-de-ospec). La foundation escribe las marcas al crear los documentos | 0001, 0002 |
 | M1b. Marcas en el área de clientes | En el repositorio del área de clientes: las marcas del brief, el alcance y el glosario | 0001 |
 | M1c. Documento funcional real | La composición usa los identificadores de M1a en lugar de los provisionales. Se genera el documento funcional del área de clientes con su contenido exportado y se revisa qué secciones puede incluir | 0001, 0002 |
-| M2. Primera publicación real | Un workflow de ejemplo con los dos jobs y la guía para adoptarlo. El área de clientes publica su documento funcional | 0003, 0004, 0005, 0006, 0008 |
+| M2. Workflows de ejemplo y guía | El workflow de ejemplo que publica con los dos jobs, el que comprueba cada PR y la [guía para adoptarlos](adoption.md). La primera publicación real la hace el área de clientes en su repositorio | 0003, 0004, 0005, 0006, 0008 |
 | M3. Los seis documentos | Los casos de uso, la guía de usuario, el documento de datos, la guía de mantenimiento y, al final, el PSA. Cuando el área de clientes publique los seis, sale la versión 1.0.0 | 0001, 0002 |
 | M4. Tipos de proyecto y documentos a medida | Los mínimos recomendados por tipo de proyecto y los documentos a medida. Con este hito termina la primera versión completa | 0001, 0002, 0003 |
 | M5. Proyecto nuevo | Un proyecto de ejemplo publica sus documentos sin copiar la plantilla ni el código del generador | 0004, 0005, 0006 |
@@ -38,7 +38,6 @@ cerrar M1c.
 | Decisión | Responsable | Último momento responsable |
 | --- | --- | --- |
 | Secciones permitidas en cada documento | Usuario | Las del funcional se decidieron en S1c con datos de ejemplo y se confirmaron en M1c con los del área de clientes, como dice la [base técnica](architecture/technical-baseline.md#generación). Para los demás, antes de empezar cada uno |
-| Tipo de máquina para el job que publica: una virtual nueva o un contenedor en una compartida | Mantenimiento | Antes de terminar el workflow de ejemplo, en M2 |
 | Cómo se crean los diagramas del PSA | Usuario | Antes de empezar el PSA, en M3 |
 | Si la falta de un documento del mínimo recomendado solo produce un aviso o detiene la generación | Usuario | Antes de empezar M4 |
 
@@ -48,4 +47,4 @@ cerrar M1c.
 | --- | --- | --- |
 | No está confirmado dónde guarda GitHub los artefactos con el plan actual ni si su acuerdo de tratamiento de datos cubre ese plan | Un proyecto cuyo contenido exportado, PDF o manifiesto lleven datos personales o de clientes no puede usar los dos jobs sin su propio ADR y el OK del usuario (ADR 0005 y 0008) | El usuario consulta las condiciones de su plan o pregunta a GitHub antes de la primera publicación de un proyecto así |
 | El área de clientes todavía no tiene guía de usuario ni diagramas para el PSA | M3 no puede terminar | Se escriben o se crean en su repositorio antes de cada documento |
-| La plantilla solo se ha revisado con PDF/UA-1 y con la estructura etiquetada del PDF, no con un lector de pantalla ni impresa | Puede haber un problema de lectura o de impresión que las comprobaciones automáticas no ven (`accessible-printable-pdf`) | El usuario la revisa con un lector de pantalla y en papel antes de la primera publicación real (M2), y otra vez con cada cambio de la plantilla |
+| La plantilla solo se ha revisado con PDF/UA-1 y con la estructura etiquetada del PDF, no con un lector de pantalla ni impresa | Puede haber un problema de lectura o de impresión que las comprobaciones automáticas no ven (`accessible-printable-pdf`) | El usuario la revisa con un lector de pantalla y en papel antes de la primera publicación real, que hace el área de clientes, y otra vez con cada cambio de la plantilla. La [guía de adopción](adoption.md) lo pide antes de publicar |

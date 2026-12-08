@@ -10,8 +10,8 @@
 
 Cada proyecto declara en este fichero, dentro de su repositorio, el nombre que ve el cliente y la versión, la fecha y
 los cambios de cada documento. Los cambios del fichero se revisan en un PR, y una publicación cortada se repite con los
-mismos datos. retama-docs no calcula ni sube ninguna versión, y no guarda nada entre ejecuciones. Dónde va el fichero
-dentro del proyecto lo dirá la guía para adoptar retama-docs (M2).
+mismos datos. retama-docs no calcula ni sube ninguna versión, y no guarda nada entre ejecuciones. Cada proyecto lo
+guarda en `docs/client/versions.json`, como explica la [guía para adoptar retama-docs](../../../docs/adoption.md).
 
 ## Forma general
 
