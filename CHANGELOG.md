@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+- El roadmap da por tomada la decisión de hacer público el repositorio y cierra el gap de la protección de main (public-repository)
+
 ## [0.5.1] - 2026-12-08
 
 ### Changed
