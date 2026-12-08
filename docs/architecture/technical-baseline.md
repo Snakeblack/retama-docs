@@ -25,6 +25,10 @@ En el CI de un proyecto, una publicación sigue estos pasos:
 2. En el job con credencial, retama-docs vuelve a validar el artefacto, sin fiarse de él, y publica los documentos. Este
    job no ejecuta ospec ni Typst.
 
+Los dos jobs están en el workflow de ejemplo `examples/documents.yml`, y `examples/documents-check.yml` genera los
+documentos en cada PR sin guardarlos. La [guía de adopción](../adoption.md) explica cómo los copia un proyecto, dónde
+va su fichero de versiones y cómo guarda la credencial.
+
 Lo que queda fuera está en [el alcance funcional](../product/functional-scope.md#fuera-de-alcance).
 
 ## Components and data
@@ -62,6 +66,7 @@ alternativo. Los contratos están en `contracts/`.
 ```text
 contracts/content/v1/    esquema, documentación y ejemplos del contenido
 contracts/versions/v1/   esquema, documentación y ejemplos del fichero de versiones
+examples/                workflows de ejemplo que copian los proyectos, como dice la guía de adopción
 src/                     código que se ejecuta en los proyectos
 templates/               plantilla de Typst, con la marca de Retama
 fonts/                   Stack Sans y JetBrains Mono con sus licencias
@@ -307,7 +312,7 @@ y las huellas de su archivo y de su binario, y las fuentes están en `fonts/`, c
 | Ningún paquete de npm en los proyectos | 0002, 0005 | Ajv como dependencia al ejecutarse | Los proyectos no instalan paquetes junto al contenido ni a la credencial. A cambio, hay que mantener un validador propio. Sin coste | 2026-12-01: usuario, ronda 7 |
 | Ajv, solo en las pruebas | 0002 | Probar el validador solo con resultados escritos a mano | Comprueba que el validador propio coincide con el esquema en los ejemplos. MIT, sin coste | 2026-12-01: registro de npm |
 | node:test, tsc, Biome y pnpm | 0002, 0004, 0005 | Vitest para las pruebas | node:test viene con Node, y Biome y pnpm ya se usan en otros proyectos de Retama. TypeScript usa Apache 2.0; Biome, MIT o Apache 2.0, y pnpm, MIT. Sin coste | 2026-12-01: usuario, ronda 7, y registro de npm |
-| GitHub Actions | 0004, 0005 | Otro sistema de CI | Los proyectos ya están en GitHub y lo usan. El repositorio público se descarga sin credenciales. El tipo de máquina del job que publica se decide en M2 | 2026-12-01: [máquinas de GitHub](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners), [artefactos](https://raw.githubusercontent.com/actions/upload-artifact/main/README.md) y [uso seguro](https://docs.github.com/en/actions/reference/security/secure-use) |
+| GitHub Actions | 0004, 0005 | Otro sistema de CI | Los proyectos ya están en GitHub y lo usan. El repositorio público se descarga sin credenciales. Los workflows de ejemplo corren en `ubuntu-slim`, donde la misma credencial ya publica el avance de los proyectos: un contenedor x64 de 1 CPU y 5 GB en una máquina compartida, con aislamiento de nivel 2 del hipervisor y 15 minutos por job. Trae `tar` y `xz-utils`, y su Node 24 se sustituye por el de `.node-version`. Gratis en los repositorios públicos y, en los privados, a 0,002 $ por minuto, un tercio que la máquina de 2 CPU | 2026-12-01: [máquinas de GitHub](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners), [artefactos](https://raw.githubusercontent.com/actions/upload-artifact/main/README.md) y [uso seguro](https://docs.github.com/en/actions/reference/security/secure-use). 2026-12-08: [tipos de máquina](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [precios](https://docs.github.com/en/billing/reference/actions-runner-pricing) y [software de `ubuntu-slim`](https://github.com/actions/runner-images/blob/main/images/ubuntu-slim/ubuntu-slim-Readme.md) |
 
 ### Licencias
 
