@@ -1,0 +1,118 @@
+{
+  "schema": "idd-state/v1",
+  "change": "public-repository",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "ok, hagamoslo publico → plan aprobado: «de acuerdo, te doy el ok al plan» (paso 6: el roadmap da por tomada la decisión aplazada y cierra el gap de la protección)",
+    "requested_at": "2026-12-08T20:00:55.776Z",
+    "kind": "docs",
+    "summary": "El roadmap da por tomada la decisión de hacer público el repositorio y cierra el gap de la protección de main",
+    "acceptance": "El roadmap dice desde cuándo es público el repositorio, ya no lo tiene entre las decisiones aplazadas y no tiene el gap de la protección de main, que se comprobó con la API después del cambio de visibilidad; pnpm lint, pnpm typecheck y pnpm test pasan"
+  },
+  "facts": {
+    "basis": "El usuario decidió hacerlo público el 2026-12-08 y la protección de main se comprobó con la API justo después: igual que antes, con quality obligatorio, PR también para administradores, historial lineal y sin force push ni borrado"
+  },
+  "plan": {
+    "paths": [
+      "docs/roadmap.md"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "Al hacerlo público, el historial se reescribió en un repositorio nuevo: correo noreply en todos los commits y sin las menciones al repositorio privado; los tags v0.1.0 a v0.5.1 apuntan a commits nuevos y el historial original queda en un repositorio privado. Sustituye la decisión de public-repo-cleanup de no reescribirlo",
+      "Al hacerlo público, los workflows de PRs de cualquier colaborador externo necesitan aprobación, la wiki se desactiva y solo se admite la fusión con rebase"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 78
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 78
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    }
+  ],
+  "gates": [],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-08T20:01:09.328Z",
+      "detail": {
+        "tree": "sha256:05a0fdba8d0f83ef2029149fe182ced4c4a46f8705066cb112708a93d7dce54e",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-08T20:01:14.347Z"
+    }
+  ],
+  "base": "a9b0fa8f1490d786ce8340f557998991eab69cb8",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:3878f884d39e2c1b28d82e6605646e0e79b358b8e0db468e7099c17c3ac462eb",
+      "tree": "sha256:05a0fdba8d0f83ef2029149fe182ced4c4a46f8705066cb112708a93d7dce54e",
+      "recorded_at": "2026-12-08T20:01:09.328Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:05a0fdba8d0f83ef2029149fe182ced4c4a46f8705066cb112708a93d7dce54e",
+      "recorded_at": "2026-12-08T20:01:09.328Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:2e0b4afef2ce50f82cab7ddae2b79fc254698cebda8050b104dee1b6d9bbae47",
+      "tree": "sha256:05a0fdba8d0f83ef2029149fe182ced4c4a46f8705066cb112708a93d7dce54e",
+      "recorded_at": "2026-12-08T20:01:09.328Z",
+      "tests": 195
+    }
+  ],
+  "closed_at": "2026-12-08T20:01:14.347Z"
+}
