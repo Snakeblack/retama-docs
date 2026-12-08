@@ -3,7 +3,7 @@
 | Término | Significado |
 | --- | --- |
 | Fuente | Texto que ya mantiene el proyecto y del que salen los documentos: el brief, el alcance, la base técnica, los ADR, el roadmap y lo que se escribe aparte, como la guía de usuario |
-| Exportador | La parte de ospec que convierte las fuentes en el contenido que lee retama-docs. Todavía no existe |
+| Exportador | La orden `ospec content`, que convierte las secciones marcadas de las fuentes y los ADR en el contenido que lee retama-docs |
 | Contenido | El JSON que produce el exportador. Indica la versión de su contrato y contiene secciones formadas por bloques |
 | Sección | Parte del contenido con un identificador estable, que no depende de su título ni de su idioma |
 | Bloque | Pieza de una sección: título, párrafo, lista, tabla, código o figura con texto alternativo. No hay otros tipos |

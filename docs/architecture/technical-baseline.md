@@ -113,8 +113,9 @@ El documento funcional tiene la clave `documento-funcional` y estas secciones pe
 («El problema»), `brief.users` («Para quién»), `brief.goals` («Objetivos»), `scope.actors` («Actores»),
 `scope.capabilities` («Qué hace el sistema»), `scope.journeys` («Recorridos»), `scope.exclusions` («Fuera de alcance»)
 y `glossary` («Glosario»). `brief.problem` y `scope.capabilities` son obligatorias, y las demás se omiten si faltan.
-Los títulos son los de la composición, y las subsecciones conservan el suyo. Los identificadores son provisionales:
-los sustituyen los que fije ospec en M1a, y la composición los adopta en M1c.
+Los títulos son los de la composición, y las subsecciones conservan el suyo. Los identificadores son las marcas que
+escribe la foundation de ospec, como dice [Exportación de ospec](#exportación-de-ospec). Las restricciones del brief y
+los ADR no entran en el funcional.
 
 La plantilla compone un A4 con portada, una página con los cambios de la versión desde la 2, el índice y las secciones
 numeradas, con cabecera y pie. Usa la tinta grafito y el naranja de Retama, este solo como acento decorativo, Stack Sans
@@ -153,7 +154,7 @@ publicación se detiene sin repetir. Un documento que agota sus intentos tambié
 
 | Dependencia | Dueño | Protocolo | Modo de fallo |
 | --- | --- | --- | --- |
-| Exportación de ospec | ospec-workflow. Llega en M1a y se explica en [Exportación de ospec](#exportación-de-ospec) | Un fichero JSON que indica la versión del contrato | Si el contenido no es válido o su versión no se admite, no se crea ningún PDF y el error dice qué hay que corregir o actualizar |
+| Exportación de ospec | ospec-workflow, desde su versión 2.192.0. Se explica en [Exportación de ospec](#exportación-de-ospec) | Un fichero JSON que indica la versión del contrato | Si el contenido no es válido o su versión no se admite, no se crea ningún PDF y el error dice qué hay que corregir o actualizar |
 | Typst | Proyecto Typst | El archivo de Linux x86_64 de la versión 0.15.1, descargado por HTTPS de su publicación en GitHub. Se comprueba su SHA-256 antes de extraerlo con el `tar` del sistema, porque Node no descomprime xz, y el del binario antes de guardarlo en `~/.cache/retama-docs/` y antes de cada ejecución | Si falla la descarga o un SHA-256 no coincide, no se ejecuta y no se publica nada. Un binario de la caché con otra huella se descarta y se descarga una vez más. En otra plataforma, el comando falla y lo dice |
 | GitHub Actions | GitHub | Dos jobs y un artefacto de 1 día entre ellos | Si falla, no se publican versiones nuevas y las anteriores siguen disponibles |
 | Repositorio de retama-docs | Retama, en GitHub | Descarga pública por el SHA completo del commit | Si falla la descarga, no se genera ni se publica nada |
@@ -209,8 +210,17 @@ Los textos que solo existen para los documentos del cliente, como la guía de us
 `docs/client/` con las mismas marcas, y ospec los exporta como cualquier otra sección marcada. En un repositorio
 público, esos textos también son públicos.
 
-La sintaxis exacta de la marca, los identificadores de cada documento de la foundation y el paso del Markdown a los
-bloques del contrato se fijan en M1a, en ospec-workflow.
+El contenido sale de `ospec content --out <fichero>`, desde ospec 2.192.0. La marca va sola en la línea justo antes de
+un título, y la sección llega hasta el siguiente título de su nivel o de uno superior. Los ADR aceptados o sustituidos
+salen enteros. El idioma es el de `delivery.language` en `idd/config.yaml` del proyecto, y la versión 1 del contrato
+solo admite `es`. Sin esa clave, la exportación falla.
+
+retama-docs no filtra el texto de una sección permitida (ADR 0001). Las notas internas, como de dónde sale cada dato o
+los nombres de las herramientas con las que se trabaja, van fuera de las secciones marcadas, como pide la foundation de
+ospec.
+
+ospec valida lo que exporta con su propia copia de la versión 1 del contrato. Si esa versión cambia o sale otra, hay
+que llevar la copia a ospec-workflow y adoptar la versión de ospec que la incluya.
 
 ## Quality scenarios
 

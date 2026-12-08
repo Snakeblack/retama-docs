@@ -38,7 +38,7 @@ cerrar M1c.
 | Decisión | Responsable | Último momento responsable |
 | --- | --- | --- |
 | Cuándo se hace público el repositorio, que es privado desde el 2026-12-01 | Usuario | Después de S1a, con la licencia y la protección de `main`, y antes de que otro proyecto lo descargue en su CI (M2) |
-| Secciones permitidas en cada documento | Usuario | Las del funcional se decidieron en S1c con datos de ejemplo, como dice la [base técnica](architecture/technical-baseline.md#generación), y se revisan en M1c con datos reales. Para los demás, antes de empezar cada uno |
+| Secciones permitidas en cada documento | Usuario | Las del funcional se decidieron en S1c con datos de ejemplo y se confirmaron en M1c con los del área de clientes, como dice la [base técnica](architecture/technical-baseline.md#generación). Para los demás, antes de empezar cada uno |
 | Tipo de máquina para el job que publica: una virtual nueva o un contenedor en una compartida | Mantenimiento | Antes de terminar el workflow de ejemplo, en M2 |
 | Cómo se crean los diagramas del PSA | Usuario | Antes de empezar el PSA, en M3 |
 | Si la falta de un documento del mínimo recomendado solo produce un aviso o detiene la generación | Usuario | Antes de empezar M4 |
@@ -47,7 +47,6 @@ cerrar M1c.
 
 | Gap | Efecto | Cómo se cierra |
 | --- | --- | --- |
-| ospec todavía no exporta el contenido | Las pruebas usan un JSON de ejemplo, y M1c no puede empezar | Con M1a, en ospec-workflow |
 | No está confirmado dónde guarda GitHub los artefactos con el plan actual ni si su acuerdo de tratamiento de datos cubre ese plan | Un proyecto con datos personales o de clientes no puede usar los dos jobs sin su propio ADR y el OK del usuario (ADR 0005) | El usuario consulta las condiciones de su plan o pregunta a GitHub antes de la primera publicación de un proyecto así |
 | El área de clientes todavía no tiene guía de usuario ni diagramas para el PSA | M3 no puede terminar | Se escriben o se crean en su repositorio antes de cada documento |
 | La protección de `main` está activa desde el 2026-12-02 con el repositorio privado, pero no se ha comprobado que se mantenga al hacerlo público | Si se pierde, `main` admite cambios directos, en contra del ADR 0007 | Se consulta con la API de GitHub justo después de hacerlo público. Si no se mantiene, se vuelve a activar o se pregunta al usuario y se revisa el ADR 0007 |

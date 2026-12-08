@@ -20,7 +20,7 @@ export interface DocumentDefinition {
   sections: readonly AllowedSection[];
 }
 
-// Los identificadores son provisionales: los sustituyen los que asigne ospec al exportar el contenido (M1).
+// Los identificadores son las marcas que escribe la foundation de ospec en el brief, el alcance y el glosario.
 export const FUNCTIONAL: DocumentDefinition = {
   key: 'documento-funcional',
   title: 'Documento funcional',
