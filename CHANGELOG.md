@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-08
+
 ### Changed
 - El ADR propio que piden los dos jobs depende de si el contenido exportado, los PDF o el manifiesto llevan datos personales o de clientes, no de lo que trate el proyecto en producción (adr-0005-scope)
 
