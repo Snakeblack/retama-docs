@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- Los workflows de ejemplo que generan y publican los documentos de un proyecto y comprueban cada PR, y la guía para adoptar retama-docs (M2) (m2-adoption-guide)
+
 ## [0.5.3] - 2026-12-08
 
 ### Changed

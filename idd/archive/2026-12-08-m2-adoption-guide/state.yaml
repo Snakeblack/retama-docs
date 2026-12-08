@@ -1,0 +1,852 @@
+{
+  "schema": "idd-state/v1",
+  "change": "m2-adoption-guide",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "continua",
+    "requested_at": "2026-12-08T21:37:11.995Z",
+    "kind": "feature",
+    "summary": "Workflow de ejemplo con los dos jobs (genera sin credencial y publica con ella) y la guía para que un proyecto adopte retama-docs (M2)",
+    "acceptance": "El repositorio incluye un workflow de ejemplo que genera los documentos sin la credencial, los pasa en un artefacto de 1 día y los publica en otro job que solo recibe la credencial en el paso que publica, la comprobación del CI de cada PR que genera y valida sin guardar nada, y una guía que dice dónde va el fichero de versiones, cómo se guarda la credencial, cómo se fija retama-docs por commit y cómo se adopta otra versión; las pruebas comprueban esas condiciones en los ficheros de ejemplo"
+  },
+  "facts": {
+    "coverage": [
+      {
+        "category": "inputs",
+        "question": "¿Dónde va el fichero de versiones en cada proyecto y con qué nombre: docs/client/versions.json, junto a los textos solo para el cliente, docs/versions.json o retama-docs.json en la raíz?"
+      },
+      {
+        "category": "uniqueness",
+        "question": "¿Cuándo publica el workflow de ejemplo y desde qué rama: con un push a la rama de integración (main en los propios, dev en los de clientes, como el snapshot) que cambie el fichero de versiones más workflow_dispatch, en cada push, o con cada tag vX.Y.Z; y si coinciden dos ejecuciones, la segunda espera o cancela la primera?"
+      },
+      {
+        "category": "persistence",
+        "question": "¿En qué máquina corren los dos jobs, la decisión aplazada de M2: ubuntu-slim (un contenedor de 1 CPU en una VM compartida, a un tercio del precio en repos privados y con 15 min por job, como el snapshot) o ubuntu-24.04 (una VM nueva por job)?"
+      },
+      {
+        "category": "copy",
+        "question": "¿En qué idioma van la guía, los comentarios de los workflows de ejemplo y el aviso cuando falta la credencial: español, como el contrato v1, o inglés, como la plantilla del snapshot?"
+      },
+      {
+        "category": "accessibility",
+        "question": "¿Has revisado ya la plantilla con un lector de pantalla y en papel, el gap que el roadmap pone antes de la primera publicación real, o queda como paso previo en la guía y en el roadmap?"
+      },
+      {
+        "category": "errors",
+        "question": "¿Qué hace el job que publica si el proyecto aún no tiene el secreto RETAMA_PUBLISHER: termina en verde con un aviso, como el snapshot, o falla?"
+      }
+    ]
+  },
+  "plan": {
+    "paths": [
+      "contracts/versions/v1/README.md",
+      "docs/adoption.md",
+      "docs/architecture/technical-baseline.md",
+      "docs/roadmap.md",
+      "examples/documents-check.yml",
+      "examples/documents.yml",
+      "test/repository.test.ts"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "Los workflows de ejemplo van en examples/ y no en .github/workflows/, para que no se ejecuten en retama-docs; el commit de retama-docs va como marcador que la guía dice cómo rellenar, porque un fichero no puede llevar el SHA de su propio commit",
+      "Las pruebas del repositorio comprueban en los ejemplos las condiciones de los ADR 0004 y 0005: actions fijadas por SHA, permisos mínimos, persist-credentials false, artefacto de 1 día y la credencial solo en el env del paso que publica",
+      "El job que genera descarga y comprueba Typst en cada ejecución, sin la caché de Actions, como prevé el ADR 0004: sin otra action ni otra copia en la plataforma",
+      "El checkout del proyecto toma el commit que lanzó la ejecución, no la punta de la rama: cada versión es la que ve el cliente más uno, así que cada ejecución publica, en orden, las versiones que declara su commit",
+      "Los dos jobs y la comprobación de los PR toman la versión de Node del .node-version de retama-docs, en su commit fijado, para usar las mismas versiones que su CI (ADR 0004)",
+      "El ejemplo fija ospec en la v2.192.0, la primera con ospec content; cada proyecto usa el mismo commit de ospec en todos sus workflows",
+      "El job que publica lleva permissions: {}: clona retama-docs, que es público, sin token del repositorio del proyecto"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 82
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 82
+    },
+    {
+      "id": "security-boundary",
+      "reason": "security boundary: touches examples/documents-check.yml and 1 more (matches examples/**)",
+      "source": "declaration",
+      "recorded_turn": 82
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0003, 0004, 0005, 0008 and quality scenario ci-trust, pinned-stability, safe-publication",
+      "source": "declaration",
+      "recorded_turn": 82
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0003",
+      "impact": "conforms",
+      "reason": "El proyecto declara sus versiones en docs/client/versions.json, que se revisa en su PR; el workflow solo publica con un push que cambia ese fichero y no calcula ni sube versiones"
+    },
+    {
+      "kind": "adr",
+      "id": "0004",
+      "impact": "conforms",
+      "reason": "Los ejemplos fijan retama-docs, ospec y cada action por el commit completo, y la guía dice cómo obtenerlo y adoptar otra versión; Typst se descarga y comprueba en cada ejecución, y Node sale del .node-version de retama-docs"
+    },
+    {
+      "kind": "adr",
+      "id": "0005",
+      "impact": "conforms",
+      "reason": "Dos jobs: generate no recibe la credencial y pasa los PDF en un artefacto de 1 día; publish lleva permissions vacío, no ejecuta ospec ni Typst y la credencial solo va en el env del paso que publica; la comprobación del PR no guarda los PDF. Las pruebas lo comprueban en los ejemplos"
+    },
+    {
+      "kind": "adr",
+      "id": "0008",
+      "impact": "conforms",
+      "reason": "La guía pide revisar el contenido exportado, los PDF y el manifiesto antes de usar los workflows, y repetir la revisión al cambiar las secciones marcadas; los ejemplos no llevan datos"
+    },
+    {
+      "kind": "scenario",
+      "id": "ci-trust",
+      "impact": "conforms",
+      "reason": "Solo se ejecutan versiones fijadas por commit, y la credencial solo llega al paso que publica, en un job sin token del repositorio"
+    },
+    {
+      "kind": "scenario",
+      "id": "pinned-stability",
+      "impact": "conforms",
+      "reason": "Cada proyecto fija retama-docs por commit y adopta otra versión en un PR; lo publicado no cambia hasta que declara otra versión"
+    },
+    {
+      "kind": "scenario",
+      "id": "safe-publication",
+      "impact": "conforms",
+      "reason": "Cada ejecución publica las versiones de su commit, en orden y sin cortar la anterior; una publicación cortada se repite y publica lo que falta"
+    },
+    {
+      "kind": "adr",
+      "id": "0006",
+      "impact": "conforms",
+      "reason": "generate.ts crea todo o nada antes del artefacto, publish vuelve a validarlo, y una ejecución espera a la anterior sin cortarla; repetir el job publish publica lo que falta"
+    }
+  ],
+  "attestations": [
+    {
+      "kind": "adr",
+      "id": "0008",
+      "evidence": "Revisados examples/documents.yml, examples/documents-check.yml y docs/adoption.md: no llevan contenido exportado, PDF ni manifiesto, y retama-docs no pasa contenido real por su CI. Los workflows de ejemplo no se ejecutan aquí; la guía pide a cada proyecto revisar su contenido exportado, sus PDF y su manifiesto antes de usarlos y al cambiar las secciones marcadas, y su propio ADR con el OK del usuario si llevan datos personales o de clientes",
+      "recorded_at": "2026-12-08T21:48:13.395Z"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-6"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-9"
+      ]
+    },
+    {
+      "id": "trust-review",
+      "signal": "security-boundary",
+      "status": "satisfied",
+      "evidence": [
+        "ev-8"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-7"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 82,
+      "recommendations": [
+        {
+          "question": "¿Dónde va el fichero de versiones en cada proyecto y con qué nombre: docs/client/versions.json, junto a los textos solo para el cliente, docs/versions.json o retama-docs.json en la raíz?",
+          "answer": "docs/client/versions.json"
+        },
+        {
+          "question": "¿Cuándo publica el workflow de ejemplo y desde qué rama: con un push a la rama de integración (main en los propios, dev en los de clientes, como el snapshot) que cambie el fichero de versiones más workflow_dispatch, en cada push, o con cada tag vX.Y.Z; y si coinciden dos ejecuciones, la segunda espera o cancela la primera?",
+          "answer": "Push a la rama de integración (main en los propios, dev en los de clientes) que cambie el fichero de versiones, más workflow_dispatch; si coinciden dos ejecuciones, la segunda espera sin cancelar la primera"
+        },
+        {
+          "question": "¿En qué máquina corren los dos jobs, la decisión aplazada de M2: ubuntu-slim (un contenedor de 1 CPU en una VM compartida, a un tercio del precio en repos privados y con 15 min por job, como el snapshot) o ubuntu-24.04 (una VM nueva por job)?",
+          "answer": "ubuntu-slim en los dos jobs, como el snapshot"
+        },
+        {
+          "question": "¿En qué idioma van la guía, los comentarios de los workflows de ejemplo y el aviso cuando falta la credencial: español, como el contrato v1, o inglés, como la plantilla del snapshot?",
+          "answer": "Español"
+        },
+        {
+          "question": "¿Has revisado ya la plantilla con un lector de pantalla y en papel, el gap que el roadmap pone antes de la primera publicación real, o queda como paso previo en la guía y en el roadmap?",
+          "answer": "Queda como paso previo a la primera publicación real, en la guía y en el roadmap"
+        },
+        {
+          "question": "¿Qué hace el job que publica si el proyecto aún no tiene el secreto RETAMA_PUBLISHER: termina en verde con un aviso, como el snapshot, o falla?",
+          "answer": "Termina en verde con un aviso, como el snapshot"
+        }
+      ],
+      "answer": "todas las recomendadas",
+      "source": "user",
+      "resolved_at": "2026-12-08T21:38:31.189Z",
+      "resolved_turn": 83
+    },
+    {
+      "id": "user-decision",
+      "status": "resolved",
+      "reason": "Tres preguntas. 1) ¿Se trabajan M2 a M5 en modo interactivo o en una ejecución automática? 2) ¿Se divide M2 como M1, en M2a (workflow y guía, aquí) y M2b (el área de clientes publica, en su repositorio), o queda una fila M2 que se cierra con este cambio? 3) ¿La comprobación del CI de cada PR va en un workflow de ejemplo aparte (documents-check.yml) o como un job que la guía pide añadir al CI del proyecto?",
+      "opened_turn": 82,
+      "recommendations": [
+        {
+          "question": "Tres preguntas. 1) ¿Se trabajan M2 a M5 en modo interactivo o en una ejecución automática? 2) ¿Se divide M2 como M1, en M2a (workflow y guía, aquí) y M2b (el área de clientes publica, en su repositorio), o queda una fila M2 que se cierra con este cambio? 3) ¿La comprobación del CI de cada PR va en un workflow de ejemplo aparte (documents-check.yml) o como un job que la guía pide añadir al CI del proyecto?",
+          "answer": "1) Interactivo. 2) Una sola fila M2, que se cierra con este cambio; la publicación del área de clientes sigue en su repositorio. 3) Un workflow de ejemplo aparte, documents-check.yml"
+        }
+      ],
+      "answer": "todas las recomendadas",
+      "source": "user",
+      "resolved_at": "2026-12-08T21:38:31.283Z",
+      "resolved_turn": 83
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-08T21:48:17.050Z",
+      "detail": {
+        "tree": "sha256:56e311f85d16b381722cab1bffa6e365b71c09cabb365e029e0840a402170ed8",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-08T21:48:17.050Z",
+      "detail": {
+        "refs": [
+          "adr:0003 conforms",
+          "adr:0004 conforms",
+          "adr:0005 conforms",
+          "adr:0008 conforms",
+          "scenario:ci-trust conforms",
+          "scenario:pinned-stability conforms",
+          "scenario:safe-publication conforms",
+          "adr:0006 conforms"
+        ],
+        "records": [],
+        "tree": "sha256:56e311f85d16b381722cab1bffa6e365b71c09cabb365e029e0840a402170ed8",
+        "fitness": [
+          "run-4",
+          "run-5",
+          "run-6",
+          "run-7"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-08T21:53:40.364Z",
+      "detail": {
+        "lineage_id": "sha256:caff36aaedbc9ae9fc71810fdad9aed7670cd2ed58b574d335a8381839ace093",
+        "candidate_id": "sha256:4e273f8928eb5e212df41cb38d1661a7d1d144cf20a4249650b4ee5efc7fa6a5",
+        "candidate_tree": "fb3f10a3ee60894877600af8cc50fc7e98ed907c",
+        "findings_digest": "sha256:c494cce8e3351872defdb886a375f3bc0bdd6df8612984bea253dda937b242d3",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-trust",
+          "recorded_at": "2026-12-08T21:53:19.840Z",
+          "result_digest": "sha256:e5d10245bc09606b4e674424d5c5e753e285ef584b060247ec12257fbe669c3f"
+        }
+      }
+    },
+    {
+      "id": "ev-4",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-08T21:54:35.358Z",
+      "detail": {
+        "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+        "runs": [
+          "run-8",
+          "run-9",
+          "run-10"
+        ]
+      }
+    },
+    {
+      "id": "ev-5",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-08T21:54:35.358Z",
+      "detail": {
+        "refs": [
+          "adr:0003 conforms",
+          "adr:0004 conforms",
+          "adr:0005 conforms",
+          "adr:0008 conforms",
+          "scenario:ci-trust conforms",
+          "scenario:pinned-stability conforms",
+          "scenario:safe-publication conforms",
+          "adr:0006 conforms"
+        ],
+        "records": [],
+        "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+        "fitness": [
+          "run-11",
+          "run-12",
+          "run-13",
+          "run-14"
+        ]
+      }
+    },
+    {
+      "id": "ev-6",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-08T21:56:18.661Z",
+      "detail": {
+        "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+        "runs": [
+          "run-15",
+          "run-16",
+          "run-17"
+        ]
+      }
+    },
+    {
+      "id": "ev-7",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-08T21:56:18.661Z",
+      "detail": {
+        "refs": [
+          "adr:0003 conforms",
+          "adr:0004 conforms",
+          "adr:0005 conforms",
+          "adr:0008 conforms",
+          "scenario:ci-trust conforms",
+          "scenario:pinned-stability conforms",
+          "scenario:safe-publication conforms",
+          "adr:0006 conforms"
+        ],
+        "records": [],
+        "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+        "fitness": [
+          "run-18",
+          "run-19",
+          "run-20",
+          "run-21"
+        ]
+      }
+    },
+    {
+      "id": "ev-8",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-08T21:56:23.540Z",
+      "detail": {
+        "lineage_id": "sha256:caff36aaedbc9ae9fc71810fdad9aed7670cd2ed58b574d335a8381839ace093",
+        "candidate_id": "sha256:4e273f8928eb5e212df41cb38d1661a7d1d144cf20a4249650b4ee5efc7fa6a5",
+        "candidate_tree": "16de81f381a8c7af67bc41576b1fd59cbf5ee025",
+        "findings_digest": "sha256:c494cce8e3351872defdb886a375f3bc0bdd6df8612984bea253dda937b242d3",
+        "correction": "advisory",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-correction",
+          "recorded_at": "2026-12-08T21:56:01.583Z",
+          "result_digest": "sha256:b3d1338e241ef1cdac966d75c91b60850c610df48ec535124c8f01e27ba2e768"
+        }
+      }
+    },
+    {
+      "id": "ev-9",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-08T21:56:42.617Z"
+    }
+  ],
+  "base": "53c46c2453f33b65700f0ac7942cc8fbfc295f1d",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:4b3f10a9d110edc1e16d2b91a9077c129d9fb88354d5fe875070c86ecac1ec89",
+      "tree": "sha256:56e311f85d16b381722cab1bffa6e365b71c09cabb365e029e0840a402170ed8",
+      "recorded_at": "2026-12-08T21:48:17.050Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:56e311f85d16b381722cab1bffa6e365b71c09cabb365e029e0840a402170ed8",
+      "recorded_at": "2026-12-08T21:48:17.050Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:51f442f698836863efcf794bca371a4e746f260e85543e276cbd0ad0e2c6a8fd",
+      "tree": "sha256:56e311f85d16b381722cab1bffa6e365b71c09cabb365e029e0840a402170ed8",
+      "recorded_at": "2026-12-08T21:48:17.050Z",
+      "tests": 204
+    },
+    {
+      "id": "run-4",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:a1976cfdd8d1e8a953728442293ff72e13b4ed728dbb10463eadd17cbfa5307b",
+      "tree": "sha256:56e311f85d16b381722cab1bffa6e365b71c09cabb365e029e0840a402170ed8",
+      "recorded_at": "2026-12-08T21:48:17.050Z",
+      "tests": 38
+    },
+    {
+      "id": "run-5",
+      "purpose": "fitness",
+      "ref": "adr:0004",
+      "command": "node --test \"test/render/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:b269e0846d8ea05cd66fd832674c0175384b4fabb3d52089e109240cc3b73247",
+      "tree": "sha256:56e311f85d16b381722cab1bffa6e365b71c09cabb365e029e0840a402170ed8",
+      "recorded_at": "2026-12-08T21:48:17.050Z",
+      "tests": 32
+    },
+    {
+      "id": "run-6",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:8c0b28005f308943f302c4fb5c14f41478b28b7583f0cc10e372e5100125a726",
+      "tree": "sha256:56e311f85d16b381722cab1bffa6e365b71c09cabb365e029e0840a402170ed8",
+      "recorded_at": "2026-12-08T21:48:17.050Z",
+      "tests": 30
+    },
+    {
+      "id": "run-7",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:4f220faa97053e1a4dcc0dbb1db7e2405a2e96a47137fe6218a40128049ec1dc",
+      "tree": "sha256:56e311f85d16b381722cab1bffa6e365b71c09cabb365e029e0840a402170ed8",
+      "recorded_at": "2026-12-08T21:48:17.050Z",
+      "tests": 10
+    },
+    {
+      "id": "run-8",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:b224a444a5be3cb93a29d6e8e42b734a4a544290525bdb71d555f0417d17cd47",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:54:35.358Z"
+    },
+    {
+      "id": "run-9",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:54:35.358Z"
+    },
+    {
+      "id": "run-10",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:d42d27ce189235bbc29dadcb5cb49ae2676354127302421f5e55c05574d11406",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:54:35.358Z",
+      "tests": 204
+    },
+    {
+      "id": "run-11",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:2665376b425dab5da8e83a158ce2cb7ffde1d1c16711832563583eaf0716f1b3",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:54:35.358Z",
+      "tests": 38
+    },
+    {
+      "id": "run-12",
+      "purpose": "fitness",
+      "ref": "adr:0004",
+      "command": "node --test \"test/render/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:eaed7b6d012646395326f9111df96fa2e92b6798effc939ff09846979058ad1b",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:54:35.358Z",
+      "tests": 32
+    },
+    {
+      "id": "run-13",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:71accf51ea79a0c824a6af5cdb0b23e405822b35222331400b593b469f86f45e",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:54:35.358Z",
+      "tests": 30
+    },
+    {
+      "id": "run-14",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:4995d9fe598612fc342a6773cc3236ce4678327d34c8094153c4832fd3f8ed3a",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:54:35.358Z",
+      "tests": 10
+    },
+    {
+      "id": "run-15",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:cf8b2424e5c37fba894bdc547d0c140783f1a1630527ac4290763ba9f308a762",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:56:18.661Z"
+    },
+    {
+      "id": "run-16",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:56:18.661Z"
+    },
+    {
+      "id": "run-17",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:63f329ca6766c356e4ab7e6de286374813811de92bf7779e06d3eb4db076af2b",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:56:18.661Z",
+      "tests": 204
+    },
+    {
+      "id": "run-18",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:b11afd9e8b27c4e2b833f7ea3352a84ca00e7bdcbbc54020e72bfd03744a4bbe",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:56:18.661Z",
+      "tests": 38
+    },
+    {
+      "id": "run-19",
+      "purpose": "fitness",
+      "ref": "adr:0004",
+      "command": "node --test \"test/render/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:4c2a51e0b97989b46ae853b1d3e6d34682a1af85b1efe17ca1cce100ee7d5fea",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:56:18.661Z",
+      "tests": 32
+    },
+    {
+      "id": "run-20",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:d171e3fbd5dfd6741297b8d34b3b2577a8ace06a15a832fc77e489877ffd8ae4",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:56:18.661Z",
+      "tests": 30
+    },
+    {
+      "id": "run-21",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:661a52a6e38419174758ae81f560b5dd0aea7f21eee25b58e7b539093ec96dd3",
+      "tree": "sha256:f80bd9b66918fcf7c14c9380f70e80b0900b0c4caa470ba86934eb42a956d9f2",
+      "recorded_at": "2026-12-08T21:56:18.661Z",
+      "tests": 10
+    }
+  ],
+  "reviews": [
+    {
+      "schema_version": 2,
+      "lineage_id": "sha256:caff36aaedbc9ae9fc71810fdad9aed7670cd2ed58b574d335a8381839ace093",
+      "generation": 1,
+      "predecessor_lineage_id": null,
+      "migration": null,
+      "recovery": null,
+      "revision": 3,
+      "status": "approved",
+      "genesis": {
+        "candidate": {
+          "projection": "idd-tree-diff/v1",
+          "base_tree": "59949d32f9dd9b3f9f0592f0d153750efffa25e5",
+          "candidate_tree": "fb3f10a3ee60894877600af8cc50fc7e98ed907c",
+          "paths": [
+            "contracts/versions/v1/README.md",
+            "docs/adoption.md",
+            "docs/architecture/technical-baseline.md",
+            "docs/roadmap.md",
+            "examples/documents-check.yml",
+            "examples/documents.yml",
+            "test/repository.test.ts"
+          ],
+          "diff_hash": "sha256:851b7b1851e5d6dc6477067ef41bc39bf3027c7a73501f23c0889ea76a9e43a3",
+          "paths_digest": "sha256:51b4ce65be8e6f3afbe870085e930f6425a19e7e20adc8cd5424971cac0862a5",
+          "authored_lines": 484,
+          "original_changed_lines": 502
+        },
+        "candidate_id": "sha256:4e273f8928eb5e212df41cb38d1661a7d1d144cf20a4249650b4ee5efc7fa6a5",
+        "paths": [
+          "contracts/versions/v1/README.md",
+          "docs/adoption.md",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "examples/documents-check.yml",
+          "examples/documents.yml",
+          "test/repository.test.ts"
+        ],
+        "classification": "high-risk",
+        "selected_domains": [
+          "trust"
+        ],
+        "evidence_fingerprint": "fb3f10a3ee60894877600af8cc50fc7e98ed907c",
+        "original_changed_lines": 502,
+        "authored_lines": 484
+      },
+      "current_candidate_id": "sha256:4e273f8928eb5e212df41cb38d1661a7d1d144cf20a4249650b4ee5efc7fa6a5",
+      "current_candidate": {
+        "projection": "idd-tree-diff/v1",
+        "base_tree": "59949d32f9dd9b3f9f0592f0d153750efffa25e5",
+        "candidate_tree": "fb3f10a3ee60894877600af8cc50fc7e98ed907c",
+        "paths": [
+          "contracts/versions/v1/README.md",
+          "docs/adoption.md",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "examples/documents-check.yml",
+          "examples/documents.yml",
+          "test/repository.test.ts"
+        ],
+        "diff_hash": "sha256:851b7b1851e5d6dc6477067ef41bc39bf3027c7a73501f23c0889ea76a9e43a3",
+        "paths_digest": "sha256:51b4ce65be8e6f3afbe870085e930f6425a19e7e20adc8cd5424971cac0862a5",
+        "authored_lines": 484,
+        "original_changed_lines": 502
+      },
+      "lenses": {
+        "trust": {
+          "selected": true,
+          "status": "completed",
+          "request_id": "m2-adoption-guide:lens-start:1:0",
+          "result_digest": "sha256:e5fa1fc953ea08673989ff38ccf96b80a4cf7981dddb1c41a9e0a4334750011f",
+          "result": {
+            "findings": [
+              {
+                "severity": "WARNING",
+                "summary": "docs/adoption.md:118-144: to adopt a version, the guide reviews `git diff vA.B.C vX.Y.Z` on the local clone's tags after `git fetch --tags` (lines 140-141). It then pins the commit that `git ls-remote` returns for the remote tag (lines 124 and 144). Since Git 2.20, fetch will not move an existing local tag, and vA.B.C need not be the commit the project actually pins. If a tag moves, which is the risk line 127 itself gives for pinning by commit, the project can pin a src/publish* commit that receives RETAMA_PUBLISHER but is not the code that was reviewed. That defeats the review ADR 0005 requires before adopting.",
+                "acceptance_criteria": "Following docs/adoption.md, the full SHA written into documents.yml and documents-check.yml is the same SHA used as the new side of the review diff. The old side is the full SHA the project currently pins, not a tag name. A remote tag that points to a different commit than the local tag cannot lead to pinning an unreviewed commit.",
+                "location": "docs/adoption.md:141"
+              },
+              {
+                "severity": "WARNING",
+                "summary": "test/repository.test.ts:296-311 checks only that the single `secrets` line sits under some `- env:` step item inside the publish job, and separately that the job text contains `node .retama-docs/src/publish.ts`. Nothing ties that env to the step that runs publish.ts. Moving `RETAMA_PUBLISHER` to the setup-node or download-artifact step, or to an added step, keeps `pnpm test` green. Yet docs/adoption.md:93-99 tells adopters that the tests check the credential goes only in the env of the publishing step, and ADR 0005 forbids third-party code in the step that receives it. An edit to examples/documents.yml could ship that regression to every project that copies the example.",
+                "acceptance_criteria": "With the current examples/documents.yml, the example tests pass. A variant in which the `RETAMA_PUBLISHER: ${{ secrets.RETAMA_PUBLISHER }}` entry belongs to any step other than the one whose `run` invokes `node .retama-docs/src/publish.ts` makes `pnpm test` fail. Examples of such a step: the setup-node step, the download-artifact step, or a newly added step.",
+                "location": "test/repository.test.ts:307"
+              },
+              {
+                "severity": "SUGGESTION",
+                "summary": "docs/adoption.md:137-141 limits the adoption review of the code that receives the credential to `src/publish.ts src/publish src/artifact src/input src/versions examples`. That matches what src/publish.ts loads today. But test/publish/boundary.test.ts:45-55 only rejects compose/, render/ and generate.ts. A later version whose publish entry also loads another src/ module (src/contract/ or a new helper) would pass the tests, and the guide's diff would silently leave out code that runs with RETAMA_PUBLISHER unless someone updates the guide by hand at the same time.",
+                "acceptance_criteria": "The guide's review command covers every src/ module that the publish entry of the adopted version can load. Alternatively, a version whose src/publish.ts loads, directly or indirectly, a src/ module outside the paths named in docs/adoption.md fails `pnpm test` until the guide is updated. With the current tree, the tests pass.",
+                "location": "docs/adoption.md:141"
+              }
+            ]
+          },
+          "operation": null,
+          "result_request_id": "m2-adoption-guide:lens-result:1:1"
+        },
+        "runtime": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "evolution": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "efficiency": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        }
+      },
+      "findings": [
+        {
+          "id": "F-2e755d51b473eab8",
+          "owner": "trust",
+          "severity": "WARNING",
+          "summary": "docs/adoption.md:118-144: to adopt a version, the guide reviews `git diff vA.B.C vX.Y.Z` on the local clone's tags after `git fetch --tags` (lines 140-141). It then pins the commit that `git ls-remote` returns for the remote tag (lines 124 and 144). Since Git 2.20, fetch will not move an existing local tag, and vA.B.C need not be the commit the project actually pins. If a tag moves, which is the risk line 127 itself gives for pinning by commit, the project can pin a src/publish* commit that receives RETAMA_PUBLISHER but is not the code that was reviewed. That defeats the review ADR 0005 requires before adopting.",
+          "acceptance_criteria": "Following docs/adoption.md, the full SHA written into documents.yml and documents-check.yml is the same SHA used as the new side of the review diff. The old side is the full SHA the project currently pins, not a tag name. A remote tag that points to a different commit than the local tag cannot lead to pinning an unreviewed commit.",
+          "location": "docs/adoption.md:141",
+          "blocking": false,
+          "resolution": "advisory"
+        },
+        {
+          "id": "F-94002740bb042fd3",
+          "owner": "trust",
+          "severity": "WARNING",
+          "summary": "test/repository.test.ts:296-311 checks only that the single `secrets` line sits under some `- env:` step item inside the publish job, and separately that the job text contains `node .retama-docs/src/publish.ts`. Nothing ties that env to the step that runs publish.ts. Moving `RETAMA_PUBLISHER` to the setup-node or download-artifact step, or to an added step, keeps `pnpm test` green. Yet docs/adoption.md:93-99 tells adopters that the tests check the credential goes only in the env of the publishing step, and ADR 0005 forbids third-party code in the step that receives it. An edit to examples/documents.yml could ship that regression to every project that copies the example.",
+          "acceptance_criteria": "With the current examples/documents.yml, the example tests pass. A variant in which the `RETAMA_PUBLISHER: ${{ secrets.RETAMA_PUBLISHER }}` entry belongs to any step other than the one whose `run` invokes `node .retama-docs/src/publish.ts` makes `pnpm test` fail. Examples of such a step: the setup-node step, the download-artifact step, or a newly added step.",
+          "location": "test/repository.test.ts:307",
+          "blocking": false,
+          "resolution": "advisory"
+        },
+        {
+          "id": "F-a6ca5a024155a38d",
+          "owner": "trust",
+          "severity": "SUGGESTION",
+          "summary": "docs/adoption.md:137-141 limits the adoption review of the code that receives the credential to `src/publish.ts src/publish src/artifact src/input src/versions examples`. That matches what src/publish.ts loads today. But test/publish/boundary.test.ts:45-55 only rejects compose/, render/ and generate.ts. A later version whose publish entry also loads another src/ module (src/contract/ or a new helper) would pass the tests, and the guide's diff would silently leave out code that runs with RETAMA_PUBLISHER unless someone updates the guide by hand at the same time.",
+          "acceptance_criteria": "The guide's review command covers every src/ module that the publish entry of the adopted version can load. Alternatively, a version whose src/publish.ts loads, directly or indirectly, a src/ module outside the paths named in docs/adoption.md fails `pnpm test` until the guide is updated. With the current tree, the tests pass.",
+          "location": "docs/adoption.md:141",
+          "blocking": false,
+          "resolution": "advisory"
+        }
+      ],
+      "findings_digest": "sha256:c494cce8e3351872defdb886a375f3bc0bdd6df8612984bea253dda937b242d3",
+      "correction_budget": {
+        "limit_lines": 200,
+        "used_lines": 0,
+        "failed_attempts": 0,
+        "max_failed_attempts": 3
+      },
+      "correction_history": [],
+      "validation_history": [],
+      "follow_ups": [],
+      "pending_operation": null,
+      "pending_correction": null,
+      "terminal_reason": "no-unresolved-blocking-findings"
+    }
+  ],
+  "advisory_corrections": [
+    {
+      "lineage_id": "sha256:caff36aaedbc9ae9fc71810fdad9aed7670cd2ed58b574d335a8381839ace093",
+      "status": "passed",
+      "finding_ids": [
+        "F-2e755d51b473eab8",
+        "F-94002740bb042fd3",
+        "F-a6ca5a024155a38d"
+      ],
+      "paths": [
+        "docs/adoption.md",
+        "test/repository.test.ts"
+      ],
+      "changed_lines": 37,
+      "candidate_tree": "16de81f381a8c7af67bc41576b1fd59cbf5ee025",
+      "diff_hash": "sha256:ca342709e4ef8ed8f3bdb43a84b52a7c13dc6f0b3258ef2cdb602b3ed581a6d4",
+      "recorded_at": "2026-12-08T21:54:38.353Z",
+      "validation": {
+        "recorded_at": "2026-12-08T21:56:23.540Z",
+        "outcomes": [
+          {
+            "id": "F-2e755d51b473eab8",
+            "status": "resolved"
+          },
+          {
+            "id": "F-94002740bb042fd3",
+            "status": "resolved"
+          },
+          {
+            "id": "F-a6ca5a024155a38d",
+            "status": "resolved"
+          }
+        ],
+        "regression": {
+          "detected": false,
+          "evidence": [
+            "No tests were executed (read-only). All evidence comes from tracing the code against the unchanged examples/documents.yml.",
+            "F-2e755d51b473eab8: docs/adoption.md:137-148 gets <commit-nuevo> from git ls-remote of the remote tag, fetches that SHA, diffs <commit-actual>..<commit-nuevo> (the old side is the pinned full SHA, not a tag), writes that commit in the three places and checks it out. No local tag is used anywhere, so a moved remote tag cannot lead to pinning an unreviewed commit.",
+            "F-94002740bb042fd3: in test/repository.test.ts:316-335 the single secrets line (documents.yml:91) must have parent '      - env:' (line 90). stepOf must return a step whose text has 'node .retama-docs/src/publish.ts --artifact ' (line 97) and no uses:. With the current example every check holds by trace.",
+            "F-94002740bb042fd3 variants: an env nested under the setup-node or download-artifact step gives the parent '        env:' and fails the regex at line 327. A '- env:' step that uses an action, or a new step, has no publish.ts in stepOf and fails the assertions at lines 330-331. An env at job or workflow level fails the parent check.",
+            "F-a6ca5a024155a38d: docs/adoption.md:143 now diffs '-- src examples .node-version'. That covers all of src/. src/publish.ts loads only src/publish, src/artifact, src/input and src/versions, so any src/ module a future publish entry loads is included.",
+            "Passed slices: the edits add the helpers parentOf and stepOf and change only the last example test. The GitHub Actions workflow tests and the other example tests are unchanged, and no test reads docs/adoption.md."
+          ]
+        },
+        "follow_ups": [
+          {
+            "owner": "evolution",
+            "summary": "test/repository.test.ts:327 requires the credential's parent line to be exactly '      - env:'. A correct publish step written with 'name:' or 'if:' as its first key, followed by 'env:', would fail even though stepOf already ties the env to the publish.ts step. Consider relying on stepOf, plus a check that the parent is an env key, so the test is less brittle."
+          }
+        ]
+      }
+    }
+  ],
+  "changelog_line": "Los workflows de ejemplo que generan y publican los documentos de un proyecto y comprueban cada PR, y la guía para adoptar retama-docs (M2)",
+  "closed_at": "2026-12-08T21:56:42.617Z"
+}
