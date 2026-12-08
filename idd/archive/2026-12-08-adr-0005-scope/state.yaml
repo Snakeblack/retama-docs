@@ -1,0 +1,143 @@
+{
+  "schema": "idd-state/v1",
+  "change": "adr-0005-scope",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "todas las recomendadas (6: aclarar el ADR 0005 en un cambio IDD aparte, después de la limpieza y antes de M2, con un ejemplo genérico y sin nombrar el proyecto, ajustando también el gap del roadmap)",
+    "requested_at": "2026-12-08T20:05:19.325Z",
+    "kind": "docs",
+    "summary": "El ADR propio que piden los dos jobs depende de si el contenido exportado, los PDF o el manifiesto llevan datos personales o de clientes, no de lo que trate el proyecto en producción",
+    "acceptance": "Un ADR nuevo deja claro que el ADR propio y el OK del usuario hacen falta cuando lo que pasa por el CI (contenido exportado, PDF o manifiesto) lleva datos personales o de clientes, con un ejemplo genérico que no nombra ningún proyecto; el gap del roadmap dice lo mismo; ospec check pasa sin avisos del ADR"
+  },
+  "facts": {
+    "basis": "El usuario aprobó la aclaración que pidió el área de clientes; la forma del ADR la decide el gate adr-amend-or-contradict"
+  },
+  "plan": {
+    "paths": [
+      "docs/architecture/decisions/0008-own-adr-by-ci-content.md",
+      "docs/roadmap.md"
+    ],
+    "work_units": 1,
+    "decision": false,
+    "operations": []
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 79
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0005",
+      "source": "declaration",
+      "recorded_turn": 79
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0005",
+      "impact": "amends",
+      "reason": "Cambia el alcance de la condición del ADR propio: depende de lo que pasa por el CI (contenido exportado, PDF y manifiesto), no de los datos que el proyecto trate en producción; el resto de la decisión no cambia",
+      "record": "docs/architecture/decisions/0008-own-adr-by-ci-content.md"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "adr-amend-or-contradict",
+      "status": "resolved",
+      "reason": "ADR 0005 amends: Cambia el alcance de la condición del ADR propio: depende de lo que pasa por el CI (contenido exportado, PDF y manifiesto), no de los datos que el proyecto trate en producción; el resto de la decisión no cambia",
+      "opened_turn": 79,
+      "answer": "apruebo (opción A: un ADR 0008 nuevo que modifica el 0005 sin tocarlo, con el texto de la decisión propuesto, incluida la frase de la dirección de contacto genérica)",
+      "source": "user",
+      "resolved_at": "2026-12-08T20:09:30.948Z",
+      "resolved_turn": 80
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-08T20:09:56.997Z",
+      "detail": {
+        "tree": "sha256:a35a0df168f2401cca2ef1efd5a2887fd3b84c37f4cd8fd4430311d44cb33608",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-08T20:09:56.997Z",
+      "detail": {
+        "refs": [
+          "adr:0005 amends"
+        ],
+        "records": [
+          "docs/architecture/decisions/0008-own-adr-by-ci-content.md"
+        ]
+      }
+    }
+  ],
+  "base": "6c2d3a3d35451cde01197abd0010b31d25b80044",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:3878f884d39e2c1b28d82e6605646e0e79b358b8e0db468e7099c17c3ac462eb",
+      "tree": "sha256:a35a0df168f2401cca2ef1efd5a2887fd3b84c37f4cd8fd4430311d44cb33608",
+      "recorded_at": "2026-12-08T20:09:56.997Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:a35a0df168f2401cca2ef1efd5a2887fd3b84c37f4cd8fd4430311d44cb33608",
+      "recorded_at": "2026-12-08T20:09:56.997Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:2dd152e416da6b17793c1ab152b74d11e5baec27a837590f30f3d6405ff3faeb",
+      "tree": "sha256:a35a0df168f2401cca2ef1efd5a2887fd3b84c37f4cd8fd4430311d44cb33608",
+      "recorded_at": "2026-12-08T20:09:56.997Z",
+      "tests": 195
+    }
+  ],
+  "closed_at": "2026-12-08T20:10:11.639Z"
+}
