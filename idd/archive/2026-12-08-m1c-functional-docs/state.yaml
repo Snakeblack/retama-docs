@@ -1,0 +1,403 @@
+{
+  "schema": "idd-state/v1",
+  "change": "m1c-functional-docs",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "A entonces (sustituye a m1c-functional-content, abierto con: ya esta el cambio de ospec-workflow en main, puedes empezar)",
+    "requested_at": "2026-12-05T12:31:54.673Z",
+    "kind": "feature",
+    "summary": "El documento funcional se compone con el contenido que exporta ospec content, con los identificadores definitivos de sus secciones",
+    "acceptance": "Con el contenido que exporta ospec content del área de clientes, ya limpio de notas internas, node src/generate.ts crea el documento funcional sin errores con sus 8 secciones; la composición, la base técnica, el roadmap y el glosario dejan de llamar provisionales a los identificadores y cierran M1"
+  },
+  "facts": {
+    "coverage": [
+      {
+        "category": "inputs",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/technical-baseline.md",
+          "line": 112
+        }
+      },
+      {
+        "category": "uniqueness",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/technical-baseline.md",
+          "line": 218
+        }
+      },
+      {
+        "category": "persistence",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/decisions/0003-project-declares-document-versions.md",
+          "line": 23
+        }
+      },
+      {
+        "category": "copy",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/technical-baseline.md",
+          "line": 219
+        }
+      },
+      {
+        "category": "errors",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/technical-baseline.md",
+          "line": 115
+        }
+      }
+    ]
+  },
+  "plan": {
+    "paths": [
+      "docs/architecture/technical-baseline.md",
+      "docs/product/glossary.md",
+      "docs/roadmap.md",
+      "src/compose/documents.ts"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "El contenido real del área de clientes no se versiona en retama-docs, que va a ser público: la revisión usa una exportación local y las pruebas siguen con el ejemplo ficticio",
+      "La base técnica dice cómo se exporta (ospec content, desde ospec 2.192.0) y que ospec valida con una copia de contracts/content/v1, así que un cambio de la v1 o una v2 se avisa a ospec-workflow"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 49
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 49
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0001, 0002",
+      "source": "declaration",
+      "recorded_turn": 49
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0001",
+      "impact": "conforms",
+      "reason": "La composición sigue eligiendo por identificador estable solo las secciones permitidas; la revisión con el contenido real encontró texto interno en secciones permitidas y se corrige en la fuente, sin que retama-docs filtre texto, como prevén sus consecuencias y su función de aptitud"
+    },
+    {
+      "kind": "adr",
+      "id": "0002",
+      "impact": "conforms",
+      "reason": "El contenido de ospec content cumple la versión 1 del contrato sin cambiarla; la base técnica solo añade que ospec valida con una copia de esa versión"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-5"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-7"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-6"
+      ]
+    }
+  ],
+  "gates": [],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-08T00:35:15.411Z",
+      "detail": {
+        "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-08T00:35:15.411Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms",
+          "adr:0002 conforms"
+        ],
+        "records": [],
+        "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+        "fitness": [
+          "run-4",
+          "run-5"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-08T01:27:27.182Z",
+      "detail": {
+        "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+        "runs": [
+          "run-6",
+          "run-7",
+          "run-8"
+        ]
+      }
+    },
+    {
+      "id": "ev-4",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-08T01:27:27.182Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms",
+          "adr:0002 conforms"
+        ],
+        "records": [],
+        "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+        "fitness": [
+          "run-9",
+          "run-10"
+        ]
+      }
+    },
+    {
+      "id": "ev-5",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-08T01:27:39.063Z",
+      "detail": {
+        "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+        "runs": [
+          "run-11",
+          "run-12",
+          "run-13"
+        ]
+      }
+    },
+    {
+      "id": "ev-6",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-08T01:27:39.063Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms",
+          "adr:0002 conforms"
+        ],
+        "records": [],
+        "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+        "fitness": [
+          "run-14",
+          "run-15"
+        ]
+      }
+    },
+    {
+      "id": "ev-7",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-08T01:27:39.162Z"
+    }
+  ],
+  "base": "b792701f05c4c09092b5d5fd66c6c3a4beb2980d",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:2030bd84ce991393b6e37cda0bec700dae5d27116ab66d0829eba304d562638f",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T00:35:15.411Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T00:35:15.411Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:a30890c6bc2488ae023721f63603163582b9ad67d3198639f1a210f6b6379101",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T00:35:15.411Z",
+      "tests": 195
+    },
+    {
+      "id": "run-4",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:25d1e18c109a56a8e6b919352de8f4ff5f0c25b15197c011a244a990278cf6f1",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T00:35:15.411Z",
+      "tests": 9
+    },
+    {
+      "id": "run-5",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:bd518392023af0336bafa60cf716342e1217a9bcad3e7be999b57159075edb7f",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T00:35:15.411Z",
+      "tests": 50
+    },
+    {
+      "id": "run-6",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:ec0c2c5f08170ffd79cba669f4132d9e9031fe60602faca38c36ca157ba8f9ff",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:27.182Z"
+    },
+    {
+      "id": "run-7",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:27.182Z"
+    },
+    {
+      "id": "run-8",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:e58668e2888e5ad0cadb33579e40e9fd07e17f244e097c03da86b87647aa7adb",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:27.182Z",
+      "tests": 195
+    },
+    {
+      "id": "run-9",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:ed7fc259ab09685d41d265c52629547e0cb37d1939b789c6bfee62849d07b694",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:27.182Z",
+      "tests": 9
+    },
+    {
+      "id": "run-10",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:c24380f35a7edb83da65208185a22862ad2c073364b035b7ee47671296d5b744",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:27.182Z",
+      "tests": 50
+    },
+    {
+      "id": "run-11",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:ec0c2c5f08170ffd79cba669f4132d9e9031fe60602faca38c36ca157ba8f9ff",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:39.063Z"
+    },
+    {
+      "id": "run-12",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:39.063Z"
+    },
+    {
+      "id": "run-13",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:b588893bef15d63f3966af7ca82ee9bf45b1d303e0315a68a3709d9bb3ed7fd3",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:39.063Z",
+      "tests": 195
+    },
+    {
+      "id": "run-14",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:3fbd36058d53335c5a655169d9aafc9b931ba9a753d822945d6cc76bbc63a249",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:39.063Z",
+      "tests": 9
+    },
+    {
+      "id": "run-15",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:54a564af7e6ab4b70a0460c737c2f34ac256f6dd03a37b9b992000d91b240813",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-08T01:27:39.063Z",
+      "tests": 50
+    }
+  ],
+  "assumptions": [
+    "El funcional del área de clientes sale con 7 secciones: no tiene sección de usuarios y brief.users, opcional, se omite; las 8 de la aceptación son las permitidas en la composición"
+  ],
+  "closed_at": "2026-12-08T01:27:39.162Z"
+}

@@ -1,0 +1,251 @@
+{
+  "schema": "idd-state/v1",
+  "change": "m1c-functional-content",
+  "mode": "idd",
+  "status": "abandoned",
+  "intent": {
+    "request": "ya esta el cambio de ospec-workflow en main, puedes empezar (M1c: Documento funcional real)",
+    "requested_at": "2026-12-05T10:16:44.430Z",
+    "kind": "feature",
+    "summary": "El documento funcional se compone con el contenido que exporta ospec content, con los identificadores definitivos de sus secciones",
+    "acceptance": "Con el contenido que exporta ospec content del área de clientes, en su v0.39.0, node src/generate.ts crea el documento funcional sin errores y con las secciones que se decidan; la composición, la base técnica y el roadmap dejan de llamar provisionales a los identificadores y cierran M1"
+  },
+  "facts": {
+    "coverage": [
+      {
+        "category": "inputs",
+        "question": "¿El documento funcional se queda con sus 8 secciones permitidas de S1c (problema, usuarios, objetivos, actores, capacidades, recorridos, fuera de alcance y glosario) o añade alguna, como las restricciones del brief o algún ADR?"
+      },
+      {
+        "category": "uniqueness",
+        "question": "El contenido exportado del área de clientes lleva notas de procedencia de la foundation dentro de las secciones marcadas, en algunas tablas y al final de algunos párrafos. ¿Se quitan en la fuente (el área de clientes las saca de las secciones marcadas, como ya pide la foundation de ospec) o las filtra retama-docs al componer?"
+      },
+      {
+        "category": "persistence",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/decisions/0003-project-declares-document-versions.md",
+          "line": 23
+        }
+      },
+      {
+        "category": "copy",
+        "question": "Las secciones usan términos internos, como identificadores de escenarios de calidad, nombres de herramientas y referencias a ADR. ¿Se reescriben en el área de clientes para quien lea el documento funcional, o se aceptan así?"
+      },
+      {
+        "category": "errors",
+        "cite": {
+          "kind": "path",
+          "path": "src/compose/documents.ts",
+          "line": 2
+        }
+      }
+    ]
+  },
+  "plan": {
+    "paths": [
+      "docs/architecture/technical-baseline.md",
+      "docs/product/glossary.md",
+      "docs/roadmap.md",
+      "src/compose/documents.ts",
+      "test/compose/compose.test.ts",
+      "test/fixtures/functional/content.json"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "El contenido real del área de clientes no se versiona en retama-docs, que va a ser público: la revisión usa una exportación local y las pruebas siguen con el ejemplo ficticio",
+      "La base técnica dice cómo se exporta (ospec content, desde ospec 2.192.0) y que ospec valida con una copia de contracts/content/v1, así que un cambio de la v1 o una v2 se avisa a ospec-workflow"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 46
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 46
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0001, 0002",
+      "source": "declaration",
+      "recorded_turn": 46
+    },
+    {
+      "id": "untested-product",
+      "reason": "product code without a test: touches src/compose/documents.ts",
+      "source": "diff",
+      "recorded_turn": 47
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0001",
+      "impact": "conforms",
+      "reason": "La composición sigue eligiendo por identificador estable solo las secciones permitidas; la revisión con el contenido real encontró texto interno en secciones permitidas y se corrige en la fuente, sin que retama-docs filtre texto, como prevén sus consecuencias y su función de aptitud"
+    },
+    {
+      "kind": "adr",
+      "id": "0002",
+      "impact": "conforms",
+      "reason": "El contenido de ospec content cumple la versión 1 del contrato sin cambiarla; la base técnica solo añade que ospec valida con una copia de esa versión"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "pending",
+      "evidence": []
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    },
+    {
+      "id": "boundary-tests",
+      "signal": "untested-product",
+      "status": "pending",
+      "evidence": []
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 46,
+      "answer": "todas las recomendadas (es decir: 1, el funcional se queda con sus 8 secciones de S1c; 2, opción A, la procedencia se quita en la fuente, en el área de clientes, fuera de las secciones marcadas; 3, el área de clientes reescribe sus secciones marcadas para quien lea el funcional, en el mismo cambio; M1c se cierra tras comprobar el PDF con el contenido limpio)",
+      "source": "user",
+      "resolved_at": "2026-12-05T11:20:25.974Z",
+      "resolved_turn": 47
+    },
+    {
+      "id": "abandon",
+      "status": "resolved",
+      "reason": "Con las respuestas del usuario, el lado de retama-docs queda en documentación y un comentario; ospec no deja bajar el tipo de feature a docs, así que se sustituye por m1c-functional-docs",
+      "superseded_by": "m1c-functional-docs",
+      "opened_turn": 49,
+      "answer": "A entonces (a la opción A: abandonar m1c-functional-content y abrir m1c-functional-docs como docs con las mismas respuestas)",
+      "source": "user-unverified",
+      "resolved_at": "2026-12-05T12:32:07.682Z",
+      "resolved_turn": 49,
+      "declared_source": "user",
+      "unverified_reason": "no turn ended between the gate's opening and the answer"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-05T11:22:33.659Z",
+      "detail": {
+        "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-05T11:22:33.659Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms",
+          "adr:0002 conforms"
+        ],
+        "records": [],
+        "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+        "fitness": [
+          "run-4",
+          "run-5"
+        ]
+      }
+    }
+  ],
+  "base": "b792701f05c4c09092b5d5fd66c6c3a4beb2980d",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:ddbb9c8b76e912eb27fe2b855dae77e9247ee98e5fcc0414a69d5d0c0f419f98",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-05T11:22:33.659Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-05T11:22:33.659Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:957a39c445731343166ce14d768c37715654503739bd55d70f990aefc077368f",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-05T11:22:33.659Z",
+      "tests": 195
+    },
+    {
+      "id": "run-4",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:7afca0cd1a3cdb01753e6458615788c8023645ae93ceba1c05197e6d2a4ed36a",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-05T11:22:33.659Z",
+      "tests": 9
+    },
+    {
+      "id": "run-5",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:1d7a5d2d353cc3902b8983c12df55ff2da85043ae29ed9c7b311469492cdf9ac",
+      "tree": "sha256:34e2902f89ad3ea25271c47f4fcb4f5d4a7ff7f1f163af0e2d757f7b14c5cf05",
+      "recorded_at": "2026-12-05T11:22:33.659Z",
+      "tests": 50
+    }
+  ],
+  "abandoned": {
+    "at": "2026-12-05T12:32:07.682Z",
+    "reason": "Con las respuestas del usuario, el lado de retama-docs queda en documentación y un comentario; ospec no deja bajar el tipo de feature a docs, así que se sustituye por m1c-functional-docs",
+    "superseded_by": "m1c-functional-docs"
+  }
+}
