@@ -1,0 +1,508 @@
+{
+  "schema": "idd-state/v1",
+  "change": "adoption-hardening",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "todos los recomendados (estrategias de la auditoría de M2: 1B, E2, P3 ahora y P2 como decisión aplazada, C3; este es el primer cambio de E2, el de la adopción)",
+    "requested_at": "2026-12-09T00:41:53.856Z",
+    "kind": "bug",
+    "summary": "Endurecer los workflows de ejemplo y la guía de adopción tras la auditoría de M2: las publicaciones esperan en cola sin cancelarse, el artefacto se descarga fuera del workspace, el commit de retama-docs se comprueba en main y en su tag, y la guía dice quién puede leer la credencial",
+    "acceptance": "Las pruebas de los ejemplos fallan con los de v0.6.0 y pasan con los nuevos: concurrencia por rama que no cancela la ejecución que espera, artefacto descargado en $RUNNER_TEMP antes del checkout y de setup-node, package-manager-cache: false, marcador de 40 ceros tras cada repositorio retama-docs, ningún run con ${{ }}, publish sin checkout del proyecto; la guía comprueba el commit adoptado con merge-base --is-ancestor y el tag, y explica la recuperación con Re-run all jobs"
+  },
+  "facts": {
+    "open": [
+      "Concurrencia: además de group documents-${{ github.ref }}, ¿se añade queue: max (hasta 100 ejecuciones en cola, que GitHub arranca por orden de llegada sin garantizarlo) para que una tercera ejecución no cancele la que espera?",
+      "setup-node: ¿package-manager-cache: false en los tres jobs (generate, publish y documents-check) o solo en generate, como decía la nota 10?",
+      "Decisión aplazada de atar la credencial a la rama de integración (environment u OIDC): ¿cuál es su último momento responsable en el roadmap?",
+      "Convención ### Security del CHANGELOG para versiones que corrigen un fallo de seguridad: ¿va solo en la guía de adopción o también en AGENTS.md como regla de cada release?"
+    ]
+  },
+  "plan": {
+    "paths": [
+      "AGENTS.md",
+      "docs/adoption.md",
+      "docs/architecture/technical-baseline.md",
+      "docs/roadmap.md",
+      "examples/documents-check.yml",
+      "examples/documents.yml",
+      "idd/archive/2026-12-08-public-repo-cleanup/change.md",
+      "test/repository.test.ts"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "El marcador del commit de retama-docs en los ejemplos son 40 ceros: no resuelven a ningún commit, rama ni tag, y un sitio sin cambiar falla",
+      "publish descarga el artefacto en $RUNNER_TEMP como primer paso, antes del checkout de retama-docs y de setup-node, fuera del workspace",
+      "La guía comprueba que el commit adoptado está en main y es el del tag vX.Y.Z antes de revisar el diff, porque GitHub puede servir por el repositorio padre commits de un fork",
+      "La concurrencia de documents.yml va por rama (documents-${{ github.ref }}) con queue: max: hasta 100 ejecuciones esperan sin cancelarse, y una versión que llega fuera de orden la rechaza el área de clientes y se repite con Re-run all jobs",
+      "package-manager-cache: false en los tres setup-node de los ejemplos, no solo en generate"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 106
+    },
+    {
+      "id": "bug-fix",
+      "reason": "the intent is a bug fix",
+      "source": "declaration",
+      "recorded_turn": 106
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 106
+    },
+    {
+      "id": "security-boundary",
+      "reason": "security boundary: touches examples/documents-check.yml and 1 more (matches examples/**)",
+      "source": "declaration",
+      "recorded_turn": 106
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0004, 0005, 0008 and quality scenario ci-trust, pinned-stability, safe-publication",
+      "source": "declaration",
+      "recorded_turn": 106
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0004",
+      "impact": "conforms",
+      "reason": "Los ejemplos siguen fijando retama-docs, ospec y cada action por commit completo; la guía añade que el commit adoptado sea el del tag y esté en main"
+    },
+    {
+      "kind": "adr",
+      "id": "0005",
+      "impact": "conforms",
+      "reason": "La credencial sigue solo en el env del último paso de publish, con permissions: {}; el artefacto se descarga fuera del workspace y la guía dice quién más puede usar la credencial y qué debe cumplir snapshot.yml"
+    },
+    {
+      "kind": "adr",
+      "id": "0008",
+      "impact": "conforms",
+      "reason": "La revisión de datos personales sigue cubriendo contenido, PDF y manifiesto; la guía aclara que los logs no llevan contenido"
+    },
+    {
+      "kind": "scenario",
+      "id": "ci-trust",
+      "impact": "conforms",
+      "reason": "Menos superficie para la credencial y el artefacto en publish, y comprobación del commit adoptado"
+    },
+    {
+      "kind": "scenario",
+      "id": "pinned-stability",
+      "impact": "conforms",
+      "reason": "Cada proyecto sigue en el commit que fija; el marcador de 40 ceros falla si no se cambia"
+    },
+    {
+      "kind": "scenario",
+      "id": "safe-publication",
+      "impact": "conforms",
+      "reason": "La cola no cancela publicaciones y una versión fuera de orden se rechaza y se repite con Re-run all jobs"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-3"
+      ]
+    },
+    {
+      "id": "repro-test",
+      "signal": "bug-fix",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1",
+        "ev-2"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-6"
+      ]
+    },
+    {
+      "id": "trust-review",
+      "signal": "security-boundary",
+      "status": "satisfied",
+      "evidence": [
+        "ev-5"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-4"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 106,
+      "answer": "todas las recomendadas",
+      "source": "user",
+      "resolved_at": "2026-12-09T00:42:52.139Z",
+      "resolved_turn": 107
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "repro-run-pair",
+      "obligation": "repro-test",
+      "recorded_at": "2026-12-09T00:47:14.599Z",
+      "detail": {
+        "red": "run-1",
+        "green": "run-2",
+        "counterproof": [
+          "run-3",
+          "run-4"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "repro-run-pair",
+      "obligation": "repro-test",
+      "recorded_at": "2026-12-09T00:47:28.976Z",
+      "detail": {
+        "red": "run-1",
+        "green": "run-5",
+        "counterproof": [
+          "run-6",
+          "run-4"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-09T00:47:35.910Z",
+      "detail": {
+        "tree": "sha256:195727e566691dc47533302137dfbb062b9c34a1685cad553f18456fc4ecc35a",
+        "runs": [
+          "run-7",
+          "run-8",
+          "run-9"
+        ]
+      }
+    },
+    {
+      "id": "ev-4",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-09T00:47:35.910Z",
+      "detail": {
+        "refs": [
+          "adr:0004 conforms",
+          "adr:0005 conforms",
+          "adr:0008 conforms",
+          "scenario:ci-trust conforms",
+          "scenario:pinned-stability conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:195727e566691dc47533302137dfbb062b9c34a1685cad553f18456fc4ecc35a",
+        "fitness": [
+          "run-10",
+          "run-11"
+        ]
+      }
+    },
+    {
+      "id": "ev-5",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-09T00:51:20.713Z",
+      "detail": {
+        "lineage_id": "sha256:4c6be6f9131187135a195c819068dd122fa83de29582ccbe9fdce0531e6e02ba",
+        "candidate_id": "sha256:86cf9cb786573e63ae2151a3bb6be0a95fe54188d5dce76afea6b481d6aa4370",
+        "candidate_tree": "a94fd0857f0d4f1083a1d9bef47af97f15c9da6e",
+        "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-trust",
+          "recorded_at": "2026-12-09T00:51:11.831Z",
+          "result_digest": "sha256:0ce3d795512825dc668cacb8ea39876f6ce17f67ca906c40896f59c0b3d9c232"
+        }
+      }
+    },
+    {
+      "id": "ev-6",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-09T00:51:39.918Z"
+    }
+  ],
+  "base": "d4f3760dbfeb7855514f1ddfcf961ef73311467a",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "repro-test",
+      "command": "node --test test/repository.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:afa69a0ffcd15bf9dc0fac85b8bb46401f771abf284897ae1df285343a9a7df4",
+      "tree": "sha256:5d1094f615669fc38c9336e727e467132674cacb74299a7f851982e63f3b738a",
+      "recorded_at": "2026-12-09T00:44:04.692Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "repro-test",
+      "command": "node --test test/repository.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:14825cd7d6f1e014360f4dfa8d7a21bbb7f56f68ea0f675ef12f84fe54fddba1",
+      "tree": "sha256:792ea2963bec09f26121b4ae45ad26cb87ec784a9990fab58aff734a963bc674",
+      "recorded_at": "2026-12-09T00:47:14.599Z",
+      "tests": 22,
+      "counterproof": [
+        "run-3",
+        "run-4"
+      ]
+    },
+    {
+      "id": "run-3",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "d4f3760dbfeb7855514f1ddfcf961ef73311467a",
+      "mount": "sha256:dada5439cafe9c8096ea925524e8ad63c9a858b97cc47f65fdd3cafe9402b5f2",
+      "command": "node --test test/repository.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:30ac616b317b40081fc429659bd56ea2f0e33e28521bdba625d6c4400f8165a7",
+      "tree": "sha256:792ea2963bec09f26121b4ae45ad26cb87ec784a9990fab58aff734a963bc674",
+      "recorded_at": "2026-12-09T00:47:14.599Z"
+    },
+    {
+      "id": "run-4",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "d4f3760dbfeb7855514f1ddfcf961ef73311467a",
+      "mount": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "control": true,
+      "command": "node --test test/repository.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:64638012c7c2c4b94cea53a1f892cdb602e1abd601fb8d709a63243b7dda130a",
+      "tree": "sha256:792ea2963bec09f26121b4ae45ad26cb87ec784a9990fab58aff734a963bc674",
+      "recorded_at": "2026-12-09T00:47:14.599Z",
+      "tests": 18
+    },
+    {
+      "id": "run-5",
+      "purpose": "repro-test",
+      "command": "node --test test/repository.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:17301a9745cdff81ae4c126abfdd9878165dc1c6f1adf7beb11a17170b078d29",
+      "tree": "sha256:adc456be045fdb9de25f312b8735d4b026e8d9d38151cc389ea3750b15d0707f",
+      "recorded_at": "2026-12-09T00:47:28.976Z",
+      "tests": 22,
+      "counterproof": [
+        "run-6",
+        "run-4"
+      ]
+    },
+    {
+      "id": "run-6",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "d4f3760dbfeb7855514f1ddfcf961ef73311467a",
+      "mount": "sha256:634c533a4c094140b59a3db384bc1777c1fb8bc38116387fac3a71fe820a53d7",
+      "command": "node --test test/repository.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:66aa37a312b5c73879417e5f4fc3bf27c9a56152597faef0b3de35b45096ab15",
+      "tree": "sha256:adc456be045fdb9de25f312b8735d4b026e8d9d38151cc389ea3750b15d0707f",
+      "recorded_at": "2026-12-09T00:47:28.976Z"
+    },
+    {
+      "id": "run-7",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:4b3f10a9d110edc1e16d2b91a9077c129d9fb88354d5fe875070c86ecac1ec89",
+      "tree": "sha256:195727e566691dc47533302137dfbb062b9c34a1685cad553f18456fc4ecc35a",
+      "recorded_at": "2026-12-09T00:47:35.910Z"
+    },
+    {
+      "id": "run-8",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:195727e566691dc47533302137dfbb062b9c34a1685cad553f18456fc4ecc35a",
+      "recorded_at": "2026-12-09T00:47:35.910Z"
+    },
+    {
+      "id": "run-9",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:082237975db7ecc4cc0e4077afa4cabab84b3a9e85c1ffcda656db5f39a144ea",
+      "tree": "sha256:195727e566691dc47533302137dfbb062b9c34a1685cad553f18456fc4ecc35a",
+      "recorded_at": "2026-12-09T00:47:35.910Z",
+      "tests": 208
+    },
+    {
+      "id": "run-10",
+      "purpose": "fitness",
+      "ref": "adr:0004",
+      "command": "node --test \"test/render/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:e56dca9b707193ea2fccc6e42e702cbc2c5eb3572f5082d4b70cc6e145818fc5",
+      "tree": "sha256:195727e566691dc47533302137dfbb062b9c34a1685cad553f18456fc4ecc35a",
+      "recorded_at": "2026-12-09T00:47:35.910Z",
+      "tests": 32
+    },
+    {
+      "id": "run-11",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:f17b11ad9eef3e77bd095f97867a52d6275ef727a9a897aa51ab0be26b674593",
+      "tree": "sha256:195727e566691dc47533302137dfbb062b9c34a1685cad553f18456fc4ecc35a",
+      "recorded_at": "2026-12-09T00:47:35.910Z",
+      "tests": 30
+    }
+  ],
+  "reviews": [
+    {
+      "schema_version": 2,
+      "lineage_id": "sha256:4c6be6f9131187135a195c819068dd122fa83de29582ccbe9fdce0531e6e02ba",
+      "generation": 1,
+      "predecessor_lineage_id": null,
+      "migration": null,
+      "recovery": null,
+      "revision": 3,
+      "status": "approved",
+      "genesis": {
+        "candidate": {
+          "projection": "idd-tree-diff/v1",
+          "base_tree": "bb366533e315ad780d98a61f0672fc6c759b587b",
+          "candidate_tree": "a94fd0857f0d4f1083a1d9bef47af97f15c9da6e",
+          "paths": [
+            "AGENTS.md",
+            "docs/adoption.md",
+            "docs/architecture/technical-baseline.md",
+            "docs/roadmap.md",
+            "examples/documents-check.yml",
+            "examples/documents.yml",
+            "test/repository.test.ts"
+          ],
+          "diff_hash": "sha256:39813af81ce2c3bcd52fb8c36fed533f447ca8e7ed2fd937b3818fe47a793c84",
+          "paths_digest": "sha256:4ffd839ff745b45607af7746dd51cf8d0b760f616795643b5bc7fef1ae0dd1bc",
+          "authored_lines": 212,
+          "original_changed_lines": 259
+        },
+        "candidate_id": "sha256:86cf9cb786573e63ae2151a3bb6be0a95fe54188d5dce76afea6b481d6aa4370",
+        "paths": [
+          "AGENTS.md",
+          "docs/adoption.md",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "examples/documents-check.yml",
+          "examples/documents.yml",
+          "test/repository.test.ts"
+        ],
+        "classification": "high-risk",
+        "selected_domains": [
+          "trust"
+        ],
+        "evidence_fingerprint": "a94fd0857f0d4f1083a1d9bef47af97f15c9da6e",
+        "original_changed_lines": 259,
+        "authored_lines": 212
+      },
+      "current_candidate_id": "sha256:86cf9cb786573e63ae2151a3bb6be0a95fe54188d5dce76afea6b481d6aa4370",
+      "current_candidate": {
+        "projection": "idd-tree-diff/v1",
+        "base_tree": "bb366533e315ad780d98a61f0672fc6c759b587b",
+        "candidate_tree": "a94fd0857f0d4f1083a1d9bef47af97f15c9da6e",
+        "paths": [
+          "AGENTS.md",
+          "docs/adoption.md",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "examples/documents-check.yml",
+          "examples/documents.yml",
+          "test/repository.test.ts"
+        ],
+        "diff_hash": "sha256:39813af81ce2c3bcd52fb8c36fed533f447ca8e7ed2fd937b3818fe47a793c84",
+        "paths_digest": "sha256:4ffd839ff745b45607af7746dd51cf8d0b760f616795643b5bc7fef1ae0dd1bc",
+        "authored_lines": 212,
+        "original_changed_lines": 259
+      },
+      "lenses": {
+        "trust": {
+          "selected": true,
+          "status": "completed",
+          "request_id": "adoption-hardening:lens-start:1:0",
+          "result_digest": "sha256:0fa38eeaca8882e0d194fd5ba5d8378917d98e795204f8f7a9dfdb78f111f3cc",
+          "result": {
+            "findings": []
+          },
+          "operation": null,
+          "result_request_id": "adoption-hardening:lens-result:1:1"
+        },
+        "runtime": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "evolution": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "efficiency": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        }
+      },
+      "findings": [],
+      "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+      "correction_budget": {
+        "limit_lines": 130,
+        "used_lines": 0,
+        "failed_attempts": 0,
+        "max_failed_attempts": 3
+      },
+      "correction_history": [],
+      "validation_history": [],
+      "follow_ups": [],
+      "pending_operation": null,
+      "pending_correction": null,
+      "terminal_reason": "no-unresolved-blocking-findings"
+    }
+  ],
+  "closed_at": "2026-12-09T00:51:39.918Z"
+}
