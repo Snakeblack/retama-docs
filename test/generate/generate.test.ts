@@ -121,6 +121,58 @@ describe('generación de los documentos', () => {
     assert.deepEqual(leftovers(dir, ['contenido.json']), []);
   });
 
+  test('una figura con metadatos detiene la generación antes de llamar a Typst, sin copiar sus valores', async () => {
+    const dir = workspace();
+    // Un JPEG mínimo con un segmento EXIF que nombra a su autor.
+    const exif = Buffer.concat([Buffer.from('Exif\0\0'), Buffer.from('Autora secreta')]);
+    const jpeg = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, exif.length + 2]),
+      exif,
+      Buffer.from([0xff, 0xd9]),
+    ]);
+    const withExif = structuredClone(fixtureContent);
+    withExif.sections['brief.problem'].blocks.push({
+      type: 'figure',
+      format: 'jpeg',
+      data: jpeg.toString('base64'),
+      alt: 'Una foto',
+    });
+    const path = json(dir, 'contenido.json', withExif);
+    const index = withExif.sections['brief.problem'].blocks.length - 1;
+    const result = await generate({
+      content: path,
+      versions,
+      out: join(dir, 'salida'),
+      typst: { cacheDir: join(dir, 'cache'), download: async () => assert.fail('no tiene que preparar Typst') },
+    });
+    assert.deepEqual(result, {
+      ok: false,
+      problems: [
+        `${path}: /sections/brief.problem/blocks/${index}/data: lleva metadatos EXIF: una figura solo puede llevar lo necesario para dibujarla`,
+      ],
+    });
+    assert.deepEqual(leftovers(dir, ['contenido.json']), []);
+  });
+
+  test('no escribe la salida dentro de un repositorio de git', async () => {
+    const dir = workspace();
+    mkdirSync(join(dir, 'proyecto', '.git'), { recursive: true });
+    const out = join(dir, 'proyecto', 'documentos');
+    const result = await generate({
+      content,
+      versions,
+      out,
+      typst: { cacheDir: join(dir, 'cache'), download: async () => assert.fail('no tiene que preparar Typst') },
+    });
+    assert.deepEqual(result, {
+      ok: false,
+      problems: [
+        `${out}: está dentro de un repositorio de git: indica una carpeta fuera de él, porque los PDF llevan textos del cliente`,
+      ],
+    });
+    assert.deepEqual(readdirSync(join(dir, 'proyecto')), ['.git']);
+  });
+
   test('un documento que Typst no puede crear impide preparar los demás', async () => {
     const dir = workspace();
     // Un segundo documento con una figura que Typst no puede leer.
@@ -131,7 +183,19 @@ describe('generación de los documentos', () => {
       position: 4,
       sections: [{ id: 'guide.start', title: 'Primeros pasos', required: true }],
     };
-    const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.from('roto')]);
+    // Un PNG con los trozos en orden, que retama-docs recorre, pero con datos que Typst no puede decodificar.
+    const chunk = (type: string, data: Buffer): Buffer => {
+      const length = Buffer.alloc(4);
+      length.writeUInt32BE(data.length);
+      return Buffer.concat([length, Buffer.from(type), data, Buffer.alloc(4)]);
+    };
+    const header = Buffer.from([0, 0, 0, 8, 0, 0, 0, 8, 8, 2, 0, 0, 0]);
+    const png = Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      chunk('IHDR', header),
+      chunk('IDAT', Buffer.from('roto')),
+      chunk('IEND', Buffer.alloc(0)),
+    ]);
     const twoContent = structuredClone(fixtureContent);
     twoContent.sections['guide.start'] = {
       title: 'Inicio',
