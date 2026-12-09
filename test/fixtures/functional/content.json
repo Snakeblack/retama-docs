@@ -533,6 +533,192 @@
           ]
         }
       ]
+    },
+    "use-cases": {
+      "title": "Casos de uso",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "Cada caso de uso cuenta qué hace un actor con el portal, de principio a fin."
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Apuntar un pedido por teléfono",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Actor: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "Caja"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Cuándo empieza: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "un cliente llama para hacer un pedido."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Pasos:",
+                  "marks": ["strong"]
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                {
+                  "content": [
+                    {
+                      "text": "Caja busca al cliente por su teléfono o lo da de alta."
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Añade los productos y las cantidades que pide."
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Confirma el pedido y le dice al cliente cuándo estará listo."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Alternativas: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "si un producto no tiene existencias, el portal lo avisa al añadirlo y Caja ofrece otro."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Resultado: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "el pedido queda pendiente y el almacén lo ve en su lista."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Preparar un pedido",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Actor: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "Almacén"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Cuándo empieza: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "aparece un pedido pendiente en la tableta."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Pasos:",
+                  "marks": ["strong"]
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                {
+                  "content": [
+                    {
+                      "text": "Almacén abre el pedido y recoge los productos."
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Marca el pedido como preparado."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Alternativas: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "si falta un producto, lo marca como no disponible y Caja llama al cliente."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Resultado: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "Caja recibe el aviso de que el pedido está listo, sin ver los precios desde el almacén."
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   }
 }

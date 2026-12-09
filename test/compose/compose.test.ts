@@ -116,6 +116,83 @@ describe('composición del documento funcional', () => {
   });
 });
 
+describe('composición de los casos de uso', () => {
+  const useCases = { 'casos-de-uso': { version: 1, date: '2026-12-09' } };
+
+  function composeUseCases(sections: Record<string, Section>) {
+    const composed = compose(content(sections), versions(useCases), names);
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    const [document] = composed.value;
+    assert.ok(document);
+    return document;
+  }
+
+  test('toma los actores, los casos de uso y el glosario, en ese orden, y nada del funcional', () => {
+    const document = composeUseCases({
+      ...required,
+      glossary: section('Glosario de la fuente'),
+      'use-cases': section('Casos de uso de la fuente'),
+      'scope.journeys': section('Recorridos'),
+      'scope.actors': section('Actores de la fuente'),
+    });
+    assert.deepEqual(
+      document.sections.map(({ id, title }) => [id, title]),
+      [
+        ['scope.actors', 'Actores'],
+        ['use-cases', 'Casos de uso'],
+        ['glossary', 'Glosario'],
+      ],
+    );
+  });
+
+  test('sin actores ni glosario, solo lleva los casos de uso, con sus bloques tal como llegan', () => {
+    const blocks: Block[] = [paragraph('El almacén prepara los pedidos del día.')];
+    const document = composeUseCases({ 'use-cases': { title: 'Casos de uso', blocks } });
+    assert.deepEqual(document.sections, [{ id: 'use-cases', title: 'Casos de uso', blocks }]);
+  });
+
+  test('lleva el título, el resumen y la posición de los casos de uso', () => {
+    const document = composeUseCases({ 'use-cases': section('Casos de uso') });
+    assert.deepEqual(
+      { key: document.key, title: document.title, summary: document.summary, position: document.position },
+      { key: 'casos-de-uso', title: 'Casos de uso', summary: 'Cómo usa el sistema cada actor', position: 3 },
+    );
+  });
+
+  test('sin los casos de uso no compone ningún documento', () => {
+    const composed = compose(
+      content({ ...required, 'scope.actors': section('Actores') }),
+      versions({ 'documento-funcional': { version: 1, date: '2026-12-02' }, ...useCases }),
+      names,
+    );
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: ['contenido.json: /sections: falta la sección use-cases, obligatoria en casos-de-uso'],
+    });
+  });
+
+  test('el funcional y los casos de uso comparten los actores y el glosario del mismo contenido', () => {
+    const composed = compose(
+      content({
+        ...required,
+        'scope.actors': section('Actores'),
+        'use-cases': section('Casos de uso'),
+        glossary: section('Glosario'),
+      }),
+      versions({ ...useCases, 'documento-funcional': { version: 1, date: '2026-12-02' } }),
+      names,
+    );
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    assert.deepEqual(
+      composed.value.map((document) => [document.key, document.sections.map((composed) => composed.id)]),
+      [
+        ['documento-funcional', ['brief.problem', 'scope.actors', 'scope.capabilities', 'glossary']],
+        ['casos-de-uso', ['scope.actors', 'use-cases', 'glossary']],
+      ],
+    );
+  });
+});
+
 describe('documentos que declara el fichero de versiones', () => {
   const other: DocumentDefinition = {
     key: 'guia-de-usuario',
@@ -153,14 +230,14 @@ describe('documentos que declara el fichero de versiones', () => {
       content(required),
       versions({
         'documento-funcional': { version: 1, date: '2026-12-02' },
-        'guia-de-usuario': { version: 1, date: '2026-12-02' },
+        'documento-desconocido': { version: 1, date: '2026-12-02' },
       }),
       names,
     );
     assert.deepEqual(composed, {
       ok: false,
       problems: [
-        'versiones.json: /documents/guia-de-usuario: retama-docs no conoce este documento (conoce documento-funcional): quítalo o actualiza retama-docs',
+        'versiones.json: /documents/documento-desconocido: retama-docs no conoce este documento (conoce documento-funcional, casos-de-uso): quítalo o actualiza retama-docs',
       ],
     });
   });
