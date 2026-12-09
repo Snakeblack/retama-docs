@@ -153,6 +153,18 @@ con esas marcas. Se recomienda una tabla por entidad, con cada campo, para qué 
 retama-docs no comprueba esa estructura. `data.storage` cuenta la región, los proveedores que guardan datos, cuánto
 tiempo se guardan, las copias y el borrado, y `data.rights`, cómo se consultan, corrigen, exportan o borran.
 
+La guía de mantenimiento tiene la clave `guia-de-mantenimiento`, la posición 6 y estas secciones permitidas, en este
+orden: `maintenance.system` («Cómo está montado»), `maintenance.operations` («Tareas habituales»),
+`maintenance.monitoring` («Vigilancia y avisos»), `maintenance.incidents` («Qué hacer si algo falla»),
+`maintenance.access` («Cuentas y accesos») y `glossary` («Glosario»). `maintenance.system` y `maintenance.operations`
+son obligatorias. Es un texto solo para el cliente, que el proyecto escribe en `docs/client/maintenance.md` con esas
+marcas. `maintenance.system` cuenta las piezas del sistema, dónde corre cada una y los servicios de terceros. En
+`maintenance.operations` se recomienda una subsección por tarea, como publicar una versión, actualizar las
+dependencias, comprobar las copias o renovar el dominio, pero retama-docs no comprueba esa estructura.
+`maintenance.access` dice qué cuentas hay, quién es su titular y cómo se cambia cada credencial, nunca su valor.
+retama-docs no filtra su texto (ADR 0001), y una credencial escrita en las fuentes ya está en el repositorio antes de
+llegar al PDF.
+
 Una misma sección puede entrar en varios documentos. Cada documento se genera solo si el fichero de versiones lo
 declara.
 

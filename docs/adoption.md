@@ -55,13 +55,16 @@ funcional:
 ```
 
 - retama-docs conoce el documento funcional, `documento-funcional`, los casos de uso, `casos-de-uso`, la guía de
-  usuario, `guia-de-usuario`, y el documento de datos, `datos-y-tratamiento`. Solo genera los que declara el fichero.
-  Las secciones de cada uno, y las marcas que necesitan, están en la
-  [base técnica](architecture/technical-baseline.md#generación). Los casos de uso se escriben en
+  usuario, `guia-de-usuario`, el documento de datos, `datos-y-tratamiento`, y la guía de mantenimiento,
+  `guia-de-mantenimiento`. Solo genera los que declara el fichero. Las secciones de cada uno, y las marcas que
+  necesitan, están en la [base técnica](architecture/technical-baseline.md#generación). Los casos de uso se escriben en
   `docs/client/use-cases.md`, con la marca `use-cases`, la guía de usuario en `docs/client/user-guide.md`, con las
-  marcas `user-guide.*`, y el documento de datos en `docs/client/data.md`, con las marcas `data.*`. Las capturas de la
-  guía son figuras: entran en la revisión de datos personales y se limpian como dice
-  [Antes de empezar](#antes-de-empezar).
+  marcas `user-guide.*`, el documento de datos en `docs/client/data.md`, con las marcas `data.*`, y la guía de
+  mantenimiento en `docs/client/maintenance.md`, con las marcas `maintenance.*`. Las capturas de la guía de usuario son
+  figuras: entran en la revisión de datos personales y se limpian como dice [Antes de empezar](#antes-de-empezar).
+- Las cuentas y los accesos de la guía de mantenimiento, `maintenance.access`, dicen cómo se cambia cada credencial,
+  nunca su valor. retama-docs no filtra el texto, y una credencial escrita en `docs/client/` ya está en el historial del
+  repositorio antes de llegar al PDF.
 - La primera versión de un documento es la 1 y no lleva cambios. Cada versión siguiente es la que ve el cliente más uno
   y lleva entre 1 y 20 cambios.
 - La versión sube en el mismo PR que cambia lo que el cliente va a leer, después de revisar los PDF en local.
