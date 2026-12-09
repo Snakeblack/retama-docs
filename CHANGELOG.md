@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-09
+
 ### Added
 - La guía de usuario, con la clave guia-de-usuario: los primeros pasos, las tareas del día a día, los problemas frecuentes, la ayuda y el glosario (m3b-user-guide)
 
