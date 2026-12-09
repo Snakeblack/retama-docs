@@ -343,6 +343,83 @@ describe('composición del documento de datos', () => {
   });
 });
 
+describe('composición de la guía de mantenimiento', () => {
+  const maintenance = { 'guia-de-mantenimiento': { version: 1, date: '2026-12-09' } };
+  const maintenanceRequired = {
+    'maintenance.system': section('Sistema'),
+    'maintenance.operations': section('Tareas'),
+  };
+
+  function composeMaintenance(sections: Record<string, Section>) {
+    const composed = compose(content(sections), versions(maintenance), names);
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    const [document] = composed.value;
+    assert.ok(document);
+    return document;
+  }
+
+  test('toma sus seis secciones, en su orden y con sus títulos, y nada de los otros documentos', () => {
+    const document = composeMaintenance({
+      ...required,
+      glossary: section('Glosario de la fuente'),
+      'maintenance.access': section('Accesos'),
+      'data.storage': section('Alojamiento'),
+      'maintenance.incidents': section('Fallos'),
+      'maintenance.operations': section('Operación'),
+      'user-guide.problems': section('Problemas'),
+      'maintenance.monitoring': section('Avisos'),
+      'maintenance.system': section('Arquitectura'),
+    });
+    assert.deepEqual(
+      document.sections.map(({ id, title }) => [id, title]),
+      [
+        ['maintenance.system', 'Cómo está montado'],
+        ['maintenance.operations', 'Tareas habituales'],
+        ['maintenance.monitoring', 'Vigilancia y avisos'],
+        ['maintenance.incidents', 'Qué hacer si algo falla'],
+        ['maintenance.access', 'Cuentas y accesos'],
+        ['glossary', 'Glosario'],
+      ],
+    );
+  });
+
+  test('sin las opcionales, solo lleva cómo está montado y las tareas habituales', () => {
+    const document = composeMaintenance(maintenanceRequired);
+    assert.deepEqual(
+      document.sections.map((composed) => composed.id),
+      ['maintenance.system', 'maintenance.operations'],
+    );
+  });
+
+  test('lleva el título, el resumen y la posición de la guía de mantenimiento', () => {
+    const document = composeMaintenance(maintenanceRequired);
+    assert.deepEqual(
+      { key: document.key, title: document.title, summary: document.summary, position: document.position },
+      {
+        key: 'guia-de-mantenimiento',
+        title: 'Guía de mantenimiento',
+        summary: 'Lo que necesita saber quien mantenga el sistema',
+        position: 6,
+      },
+    );
+  });
+
+  test('sin cómo está montado o sus tareas habituales no compone ningún documento', () => {
+    const composed = compose(
+      content({ ...required, 'maintenance.incidents': section('Fallos') }),
+      versions({ 'documento-funcional': { version: 1, date: '2026-12-02' }, ...maintenance }),
+      names,
+    );
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: [
+        'contenido.json: /sections: falta la sección maintenance.system, obligatoria en guia-de-mantenimiento',
+        'contenido.json: /sections: falta la sección maintenance.operations, obligatoria en guia-de-mantenimiento',
+      ],
+    });
+  });
+});
+
 describe('documentos que declara el fichero de versiones', () => {
   const other: DocumentDefinition = {
     key: 'informe-a-medida',
@@ -387,7 +464,7 @@ describe('documentos que declara el fichero de versiones', () => {
     assert.deepEqual(composed, {
       ok: false,
       problems: [
-        'versiones.json: /documents/documento-desconocido: retama-docs no conoce este documento (conoce documento-funcional, casos-de-uso, guia-de-usuario, datos-y-tratamiento): quítalo o actualiza retama-docs',
+        'versiones.json: /documents/documento-desconocido: retama-docs no conoce este documento (conoce documento-funcional, casos-de-uso, guia-de-usuario, datos-y-tratamiento, guia-de-mantenimiento): quítalo o actualiza retama-docs',
       ],
     });
   });

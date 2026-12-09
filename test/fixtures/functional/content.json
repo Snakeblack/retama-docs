@@ -1175,6 +1175,366 @@
           ]
         }
       ]
+    },
+    "maintenance.system": {
+      "title": "Piezas del sistema",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "El portal tiene tres piezas, y las tres corren en centros de datos de la Unión Europea."
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "caption": "Las piezas del portal",
+          "header": [
+            [
+              {
+                "text": "Pieza"
+              }
+            ],
+            [
+              {
+                "text": "Qué hace"
+              }
+            ],
+            [
+              {
+                "text": "Dónde corre"
+              }
+            ]
+          ],
+          "rows": [
+            [
+              [
+                {
+                  "text": "Portal web"
+                }
+              ],
+              [
+                {
+                  "text": "Las pantallas que usan la caja, el almacén y la oficina"
+                }
+              ],
+              [
+                {
+                  "text": "Un servicio de alojamiento web"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "text": "Base de datos"
+                }
+              ],
+              [
+                {
+                  "text": "Guarda los clientes, los pedidos y las personas que usan el portal"
+                }
+              ],
+              [
+                {
+                  "text": "El mismo proveedor del alojamiento"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "text": "Correo de avisos"
+                }
+              ],
+              [
+                {
+                  "text": "Avisa al cliente cuando su pedido está listo"
+                }
+              ],
+              [
+                {
+                  "text": "Un servicio de envío de correo"
+                }
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    "maintenance.operations": {
+      "title": "Operación",
+      "blocks": [
+        {
+          "type": "subsection",
+          "title": "Publicar una versión nueva",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                {
+                  "content": [
+                    {
+                      "text": "Comprueba que las pruebas del repositorio están en verde."
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Fusiona el cambio en la rama principal."
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Cuando llegue el aviso de que la versión está publicada, abre el portal y comprueba que carga."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Actualizar las dependencias",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Una vez al mes, mira qué paquetes tienen versión nueva. Las de seguridad se aplican primero, cada una con su prueba."
+                }
+              ]
+            },
+            {
+              "type": "code",
+              "language": "sh",
+              "text": "pnpm outdated"
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Comprobar las copias",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Cada trimestre, restaura la copia del día anterior en una base de datos de prueba y comprueba que están los pedidos de ese día."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Renovar el dominio",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "El dominio caduca cada año en marzo. El proveedor avisa un mes antes al correo de la oficina."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "maintenance.monitoring": {
+      "title": "Avisos",
+      "blocks": [
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "Si la página principal no responde durante cinco minutos, el alojamiento manda un correo a la oficina."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Los errores del portal se ven en el panel del alojamiento durante treinta días."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Un correo de aviso que no llega sale como rebotado en el panel del servicio de envío."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "maintenance.incidents": {
+      "title": "Fallos",
+      "blocks": [
+        {
+          "type": "subsection",
+          "title": "El portal no carga",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                {
+                  "content": [
+                    {
+                      "text": "Mira en el panel del alojamiento si hay una incidencia abierta."
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Si no la hay, vuelve a la versión anterior desde ese mismo panel."
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Si sigue sin cargar, escribe al soporte del alojamiento."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Se han borrado pedidos por error",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "Restaura la copia del día anterior. Los pedidos apuntados después de esa copia se pierden, así que la caja tiene que volver a apuntarlos."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "maintenance.access": {
+      "title": "Accesos",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "Las contraseñas y las claves están en el gestor de contraseñas de la empresa, nunca en este documento."
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "caption": "Las cuentas del portal",
+          "header": [
+            [
+              {
+                "text": "Cuenta"
+              }
+            ],
+            [
+              {
+                "text": "Titular"
+              }
+            ],
+            [
+              {
+                "text": "Cómo se cambia su credencial"
+              }
+            ]
+          ],
+          "rows": [
+            [
+              [
+                {
+                  "text": "Alojamiento y base de datos"
+                }
+              ],
+              [
+                {
+                  "text": "La empresa, con el correo de la oficina"
+                }
+              ],
+              [
+                {
+                  "text": "En el panel del alojamiento"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "text": "Dominio"
+                }
+              ],
+              [
+                {
+                  "text": "La empresa, con el correo de la oficina"
+                }
+              ],
+              [
+                {
+                  "text": "En el panel del registrador"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "text": "Correo de avisos"
+                }
+              ],
+              [
+                {
+                  "text": "La empresa, con el correo de la oficina"
+                }
+              ],
+              [
+                {
+                  "text": "Se crea una clave nueva en el panel del servicio, se guarda en el alojamiento y se borra la anterior"
+                }
+              ]
+            ],
+            [
+              [
+                {
+                  "text": "Repositorio del código"
+                }
+              ],
+              [
+                {
+                  "text": "La empresa; quien mantiene el portal tiene permiso de escritura"
+                }
+              ],
+              [
+                {
+                  "text": "En los ajustes del repositorio"
+                }
+              ]
+            ]
+          ]
+        }
+      ]
     }
   }
 }
