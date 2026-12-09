@@ -68,4 +68,20 @@ export const USER_GUIDE: DocumentDefinition = {
   ],
 };
 
-export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL, USE_CASES, USER_GUIDE];
+// Un texto solo para el cliente, en docs/client/ del proyecto, con una tabla por entidad que marca los datos personales.
+// Esa estructura es la recomendada y no se comprueba.
+export const DATA: DocumentDefinition = {
+  key: 'datos-y-tratamiento',
+  title: 'Base de datos y tratamiento de datos',
+  summary: 'Qué datos guarda el sistema y cómo los trata',
+  position: 5,
+  sections: [
+    { id: 'data.model', title: 'Qué datos guarda', required: true },
+    { id: 'data.processing', title: 'Para qué se usan y quién accede', required: true },
+    { id: 'data.storage', title: 'Dónde y cuánto tiempo se guardan', required: false },
+    { id: 'data.rights', title: 'Derechos de las personas', required: false },
+    { id: 'glossary', title: 'Glosario', required: false },
+  ],
+};
+
+export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL, USE_CASES, USER_GUIDE, DATA];
