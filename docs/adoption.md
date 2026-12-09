@@ -24,6 +24,17 @@ publicarlos en el área de clientes desde GitHub Actions, con los dos workflows 
   exporta y cuántos bytes ocupan, sus errores dan el fichero y la línea, y retama-docs no copia el contenido en sus
   mensajes. Todavía no se ha confirmado dónde guarda GitHub los artefactos con el plan actual: es un gap abierto del
   [roadmap](roadmap.md#gaps-abiertos).
+- Las figuras solo llevan lo necesario para dibujarlas. retama-docs rechaza una imagen con EXIF, XMP, comentarios,
+  miniaturas, un perfil de color ICC, texto o la fecha de un PNG, o datos después de su final. De un JPEG, todo eso
+  llega al PDF sin que nadie lo vea al revisarlo, y de un PNG llega el perfil ICC. Con ImageMagick 7 se quitan así
+  antes de añadir la imagen a `docs/`. En un JPEG, `-strip` vuelve a comprimir la imagen, y una imagen de gama amplia,
+  como una captura en Display P3, pierde su perfil y sus colores cambian un poco:
+
+  ```sh
+  magick figura.png -strip -define png:exclude-chunks=date,time figura.png
+  magick figura.jpg -strip figura.jpg
+  ```
+
 - Antes de la primera publicación real, la plantilla se revisa con un lector de pantalla y en papel. Mientras ese gap
   siga abierto en el [roadmap](roadmap.md#gaps-abiertos), no se publica ningún documento real.
 
@@ -67,9 +78,9 @@ node ../retama-docs/src/generate.ts --content ../contenido.json --versions docs/
 El ospec instalado en el equipo puede ser otra versión y exportar otro contenido: los PDF que se revisan en local salen
 del mismo ospec que usa el CI.
 
-La carpeta de salida no puede existir. Si todos los documentos son válidos, deja en ella un PDF por documento y
-`manifest.json`; si falla uno, no crea ninguno. El contenido y los PDF se quedan fuera del repositorio porque pueden
-llevar textos del cliente.
+La carpeta de salida no puede existir ni estar dentro de un repositorio de git. Si todos los documentos son válidos,
+deja en ella un PDF por documento y `manifest.json`; si falla uno, no crea ninguno. El contenido y los PDF se quedan
+fuera del repositorio porque pueden llevar textos del cliente.
 
 ## Los workflows
 

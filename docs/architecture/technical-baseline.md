@@ -80,17 +80,27 @@ node src/generate.ts --content <fichero> --versions <fichero> --out <carpeta>
 ```
 
 El comando hace lo mismo en local y en el CI, y solo se ejecuta en Linux x86_64. La carpeta de salida no puede existir:
-se crea al final, con todo o con nada (ADR 0006). En este orden:
+se crea al final, con todo o con nada (ADR 0006). Tampoco puede estar dentro de un repositorio de git, porque los PDF
+llevan textos del cliente. En este orden:
 
 1. Valida el contenido y el fichero de versiones, y da los fallos de los dos.
 2. Compone los documentos que declara el fichero de versiones. Una clave que retama-docs no conoce o una sección
    obligatoria que falta detienen la composición de todos.
 3. Comprueba que las fuentes tienen cada carácter que se va a mostrar. Si falta uno, da el JSON Pointer del texto y el
    código del carácter, como U+2705, sin copiar el texto.
-4. Prepara Typst y crea cada PDF en una carpeta temporal que solo tiene la plantilla, el documento y sus figuras. Un
+4. Comprueba que cada figura solo lleva lo necesario para dibujarla. Typst copia un JPEG en el PDF tal como es, con
+   sus metadatos y lo que lleve detrás de su final, y de un PNG copia el perfil de color ICC con sus textos; nada de
+   eso se ve al revisar el PDF. Un JPEG solo admite JFIF sin miniatura, el segmento de Adobe, las tablas, el marco y
+   los barridos. Un PNG solo admite los trozos `IHDR`, `PLTE`, `IDAT`, `IEND`, `tRNS`, `cHRM`, `gAMA`, `sBIT`,
+   `sRGB`, `cICP`, `mDCV`, `cLLI`, `bKGD` y `pHYs`. Typst vuelve a codificar el PNG, pero la lista es igual de
+   estricta, para que lo que llega al cliente no dependa de cómo lo hace. Nada puede ir detrás del final de la imagen,
+   y una imagen que no se puede recorrer entera tampoco se admite. El fallo da el JSON Pointer de la figura y lo que
+   lleva de más, como EXIF, XMP, un comentario, texto o un perfil ICC, sin copiar su valor. Esta comprobación y la de
+   los caracteres dan juntos sus fallos.
+5. Prepara Typst y crea cada PDF en una carpeta temporal que solo tiene la plantilla, el documento y sus figuras. Un
    fallo o un aviso de Typst, o un PDF de más de 10 MiB, detienen la generación. Los mensajes de Typst se muestran sin
    lo que citen entre comillas, acentos graves, paréntesis, llaves o corchetes, porque puede venir del contenido.
-5. Escribe un PDF por documento, `<key>.pdf`, y `manifest.json`:
+6. Escribe un PDF por documento, `<key>.pdf`, y `manifest.json`:
 
 ```json
 {
