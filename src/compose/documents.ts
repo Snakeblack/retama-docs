@@ -84,4 +84,22 @@ export const DATA: DocumentDefinition = {
   ],
 };
 
-export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL, USE_CASES, USER_GUIDE, DATA];
+// Un texto solo para el cliente, en docs/client/ del proyecto, con una subsección por tarea. Esa estructura es la
+// recomendada y no se comprueba. Las cuentas y los accesos dicen cómo se cambia una credencial, nunca su valor, pero
+// retama-docs no filtra el texto.
+export const MAINTENANCE: DocumentDefinition = {
+  key: 'guia-de-mantenimiento',
+  title: 'Guía de mantenimiento',
+  summary: 'Lo que necesita saber quien mantenga el sistema',
+  position: 6,
+  sections: [
+    { id: 'maintenance.system', title: 'Cómo está montado', required: true },
+    { id: 'maintenance.operations', title: 'Tareas habituales', required: true },
+    { id: 'maintenance.monitoring', title: 'Vigilancia y avisos', required: false },
+    { id: 'maintenance.incidents', title: 'Qué hacer si algo falla', required: false },
+    { id: 'maintenance.access', title: 'Cuentas y accesos', required: false },
+    { id: 'glossary', title: 'Glosario', required: false },
+  ],
+};
+
+export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL, USE_CASES, USER_GUIDE, DATA, MAINTENANCE];

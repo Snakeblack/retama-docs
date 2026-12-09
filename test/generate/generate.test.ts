@@ -75,6 +75,7 @@ describe('generación de los documentos', () => {
         'casos-de-uso': { version: 1, date: '2026-12-09' },
         'guia-de-usuario': { version: 1, date: '2026-12-09' },
         'datos-y-tratamiento': { version: 1, date: '2026-12-09' },
+        'guia-de-mantenimiento': { version: 1, date: '2026-12-09' },
       },
     });
     const out = join(dir, 'salida');
@@ -84,6 +85,7 @@ describe('generación de los documentos', () => {
       'casos-de-uso.pdf',
       'datos-y-tratamiento.pdf',
       'documento-funcional.pdf',
+      'guia-de-mantenimiento.pdf',
       'guia-de-usuario.pdf',
       'manifest.json',
     ]);
@@ -128,6 +130,14 @@ describe('generación de los documentos', () => {
           position: 5,
           version: 1,
           file: 'datos-y-tratamiento.pdf',
+        },
+        {
+          key: 'guia-de-mantenimiento',
+          title: 'Guía de mantenimiento',
+          summary: 'Lo que necesita saber quien mantenga el sistema',
+          position: 6,
+          version: 1,
+          file: 'guia-de-mantenimiento.pdf',
         },
       ],
     );
