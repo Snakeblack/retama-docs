@@ -1,6 +1,6 @@
 # Genera los documentos del proyecto para el cliente y los publica en el área de clientes de Retama. Es un ejemplo de
 # retama-docs: se copia en .github/workflows/documents.yml del proyecto, como explica docs/adoption.md de retama-docs,
-# y COMMIT_DE_RETAMA_DOCS se cambia en los dos jobs por el commit completo de la versión que se adopta.
+# y los 40 ceros del ref de retama-docs se cambian en los dos jobs por el commit completo de la versión que se adopta.
 # Publica desde la rama de integración: main en los proyectos propios y dev en los de clientes. Con dev, main se cambia
 # en tres sitios: las ramas del push y el if de los dos jobs.
 name: documents
@@ -15,10 +15,14 @@ on:
 permissions:
   contents: read
 
-# Una publicación no se corta a medias: si coinciden dos ejecuciones, la segunda espera a que termine la primera.
+# Una publicación no se corta a medias: las ejecuciones de la rama esperan en cola, hasta 100, a que termine la que
+# corre, y ninguna cancela a otra. GitHub las arranca por orden de llegada, pero no lo garantiza: el área de clientes
+# rechaza una versión que llega antes que la anterior, y esa ejecución se repite con «Re-run all jobs» cuando termina
+# la otra.
 concurrency:
-  group: documents
+  group: documents-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   # Exporta el contenido con ospec y crea los PDF con retama-docs y Typst, sin la credencial. Pasa los PDF y su
@@ -37,7 +41,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Snakeblack/retama-docs
-          ref: COMMIT_DE_RETAMA_DOCS # vX.Y.Z
+          ref: 0000000000000000000000000000000000000000 # vX.Y.Z
           path: .retama-docs
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +54,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .retama-docs/.node-version
+          package-manager-cache: false
       - run: node .ospec-workflow/scripts/ospec.js content --out "$RUNNER_TEMP/content.json"
       # Valida el contenido y docs/client/versions.json, y crea y comprueba todos los PDF: si falla uno, no se crea
       # ninguno. Typst se descarga en cada ejecución y no se ejecuta si su huella no coincide.
@@ -71,19 +76,21 @@ jobs:
     timeout-minutes: 15
     permissions: {}
     steps:
+      # Lo primero y fuera del workspace: el artefacto no se extrae junto a retama-docs ni con Node ya instalado.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: documents
+          path: ${{ runner.temp }}/documents
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Snakeblack/retama-docs
-          ref: COMMIT_DE_RETAMA_DOCS # vX.Y.Z
+          ref: 0000000000000000000000000000000000000000 # vX.Y.Z
           path: .retama-docs
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .retama-docs/.node-version
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: documents
-          path: documents
+          package-manager-cache: false
       # Sin el secreto, el job termina en verde con un aviso, y la rama sigue en verde hasta que exista la credencial.
       # retama-docs la lee del entorno y la borra antes de enviar nada. Si la publicación se corta, repetirla publica
       # lo que falta.
@@ -94,4 +101,4 @@ jobs:
             echo "::warning::Falta el secreto RETAMA_PUBLISHER: no se ha publicado ningún documento"
             exit 0
           fi
-          node .retama-docs/src/publish.ts --artifact documents
+          node .retama-docs/src/publish.ts --artifact "$RUNNER_TEMP/documents"
