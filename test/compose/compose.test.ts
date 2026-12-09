@@ -193,28 +193,103 @@ describe('composición de los casos de uso', () => {
   });
 });
 
+describe('composición de la guía de usuario', () => {
+  const guide = { 'guia-de-usuario': { version: 1, date: '2026-12-09' } };
+  const guideRequired = {
+    'user-guide.start': section('Primeros pasos'),
+    'user-guide.tasks': section('Tareas'),
+  };
+
+  function composeGuide(sections: Record<string, Section>) {
+    const composed = compose(content(sections), versions(guide), names);
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    const [document] = composed.value;
+    assert.ok(document);
+    return document;
+  }
+
+  test('toma sus cinco secciones, en su orden y con sus títulos, y nada de los otros documentos', () => {
+    const document = composeGuide({
+      ...required,
+      glossary: section('Glosario de la fuente'),
+      'user-guide.help': section('Soporte'),
+      'use-cases': section('Casos de uso'),
+      'user-guide.problems': section('Si algo falla'),
+      'user-guide.tasks': section('Uso diario'),
+      'scope.actors': section('Actores'),
+      'user-guide.start': section('Empezar'),
+    });
+    assert.deepEqual(
+      document.sections.map(({ id, title }) => [id, title]),
+      [
+        ['user-guide.start', 'Primeros pasos'],
+        ['user-guide.tasks', 'Tareas del día a día'],
+        ['user-guide.problems', 'Problemas frecuentes'],
+        ['user-guide.help', 'Ayuda'],
+        ['glossary', 'Glosario'],
+      ],
+    );
+  });
+
+  test('sin las opcionales, solo lleva los primeros pasos y las tareas', () => {
+    const document = composeGuide(guideRequired);
+    assert.deepEqual(
+      document.sections.map((composed) => composed.id),
+      ['user-guide.start', 'user-guide.tasks'],
+    );
+  });
+
+  test('lleva el título, el resumen y la posición de la guía de usuario', () => {
+    const document = composeGuide(guideRequired);
+    assert.deepEqual(
+      { key: document.key, title: document.title, summary: document.summary, position: document.position },
+      {
+        key: 'guia-de-usuario',
+        title: 'Guía de usuario',
+        summary: 'Cómo se maneja el sistema en el día a día',
+        position: 4,
+      },
+    );
+  });
+
+  test('sin los primeros pasos o las tareas no compone ningún documento', () => {
+    const composed = compose(
+      content({ ...required, 'user-guide.problems': section('Problemas') }),
+      versions({ 'documento-funcional': { version: 1, date: '2026-12-02' }, ...guide }),
+      names,
+    );
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: [
+        'contenido.json: /sections: falta la sección user-guide.start, obligatoria en guia-de-usuario',
+        'contenido.json: /sections: falta la sección user-guide.tasks, obligatoria en guia-de-usuario',
+      ],
+    });
+  });
+});
+
 describe('documentos que declara el fichero de versiones', () => {
   const other: DocumentDefinition = {
-    key: 'guia-de-usuario',
-    title: 'Guía de usuario',
-    summary: 'Cómo se usa',
-    position: 4,
-    sections: [{ id: 'guide.start', title: 'Primeros pasos', required: true }],
+    key: 'informe-a-medida',
+    title: 'Informe a medida',
+    summary: 'Un documento que solo conoce esta prueba',
+    position: 7,
+    sections: [{ id: 'report.summary', title: 'Resumen', required: true }],
   };
 
   test('solo compone los documentos declarados, en el orden de la composición', () => {
     const declared = versions({
-      'guia-de-usuario': { version: 1, date: '2026-12-02' },
+      'informe-a-medida': { version: 1, date: '2026-12-02' },
       'documento-funcional': { version: 1, date: '2026-12-02' },
     });
-    const all = compose(content({ ...required, 'guide.start': section('Inicio') }), declared, names, [
+    const all = compose(content({ ...required, 'report.summary': section('Resumen') }), declared, names, [
       FUNCTIONAL,
       other,
     ]);
     assert.ok(all.ok);
     assert.deepEqual(
       all.value.map((document) => document.key),
-      ['documento-funcional', 'guia-de-usuario'],
+      ['documento-funcional', 'informe-a-medida'],
     );
 
     const one = compose(content(required), versions(), names, [FUNCTIONAL, other]);
@@ -237,7 +312,7 @@ describe('documentos que declara el fichero de versiones', () => {
     assert.deepEqual(composed, {
       ok: false,
       problems: [
-        'versiones.json: /documents/documento-desconocido: retama-docs no conoce este documento (conoce documento-funcional, casos-de-uso): quítalo o actualiza retama-docs',
+        'versiones.json: /documents/documento-desconocido: retama-docs no conoce este documento (conoce documento-funcional, casos-de-uso, guia-de-usuario): quítalo o actualiza retama-docs',
       ],
     });
   });

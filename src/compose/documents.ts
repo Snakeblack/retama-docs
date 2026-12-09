@@ -52,4 +52,20 @@ export const USE_CASES: DocumentDefinition = {
   ],
 };
 
-export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL, USE_CASES];
+// Un texto solo para el cliente, en docs/client/ del proyecto, con una subsección por tarea. Esa estructura es la
+// recomendada y no se comprueba.
+export const USER_GUIDE: DocumentDefinition = {
+  key: 'guia-de-usuario',
+  title: 'Guía de usuario',
+  summary: 'Cómo se maneja el sistema en el día a día',
+  position: 4,
+  sections: [
+    { id: 'user-guide.start', title: 'Primeros pasos', required: true },
+    { id: 'user-guide.tasks', title: 'Tareas del día a día', required: true },
+    { id: 'user-guide.problems', title: 'Problemas frecuentes', required: false },
+    { id: 'user-guide.help', title: 'Ayuda', required: false },
+    { id: 'glossary', title: 'Glosario', required: false },
+  ],
+};
+
+export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL, USE_CASES, USER_GUIDE];

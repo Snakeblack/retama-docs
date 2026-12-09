@@ -66,18 +66,25 @@ describe('generación de los documentos', () => {
     });
   });
 
-  test('crea un PDF por documento declarado, con los casos de uso en su posición', async () => {
+  test('crea un PDF por documento declarado, cada uno en su posición', async () => {
     const dir = workspace();
-    const both = json(dir, 'versiones.json', {
+    const all = json(dir, 'versiones.json', {
       ...fixtureVersions,
-      documents: { ...fixtureVersions.documents, 'casos-de-uso': { version: 1, date: '2026-12-09' } },
+      documents: {
+        ...fixtureVersions.documents,
+        'casos-de-uso': { version: 1, date: '2026-12-09' },
+        'guia-de-usuario': { version: 1, date: '2026-12-09' },
+      },
     });
     const out = join(dir, 'salida');
-    const result = await generate({ content, versions: both, out });
+    const result = await generate({ content, versions: all, out });
     assert.ok(result.ok, result.ok ? '' : result.problems.join('\n'));
-    assert.deepEqual(readdirSync(out).sort(), ['casos-de-uso.pdf', 'documento-funcional.pdf', 'manifest.json']);
-    const pdf = readFileSync(join(out, 'casos-de-uso.pdf'));
-    assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-');
+    assert.deepEqual(readdirSync(out).sort(), [
+      'casos-de-uso.pdf',
+      'documento-funcional.pdf',
+      'guia-de-usuario.pdf',
+      'manifest.json',
+    ]);
     assert.deepEqual(
       result.manifest.documents.map(({ key, title, summary, position, version, file }) => ({
         key,
@@ -104,9 +111,21 @@ describe('generación de los documentos', () => {
           version: 1,
           file: 'casos-de-uso.pdf',
         },
+        {
+          key: 'guia-de-usuario',
+          title: 'Guía de usuario',
+          summary: 'Cómo se maneja el sistema en el día a día',
+          position: 4,
+          version: 1,
+          file: 'guia-de-usuario.pdf',
+        },
       ],
     );
-    assert.equal(result.manifest.documents[1]?.sha256, createHash('sha256').update(pdf).digest('hex'));
+    for (const document of result.manifest.documents) {
+      const pdf = readFileSync(join(out, document.file));
+      assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-', document.key);
+      assert.equal(document.sha256, createHash('sha256').update(pdf).digest('hex'), document.key);
+    }
   });
 
   test('la versión 1 no lleva cambios en el manifiesto', async () => {
