@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+- M3 dividido en cinco cambios, uno por documento, que se construyen con un contenido de ejemplo mientras el área de clientes escribe sus fuentes (m3-split)
+
 ## [0.7.0] - 2026-12-09
 
 ### Fixed

@@ -1,0 +1,107 @@
+{
+  "schema": "idd-state/v1",
+  "change": "m3-split",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "continua",
+    "requested_at": "2026-12-09T01:45:21.843Z",
+    "kind": "docs",
+    "summary": "Dividir M3 en cambios, uno por documento o por grupo, con el orden y lo que entrega cada uno",
+    "acceptance": "El roadmap sustituye la fila de M3 por las de sus cambios, cada una con lo que entrega en retama-docs y lo que necesita del área de clientes; la decisión aplazada de las secciones sigue pidiéndose antes de empezar cada documento"
+  },
+  "facts": {
+    "open": [
+      "¿Cómo se divide M3: un cambio por documento en el orden del roadmap, o los cuatro primeros juntos y el PSA aparte?",
+      "¿Cada cambio se construye con un contenido de ejemplo y el área de clientes escribe sus fuentes en paralelo, o el área de clientes escribe antes las fuentes de cada documento?"
+    ]
+  },
+  "plan": {
+    "paths": [
+      "docs/roadmap.md"
+    ],
+    "work_units": 1,
+    "decision": false,
+    "operations": []
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 116
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 116,
+      "answer": "lo recomendado (1A: cinco cambios, uno por documento en el orden del roadmap; 2A: contenido de ejemplo y el área de clientes escribe sus fuentes en paralelo, comprobadas antes de 1.0.0)",
+      "source": "user",
+      "resolved_at": "2026-12-09T01:54:14.214Z",
+      "resolved_turn": 117
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-09T01:54:51.032Z",
+      "detail": {
+        "tree": "sha256:14b108bdabb0f74b18f35a29a8ac2af9e6fe4a4d9f45cc8aa42db6606b0aa14a",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    }
+  ],
+  "base": "a5428b5289755d5ff99d1d36b3cc48682fb8a8cd",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:034a8689b6c23dc7db33d934cc3af017dd10f5f0d71a41dcc56e91a683115ae6",
+      "tree": "sha256:14b108bdabb0f74b18f35a29a8ac2af9e6fe4a4d9f45cc8aa42db6606b0aa14a",
+      "recorded_at": "2026-12-09T01:54:51.032Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:14b108bdabb0f74b18f35a29a8ac2af9e6fe4a4d9f45cc8aa42db6606b0aa14a",
+      "recorded_at": "2026-12-09T01:54:51.032Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:4e8e0d0f696899c4bac3dddb2c48b3fa3a1d4b05b7d676cd4ac605c5ca4daf3c",
+      "tree": "sha256:14b108bdabb0f74b18f35a29a8ac2af9e6fe4a4d9f45cc8aa42db6606b0aa14a",
+      "recorded_at": "2026-12-09T01:54:51.032Z",
+      "tests": 219
+    }
+  ],
+  "closed_at": "2026-12-09T01:54:51.051Z"
+}
