@@ -1,0 +1,244 @@
+{
+  "schema": "idd-state/v1",
+  "change": "m3a-use-cases",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "lo recomendado → casos de uso: clave casos-de-uso en la posición 3, con scope.actors «Actores» (opcional, la misma del funcional), use-cases «Casos de uso» (obligatoria, en docs/client/use-cases.md, una subsección por caso: actor, cuándo empieza, pasos, alternativas y resultado) y glossary «Glosario» (opcional)",
+    "requested_at": "2026-12-09T02:10:23.030Z",
+    "kind": "feature",
+    "summary": "El documento de casos de uso, con la clave casos-de-uso: los actores, los casos de uso y el glosario del proyecto",
+    "acceptance": "Un fichero de versiones que declara casos-de-uso genera casos-de-uso.pdf con las secciones Actores (opcional, scope.actors), Casos de uso (obligatoria, use-cases) y Glosario (opcional, glossary), en ese orden, y su entrada del manifiesto lleva el título Casos de uso, el resumen Cómo usa el sistema cada actor y la posición 3; sin use-cases la generación se detiene; el documento funcional no cambia"
+  },
+  "facts": {
+    "coverage": [
+      {
+        "category": "inputs",
+        "question": "¿retama-docs exige que la sección use-cases tenga al menos una subsección, una por caso, o eso es solo la guía para escribirla y admite cualquier bloque, como el resto de secciones?"
+      },
+      {
+        "category": "uniqueness",
+        "cite": {
+          "kind": "request",
+          "text": "clave casos-de-uso en la posición 3"
+        }
+      },
+      {
+        "category": "persistence",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/technical-baseline.md",
+          "line": 60
+        }
+      },
+      {
+        "category": "copy",
+        "cite": {
+          "kind": "path",
+          "path": "docs/product/functional-scope.md",
+          "line": 22
+        }
+      },
+      {
+        "category": "errors",
+        "cite": {
+          "kind": "path",
+          "path": "src/compose/compose.ts",
+          "line": 62
+        }
+      }
+    ]
+  },
+  "plan": {
+    "paths": [
+      "docs/adoption.md",
+      "docs/architecture/technical-baseline.md",
+      "src/compose/compose.ts",
+      "src/compose/documents.ts",
+      "test/compose/compose.test.ts",
+      "test/fixtures/functional/content.json",
+      "test/generate/generate.test.ts"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "La sección use-cases se añade al contenido de ejemplo del funcional y una prueba de generación declara los dos documentos; no hay páginas de referencia nuevas, porque la plantilla no cambia y las del funcional prueban que su documento sigue igual"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 119
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0001, 0002 and quality scenario pinned-stability",
+      "source": "declaration",
+      "recorded_turn": 119
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 120
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0001",
+      "impact": "conforms",
+      "reason": "Los casos de uso son otro documento que el generador compone con sus secciones permitidas, su orden y sus títulos; ospec no conoce el documento y retama-docs no filtra el texto de use-cases"
+    },
+    {
+      "kind": "adr",
+      "id": "0002",
+      "impact": "conforms",
+      "reason": "use-cases es una sección más de la versión 1 del contrato; no cambia el esquema ni los bloques admitidos"
+    },
+    {
+      "kind": "scenario",
+      "id": "pinned-stability",
+      "impact": "conforms",
+      "reason": "Un documento nuevo solo se genera si el fichero de versiones lo declara; las páginas de referencia del funcional no cambian"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-3"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 119,
+      "answer": "lo recomendado (A: la subsección por caso es solo la guía para escribir use-cases; retama-docs admite cualquier bloque, como en el resto de secciones)",
+      "source": "user",
+      "resolved_at": "2026-12-09T02:12:24.488Z",
+      "resolved_turn": 120
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-09T02:14:34.699Z",
+      "detail": {
+        "tree": "sha256:7e144f931b6fe2c8b60b0f4c078a63eda9c848644a6bf446e4f562f0fd84833b",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-09T02:14:34.699Z",
+      "detail": {
+        "refs": [
+          "adr:0001 conforms",
+          "adr:0002 conforms",
+          "scenario:pinned-stability conforms"
+        ],
+        "records": [],
+        "tree": "sha256:7e144f931b6fe2c8b60b0f4c078a63eda9c848644a6bf446e4f562f0fd84833b",
+        "fitness": [
+          "run-4",
+          "run-5"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-09T02:14:43.477Z"
+    }
+  ],
+  "base": "d64c7b9b2f06ee8333eba6871ab16fc938a9580e",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:a8909999511df5725ed4efd473eedc9abac19de122ae4aaf97b5229f4ecd3af1",
+      "tree": "sha256:7e144f931b6fe2c8b60b0f4c078a63eda9c848644a6bf446e4f562f0fd84833b",
+      "recorded_at": "2026-12-09T02:14:34.699Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:7e144f931b6fe2c8b60b0f4c078a63eda9c848644a6bf446e4f562f0fd84833b",
+      "recorded_at": "2026-12-09T02:14:34.699Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:82bfa156ce5bcac37fb30d644fc08a757e7822247c2a5d917dfb3ed946dc3769",
+      "tree": "sha256:7e144f931b6fe2c8b60b0f4c078a63eda9c848644a6bf446e4f562f0fd84833b",
+      "recorded_at": "2026-12-09T02:14:34.699Z",
+      "tests": 225
+    },
+    {
+      "id": "run-4",
+      "purpose": "fitness",
+      "ref": "adr:0001",
+      "command": "node --test \"test/compose/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:49e7887e4ee2c61175b2fa48befeadef1c261ab8a95542d757526fdc0440da5a",
+      "tree": "sha256:7e144f931b6fe2c8b60b0f4c078a63eda9c848644a6bf446e4f562f0fd84833b",
+      "recorded_at": "2026-12-09T02:14:34.699Z",
+      "tests": 14
+    },
+    {
+      "id": "run-5",
+      "purpose": "fitness",
+      "ref": "adr:0002",
+      "command": "node --test \"test/contract/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:79aaeb3210059fa1bdca429f990908ed478d01afa7990167cd5beba2fd246fe2",
+      "tree": "sha256:7e144f931b6fe2c8b60b0f4c078a63eda9c848644a6bf446e4f562f0fd84833b",
+      "recorded_at": "2026-12-09T02:14:34.699Z",
+      "tests": 50
+    }
+  ],
+  "closed_at": "2026-12-09T02:14:43.477Z"
+}

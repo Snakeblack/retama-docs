@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- El documento de casos de uso, con la clave casos-de-uso: los actores, los casos de uso y el glosario del proyecto (m3a-use-cases)
+
 ## [0.7.1] - 2026-12-09
 
 ### Changed
