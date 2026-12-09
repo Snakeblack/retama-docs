@@ -20,7 +20,9 @@ publicarlos en el área de clientes desde GitHub Actions, con los dos workflows 
 - Antes de copiar los workflows, revisa si el contenido exportado, los PDF o el manifiesto llevan datos personales o de
   clientes. Si los llevan, el proyecto necesita su propio ADR y el OK del usuario antes de usar los workflows (ADR 0005 y
   0008). La revisión se repite cada vez que cambian las secciones marcadas, porque una sección nueva puede traer esos
-  datos. Todavía no se ha confirmado dónde guarda GitHub los artefactos con el plan actual: es un gap abierto del
+  datos. Los logs de los jobs no hace falta revisarlos: con `--out`, ospec solo escribe en ellos cuántas secciones
+  exporta y cuántos bytes ocupan, sus errores dan el fichero y la línea, y retama-docs no copia el contenido en sus
+  mensajes. Todavía no se ha confirmado dónde guarda GitHub los artefactos con el plan actual: es un gap abierto del
   [roadmap](roadmap.md#gaps-abiertos).
 - Antes de la primera publicación real, la plantilla se revisa con un lector de pantalla y en papel. Mientras ese gap
   siga abierto en el [roadmap](roadmap.md#gaps-abiertos), no se publica ningún documento real.
@@ -51,14 +53,19 @@ funcional:
 ## Generar en local
 
 retama-docs solo se ejecuta en Linux x86_64, con la versión de Node de su `.node-version`. Desde la raíz del proyecto,
-con retama-docs clonado al lado y en el commit que fija el proyecto:
+con retama-docs y ospec-workflow clonados al lado, cada uno en el commit que fijan los workflows del proyecto:
 
 ```sh
 git clone https://github.com/Snakeblack/retama-docs.git ../retama-docs
 git -C ../retama-docs checkout <commit>
-ospec content --out ../contenido.json
+git clone https://github.com/Snakeblack/ospec-workflow.git ../ospec-workflow-ci
+git -C ../ospec-workflow-ci checkout <commit-de-ospec>
+node ../ospec-workflow-ci/scripts/ospec.js content --out ../contenido.json
 node ../retama-docs/src/generate.ts --content ../contenido.json --versions docs/client/versions.json --out ../documentos
 ```
+
+El ospec instalado en el equipo puede ser otra versión y exportar otro contenido: los PDF que se revisan en local salen
+del mismo ospec que usa el CI.
 
 La carpeta de salida no puede existir. Si todos los documentos son válidos, deja en ella un PDF por documento y
 `manifest.json`; si falla uno, no crea ninguno. El contenido y los PDF se quedan fuera del repositorio porque pueden
@@ -68,24 +75,38 @@ llevar textos del cliente.
 
 1. Copia `examples/documents.yml` en `.github/workflows/documents.yml` y `examples/documents-check.yml` en
    `.github/workflows/documents-check.yml`. Cópialos del mismo commit de retama-docs que adopta el proyecto.
-2. Cambia `COMMIT_DE_RETAMA_DOCS` por ese commit en los tres sitios donde aparece (dos en `documents.yml` y uno en
-   `documents-check.yml`) y `vX.Y.Z` por su versión, como explica [Fijar retama-docs](#fijar-retama-docs-por-commit).
+2. Cambia los 40 ceros del `ref` de retama-docs por ese commit en los tres sitios donde aparecen (dos en
+   `documents.yml` y uno en `documents-check.yml`) y `vX.Y.Z` por su versión, como explica
+   [Fijar retama-docs](#fijar-retama-docs-por-commit). Ningún commit es 40 ceros, así que un sitio sin cambiar hace
+   fallar el job.
 3. Cambia el commit de ospec de los dos ficheros por el que usan los demás workflows del proyecto.
 4. Si la rama de integración es `dev`, como en los proyectos de clientes, cambia `main` por `dev` en `documents.yml` en
    tres sitios: las ramas del `push` y el `if` de los dos jobs.
+5. Comprueba que los tres sitios llevan el mismo commit. Esta orden tiene que imprimir una sola línea, con el commit que
+   adoptas:
+
+   ```sh
+   grep -h -A1 'repository: Snakeblack/retama-docs' .github/workflows/documents.yml \
+     .github/workflows/documents-check.yml | grep -o '[0-9a-f]\{40\}' | sort -u
+   ```
 
 `documents.yml` se ejecuta con un push a la rama de integración que cambia `docs/client/versions.json`, y a mano desde
-la pestaña Actions. Si coinciden dos ejecuciones, la segunda espera a que termine la primera. Cada una toma el commit
-que la lanzó, así que las versiones se publican en orden. Los dos jobs corren en `ubuntu-slim`, un contenedor con una
-CPU y un límite de 15 minutos por job:
+la pestaña Actions. Las ejecuciones de la rama esperan en cola, hasta 100, a que termine la que corre, y ninguna cancela
+a otra. Cada una toma el commit que la lanzó. GitHub las arranca por orden de llegada, pero no lo garantiza: si una
+versión llega antes que la anterior, el área de clientes la rechaza (409 `version`) y esa publicación se detiene.
+Cuando termine la otra, repite la rechazada con «Re-run all jobs». Los dos jobs corren en `ubuntu-slim`, un contenedor
+con una CPU y un límite de 15 minutos por job:
 
 - `generate` exporta el contenido con ospec, valida el contenido y el fichero de versiones, crea y comprueba los PDF y
   los pasa a `publish` en un artefacto que dura 1 día. No recibe la credencial.
-- `publish` descarga retama-docs y el artefacto. No ejecuta ospec ni Typst, y vuelve a validar el artefacto antes de
-  enviar el primer documento. La credencial solo llega a su último paso.
+- `publish` descarga primero el artefacto, fuera del workspace, y después retama-docs. No hace checkout del proyecto
+  ni ejecuta ospec ni Typst, y vuelve a validar el artefacto antes de enviar el primer documento. La credencial solo
+  llega a su último paso.
 
 Si la publicación se corta, vuelve a lanzar el job `publish` de esa ejecución: publica lo que falta y no duplica
-versiones. Pasado 1 día, el artefacto ya no existe y hay que lanzar el workflow entero.
+versiones. Pasado 1 día, el artefacto ya no existe: repite la ejecución entera con «Re-run all jobs», que vuelve a
+generar los PDF con el mismo commit hasta 30 días después de la primera. Lanzar el workflow a mano desde Actions toma la
+punta de la rama, que puede declarar otras versiones.
 
 `documents-check.yml` corre en cada PR, sin filtros de rutas, y genera los documentos igual que `generate`. No recibe
 credenciales ni guarda los PDF.
@@ -98,6 +119,12 @@ y 0005):
   `persist-credentials: false`.
 - La credencial va solo en el `env` del paso que publica: ni en el job, ni en el workflow, ni en `generate`.
 - El artefacto dura 1 día, y `documents-check.yml` no guarda ninguno.
+- ospec escribe el contenido en `$RUNNER_TEMP/content.json` y el artefacto solo sube `$RUNNER_TEMP/documents`, así que
+  el contenido exportado no va en él. `publish` lo descarga en su primer paso en `${{ runner.temp }}/documents` y no
+  hace checkout del proyecto.
+- Ningún `run` lleva expresiones `${{ }}`.
+- Cada `setup-node` lleva `package-manager-cache: false`, para que no use una caché que dependa del proyecto.
+- La concurrencia de `documents.yml` va por rama y no cancela ninguna ejecución (`queue: max`).
 - `documents.yml` no se ejecuta con `pull_request` ni con `pull_request_target`.
 
 ## La credencial
@@ -115,10 +142,24 @@ La credencial no va en ningún fichero, commit, conversación ni argumento de un
 el operador la revoca y crea otra. Al renovarla, se guarda otra vez con la misma orden. Mientras el secreto no exista,
 `publish` termina en verde con un aviso y no publica nada.
 
+Además del paso que publica, pueden usar la credencial:
+
+- Quien tiene permiso de escritura en el repositorio. GitHub le da acceso de lectura a todos los secretos del
+  repositorio, también desde una rama que nadie ha revisado, y el `if` de los jobs no lo impide porque esa rama puede
+  cambiar el workflow. Da ese permiso solo a quien puede publicar en nombre del proyecto. Atar la credencial a la rama
+  de integración es una [decisión aplazada](roadmap.md#decisiones-aplazadas).
+- El workflow del avance, `snapshot.yml`, que recibe la misma credencial. Tiene que cumplir lo mismo que `publish`: la
+  credencial solo en el `env` del paso que publica, en un job con `permissions: {}` que no hace checkout del proyecto ni
+  ejecuta ospec ni nada del proyecto. Si no lo cumple, separar los jobs de `documents.yml` no protege la credencial.
+- En un repositorio privado, los workflows de los PR de forks, si se activan. En Settings → Actions → General, deja
+  desactivada «Run workflows from fork pull requests» o, si la activas, deja desactivadas «Send write tokens to
+  workflows from pull requests» y «Send secrets to workflows from pull requests» y activa «Require approval for fork
+  pull request workflows».
+
 ## Fijar retama-docs por commit
 
-Cada versión de retama-docs tiene un tag anotado `vX.Y.Z`. Los workflows usan el commit completo al que apunta, que da
-esta orden en la línea que termina en `^{}`:
+Cada versión de retama-docs tiene un tag anotado `vX.Y.Z` en un commit de `main`. Los workflows usan el commit completo
+al que apunta, que da esta orden en la línea que termina en `^{}`:
 
 ```sh
 git ls-remote https://github.com/Snakeblack/retama-docs.git 'refs/tags/vX.Y.Z^{}'
@@ -127,24 +168,36 @@ git ls-remote https://github.com/Snakeblack/retama-docs.git 'refs/tags/vX.Y.Z^{}
 El commit va en los dos workflows y en el clon local. Un tag o una rama pueden cambiar sin que el proyecto lo decida, y
 el código que publica recibe la credencial (ADR 0004 y 0005).
 
+Antes de fijarlo, comprueba en el clon que es el commit del tag y que está en `main`. GitHub puede servir por el
+repositorio de retama-docs commits que solo existen en un fork, y un commit que no cumple las dos cosas no se adopta.
+Las dos últimas órdenes tienen que imprimir su línea:
+
+```sh
+git -C ../retama-docs fetch origin main tag vX.Y.Z
+test "$(git -C ../retama-docs rev-parse 'vX.Y.Z^{commit}')" = <commit> && echo "es el del tag"
+git -C ../retama-docs merge-base --is-ancestor <commit> origin/main && echo "está en main"
+```
+
 ## Adoptar otra versión
 
 El área de clientes adopta cada versión de retama-docs antes que los proyectos de clientes. Un proyecto que adopta
 otra versión lo hace en un PR:
 
 1. Lee en `CHANGELOG.md` las versiones entre la que usa y la nueva. Mientras retama-docs esté en la serie 0.x, un
-   cambio incompatible sube la versión menor.
-2. Toma el commit de la nueva versión con `git ls-remote`, como en [Fijar retama-docs](#fijar-retama-docs-por-commit),
-   y revisa lo que cambia desde el que fija el proyecto. Los dos van por su commit completo, no por el tag, para que el
-   commit revisado sea el que se fija:
+   cambio incompatible sube la versión menor. Una versión que corrige un fallo de seguridad lleva una sección
+   `### Security` con los commits afectados: si el proyecto fija uno de ellos, adopta la nueva cuanto antes.
+2. Toma el commit de la nueva versión con `git ls-remote` y comprueba que es el del tag y que está en `main`, como en
+   [Fijar retama-docs](#fijar-retama-docs-por-commit). Después revisa lo que cambia desde el que fija el proyecto. Los
+   dos van por su commit completo, no por el tag, para que el commit revisado sea el que se fija:
 
    ```sh
-   git -C ../retama-docs fetch origin <commit-nuevo>
-   git -C ../retama-docs diff <commit-actual> <commit-nuevo> -- src examples .node-version
+   git -C ../retama-docs diff <commit-actual> <commit-nuevo> -- src examples templates fonts .node-version
    ```
 
-   Lo que más cuidado pide es lo que carga `src/publish.ts`, que recibe la credencial en el job que publica.
-3. Cambia el commit en los tres sitios y lleva a los workflows del proyecto lo que haya cambiado en los ejemplos.
+   Lo que más cuidado pide es lo que carga `src/publish.ts`, que recibe la credencial en el job que publica. La
+   plantilla y las fuentes dan forma al PDF que ve el cliente.
+3. Cambia el commit en los tres sitios, comprueba que solo queda uno como en el paso 5 de
+   [Los workflows](#los-workflows) y lleva a los workflows del proyecto lo que haya cambiado en los ejemplos.
 4. Pasa el clon local a ese commit (`git -C ../retama-docs checkout <commit-nuevo>`), genera los documentos y revisa
    los PDF. `documents-check.yml` los genera también en el PR.
 

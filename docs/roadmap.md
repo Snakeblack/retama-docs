@@ -30,7 +30,7 @@ cerrar M1c.
 | M1c. Documento funcional real | La composición usa los identificadores de M1a en lugar de los provisionales. Se genera el documento funcional del área de clientes con su contenido exportado y se revisa qué secciones puede incluir | 0001, 0002 |
 | M2. Workflows de ejemplo y guía | El workflow de ejemplo que publica con los dos jobs, el que comprueba cada PR y la [guía para adoptarlos](adoption.md). La primera publicación real la hace el área de clientes en su repositorio | 0003, 0004, 0005, 0006, 0008 |
 | M3. Los seis documentos | Los casos de uso, la guía de usuario, el documento de datos, la guía de mantenimiento y, al final, el PSA. Cuando el área de clientes publique los seis, sale la versión 1.0.0 | 0001, 0002 |
-| M4. Tipos de proyecto y documentos a medida | Los mínimos recomendados por tipo de proyecto y los documentos a medida. Con este hito termina la primera versión completa | 0001, 0002, 0003 |
+| M4. Tipos de proyecto y documentos a medida | Los mínimos recomendados por tipo de proyecto y los documentos a medida. Antes de admitirlos, la publicación comprueba cada entrada del artefacto con el catálogo, y su versión y sus cambios con el fichero de versiones del proyecto. Con este hito termina la primera versión completa | 0001, 0002, 0003 |
 | M5. Proyecto nuevo | Un proyecto de ejemplo publica sus documentos sin copiar la plantilla ni el código del generador | 0004, 0005, 0006 |
 
 ## Decisiones aplazadas
@@ -40,6 +40,7 @@ cerrar M1c.
 | Secciones permitidas en cada documento | Usuario | Las del funcional se decidieron en S1c con datos de ejemplo y se confirmaron en M1c con los del área de clientes, como dice la [base técnica](architecture/technical-baseline.md#generación). Para los demás, antes de empezar cada uno |
 | Cómo se crean los diagramas del PSA | Usuario | Antes de empezar el PSA, en M3 |
 | Si la falta de un documento del mínimo recomendado solo produce un aviso o detiene la generación | Usuario | Antes de empezar M4 |
+| Cómo se ata la credencial de publicación a la rama de integración: un environment de GitHub limitado a esa rama, que en los repositorios privados exige GitHub Pro o Team, o un token OIDC de GitHub Actions que el área de clientes verifica, en lugar de un secreto del repositorio. Hasta entonces, quien tiene permiso de escritura puede leer la credencial, como dice la [guía de adopción](adoption.md#la-credencial) | Usuario | Antes de M5, o antes si un repositorio que publica da permiso de escritura a quien no puede publicar |
 
 ## Gaps abiertos
 

@@ -142,7 +142,9 @@ las pruebas la cambian para usar el servidor simulado. La entrada carga solo `sr
    tiene que ser un fichero normal: un fichero de más, una carpeta o un enlace simbólico detienen la publicación. El
    manifiesto ocupa 1 MiB como mucho y cumple los límites de la API. Cada PDF tiene el tamaño y el SHA-256 de su
    entrada y empieza como un PDF. Los mensajes no copian ningún valor ni nombre de fichero del artefacto, y el
-   manifiesto no se compara con el fichero de versiones del proyecto.
+   manifiesto no se compara con el fichero de versiones del proyecto. El SHA-256 de cada entrada lo escribe el mismo
+   job que crea los PDF: prueba que el artefacto llega entero, no quién lo hizo, así que lo publicado es tan fiable
+   como el job que genera.
 2. Comprueba, sin mostrarla, que la credencial tiene de 1 a 4096 caracteres ASCII visibles, sin espacios. Si falla
    esta comprobación o la anterior, no envía nada.
 3. Envía los documentos de uno en uno, en el orden del manifiesto, y escribe una línea por cada uno. Cada respuesta se
