@@ -5,8 +5,13 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09
+
 ### Fixed
 - La generación rechaza las figuras que llevan algo más de lo necesario para dibujarlas, como EXIF, XMP, comentarios, miniaturas, un perfil de color ICC o texto en un PNG, y no escribe la salida dentro de un repositorio de git. Un proyecto con figuras así deja de generar hasta que las limpia, como explica la guía de adopción (figure-metadata)
+
+### Security
+- Desde el commit 4a61c4d9ecb325e0beea212663ffb7a79e0013a2 (v0.3.0) hasta 0b57ba0e9331d8044ac14e8c57bc790fd1129da5 (v0.6.1), la generación copia en el PDF un JPEG con sus metadatos (EXIF, XMP, comentarios o perfil ICC) y lo que lleve detrás de su final, y el perfil ICC de un PNG, sin que nada de eso se vea al revisar el PDF
 
 ## [0.6.1] - 2026-12-09
 
