@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+- Endurecer los workflows de ejemplo y la guía de adopción tras la auditoría de M2: las publicaciones esperan en cola sin cancelarse, el artefacto se descarga fuera del workspace, el commit de retama-docs se comprueba en main y en su tag, y la guía dice quién puede leer la credencial (adoption-hardening)
+
 ## [0.6.0] - 2026-12-08
 
 ### Added
