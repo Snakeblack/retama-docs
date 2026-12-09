@@ -893,6 +893,288 @@
           ]
         }
       ]
+    },
+    "data.model": {
+      "title": "Modelo",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "El portal guarda los clientes, sus pedidos y las personas que lo usan. Los datos personales están marcados en cada tabla."
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Cliente",
+          "blocks": [
+            {
+              "type": "table",
+              "caption": "Los datos de un cliente",
+              "header": [
+                [
+                  {
+                    "text": "Campo"
+                  }
+                ],
+                [
+                  {
+                    "text": "Para qué sirve"
+                  }
+                ],
+                [
+                  {
+                    "text": "¿Dato personal?"
+                  }
+                ]
+              ],
+              "rows": [
+                [
+                  [
+                    {
+                      "text": "Nombre"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Saber a quién es el pedido"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Sí"
+                    }
+                  ]
+                ],
+                [
+                  [
+                    {
+                      "text": "Teléfono"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Buscarlo al apuntar un pedido y avisarle cuando está listo"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Sí"
+                    }
+                  ]
+                ],
+                [
+                  [
+                    {
+                      "text": "Dirección de entrega"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Llevarle el pedido"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Sí"
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Pedido",
+          "blocks": [
+            {
+              "type": "table",
+              "caption": "Los datos de un pedido",
+              "header": [
+                [
+                  {
+                    "text": "Campo"
+                  }
+                ],
+                [
+                  {
+                    "text": "Para qué sirve"
+                  }
+                ],
+                [
+                  {
+                    "text": "¿Dato personal?"
+                  }
+                ]
+              ],
+              "rows": [
+                [
+                  [
+                    {
+                      "text": "Fecha"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Ordenar la lista de pedidos del día"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "No"
+                    }
+                  ]
+                ],
+                [
+                  [
+                    {
+                      "text": "Productos y cantidades"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Prepararlo en el almacén"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "No"
+                    }
+                  ]
+                ],
+                [
+                  [
+                    {
+                      "text": "Estado"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Saber si está apuntado, preparado o entregado"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "No"
+                    }
+                  ]
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data.processing": {
+      "title": "Usos",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "Los datos solo se usan para apuntar, preparar y entregar los pedidos. No se venden ni se usan para publicidad."
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "Caja: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "ve y cambia los clientes y los pedidos."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Almacén: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "ve los productos de cada pedido, sin el teléfono ni la dirección del cliente."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Oficina: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "da de alta a las personas que usan el portal y les cambia la contraseña."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data.storage": {
+      "title": "Alojamiento",
+      "blocks": [
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "Dónde: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "en un centro de datos de la Unión Europea."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Cuánto tiempo: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "los pedidos, cinco años; un cliente sin pedidos en dos años se borra."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Copias: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "una copia diaria, que se guarda treinta días."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data.rights": {
+      "title": "Tus derechos",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "Un cliente puede pedir en la oficina que se le enseñen, se corrijan, se le entreguen en un fichero o se borren sus datos. La oficina responde en un mes como mucho."
+            }
+          ]
+        }
+      ]
     }
   }
 }

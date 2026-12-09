@@ -74,6 +74,7 @@ describe('generación de los documentos', () => {
         ...fixtureVersions.documents,
         'casos-de-uso': { version: 1, date: '2026-12-09' },
         'guia-de-usuario': { version: 1, date: '2026-12-09' },
+        'datos-y-tratamiento': { version: 1, date: '2026-12-09' },
       },
     });
     const out = join(dir, 'salida');
@@ -81,6 +82,7 @@ describe('generación de los documentos', () => {
     assert.ok(result.ok, result.ok ? '' : result.problems.join('\n'));
     assert.deepEqual(readdirSync(out).sort(), [
       'casos-de-uso.pdf',
+      'datos-y-tratamiento.pdf',
       'documento-funcional.pdf',
       'guia-de-usuario.pdf',
       'manifest.json',
@@ -118,6 +120,14 @@ describe('generación de los documentos', () => {
           position: 4,
           version: 1,
           file: 'guia-de-usuario.pdf',
+        },
+        {
+          key: 'datos-y-tratamiento',
+          title: 'Base de datos y tratamiento de datos',
+          summary: 'Qué datos guarda el sistema y cómo los trata',
+          position: 5,
+          version: 1,
+          file: 'datos-y-tratamiento.pdf',
         },
       ],
     );

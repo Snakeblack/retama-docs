@@ -268,6 +268,81 @@ describe('composición de la guía de usuario', () => {
   });
 });
 
+describe('composición del documento de datos', () => {
+  const data = { 'datos-y-tratamiento': { version: 1, date: '2026-12-09' } };
+  const dataRequired = {
+    'data.model': section('Datos'),
+    'data.processing': section('Tratamiento'),
+  };
+
+  function composeData(sections: Record<string, Section>) {
+    const composed = compose(content(sections), versions(data), names);
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    const [document] = composed.value;
+    assert.ok(document);
+    return document;
+  }
+
+  test('toma sus cinco secciones, en su orden y con sus títulos, y nada de los otros documentos', () => {
+    const document = composeData({
+      ...required,
+      glossary: section('Glosario de la fuente'),
+      'data.rights': section('Tus derechos'),
+      'user-guide.start': section('Empezar'),
+      'data.storage': section('Alojamiento'),
+      'data.processing': section('Usos'),
+      'use-cases': section('Casos de uso'),
+      'data.model': section('Modelo'),
+    });
+    assert.deepEqual(
+      document.sections.map(({ id, title }) => [id, title]),
+      [
+        ['data.model', 'Qué datos guarda'],
+        ['data.processing', 'Para qué se usan y quién accede'],
+        ['data.storage', 'Dónde y cuánto tiempo se guardan'],
+        ['data.rights', 'Derechos de las personas'],
+        ['glossary', 'Glosario'],
+      ],
+    );
+  });
+
+  test('sin las opcionales, solo lleva los datos y su tratamiento', () => {
+    const document = composeData(dataRequired);
+    assert.deepEqual(
+      document.sections.map((composed) => composed.id),
+      ['data.model', 'data.processing'],
+    );
+  });
+
+  test('lleva el título, el resumen y la posición del documento de datos', () => {
+    const document = composeData(dataRequired);
+    assert.deepEqual(
+      { key: document.key, title: document.title, summary: document.summary, position: document.position },
+      {
+        key: 'datos-y-tratamiento',
+        title: 'Base de datos y tratamiento de datos',
+        summary: 'Qué datos guarda el sistema y cómo los trata',
+        position: 5,
+      },
+    );
+  });
+
+  test('sin los datos o su tratamiento no compone ningún documento', () => {
+    const composed = compose(
+      content({ ...required, 'data.storage': section('Alojamiento') }),
+      versions({ 'documento-funcional': { version: 1, date: '2026-12-02' }, ...data }),
+      names,
+    );
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: [
+        'contenido.json: /sections: falta la sección data.model, obligatoria en datos-y-tratamiento',
+        'contenido.json: /sections: falta la sección data.processing, obligatoria en datos-y-tratamiento',
+      ],
+    });
+  });
+});
+
 describe('documentos que declara el fichero de versiones', () => {
   const other: DocumentDefinition = {
     key: 'informe-a-medida',
@@ -312,7 +387,7 @@ describe('documentos que declara el fichero de versiones', () => {
     assert.deepEqual(composed, {
       ok: false,
       problems: [
-        'versiones.json: /documents/documento-desconocido: retama-docs no conoce este documento (conoce documento-funcional, casos-de-uso, guia-de-usuario): quítalo o actualiza retama-docs',
+        'versiones.json: /documents/documento-desconocido: retama-docs no conoce este documento (conoce documento-funcional, casos-de-uso, guia-de-usuario, datos-y-tratamiento): quítalo o actualiza retama-docs',
       ],
     });
   });
