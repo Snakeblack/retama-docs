@@ -719,6 +719,180 @@
           ]
         }
       ]
+    },
+    "user-guide.start": {
+      "title": "Empezar",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "El portal se abre desde el navegador del ordenador del mostrador o de la tableta del almacén. Cada persona entra con su usuario y ve solo lo que necesita."
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "ordered": true,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "Abre el navegador y entra en la dirección del portal."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Escribe tu usuario y tu contraseña."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Al entrar, ves la lista de pedidos de hoy."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "user-guide.tasks": {
+      "title": "Uso diario",
+      "blocks": [
+        {
+          "type": "subsection",
+          "title": "Apuntar un pedido",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "En la lista de pedidos, pulsa "
+                },
+                {
+                  "text": "Nuevo pedido",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": " y sigue estos pasos:"
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                {
+                  "content": [
+                    {
+                      "text": "Busca al cliente por su teléfono."
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Añade los productos y las cantidades."
+                    }
+                  ]
+                },
+                {
+                  "content": [
+                    {
+                      "text": "Pulsa Guardar."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "figure",
+              "format": "png",
+              "data": "iVBORw0KGgoAAAANSUhEUgAAAeAAAAEOCAIAAADe+FMwAAAFFklEQVR42u3b0Q3CIBSGUcdo09UIL0xLeGAUdQIdwaixXOGc/BM0zfdwEy7bfpiZWcBdfAIzM4E2MzOBNjMTaDMzE2gzM4E2MzOBNjMzgTYzE2gzMxNoMzOBNjMzgTYzM4E2MxNoMzMTaDMzgTYzM4E2MxNoMzMTaDMzE2gzM4E2MzOBNjMTaDMzE2gzMxNoMzOBNjMzgTYzmyzQDwBCEmgAgQZAoAEEGgCBBhBoAAQaAIEGEGgABBpAoAEQaAAEGkCgARBogHUDfb3d7YT5NQGBFmhAoE2gAYEWaECgTaABgRZoQKAFWqABgTaBBgR69kDX1s0s+ARaoM1MoM2JA3DiEGhAoAVaoAGBNoEGBFqgAYE2gQYEWqABgRZogQYE2gQaEGiBBgTaxgZ62w87YVKCQAu0QAs0Ai3QAm0CjUCbQAs0CLRAm0Aj0CbQAg0CLdACLdAItEALtAk0Am0eqgACLdCAQJtAAwIt0IBAm0ADAi3QgEALtEADAm0CDQi0QAMCbQINCLRAAwIt0AINCLR9GujaupkFn0ALtJkJtDlxAE4cAg0ItEALNCDQJtCAQAs0INAm0IBACzQg0AIt0IBAm0ADAi3QgEDb2ECnXGy+KZdAC7RAm0Aj0CbQJtAItECbQCPQJtAm0Ai0QAu0QCPQAi3QJtAItEALtAm0QAu0hyqAQJtAAwIt0IBAm0ADAi3QgEALtEADAm0CDQi0QAMCbQINCLRAAwIt0AINCLQJNCDQEwW6tm5mwSfQAm1mAm1OHIATh0ADAi3QAg0ItAk0INACDQi0CTQg0AINCLRACzQg0CbQgEALNCDQNjbQKRezLyeUAm0CbQKNQAu0mUALtAm0CTQCLdACbQIt0Oop0CbQCLRAC7QJtEALtECbCbRAm4cqgEALNCDQJtCAQAs0INACLdCAQJtAAwIt0IBAm0ADAi3QgEALtEADAm1+TUCgBRoQaPtloGvrZhZ8Ai3QZibQ5sQBOHEINCDQAi3QgECbQAMCLdCAQJtAAwIt0IBAC7RAAwJtAg0ItEADAm1jA51yMfuv6bJAC7SZQAu0CbSZQAu0QAu0CbRAm0CbCbRAC7RAm0ALtEALtJlAC7QJtJlAC7SHKoBAm0ADAi3QgEALtEADAm0CDQi0QAMCbQINCLRAAwIt0AINCLRAAwIt0AINCLQJNCDQiwW6tm5mwSfQAm1mAm1OHIATh0ADAi3QAg0ItAk0INACDQi0CTQg0AINCLRACzQg0CbQgEALNCDQNjbQKRcbOIlBoAVaoAUagRZogTaBRqAFWqAFGoEWaIE2gUagTaAFGgRaoAVaoBFoE2gTaARaoAGBFmiBBgTaBBoQaIEGBNoEGhBogQYEWqAFGhBoE2hAoAUaEGgTaECgBRoQaBNoQKAF+pXaupkFn0ALtJkJtDlxAE4cAg0ItEALNCDQJtCAQAs0INAm0IBACzQg0AIt0IBAm0ADAi3QgEDb2ECnXGydKZpAq6dAm0Aj0AIt0CbQAi3QAm0CjUCbQJtAI9ACLdACjUCbQJtAI9ACLdAm0AIt0B6qAAJtAg0ItEADAm0CDQi0QAMCLdACDQi0QAMCLdACDQi0CTQg0AINCLQJNCDQAg0ItEALNCDQJtCAQAs0INAm0IBACzQg0AIt0IBAm0ADAi3QgECbQAMCLdDAsoEGQKABBBoAgQZAoAEEGgCBBhBoAAQaAIEGEGgABBpAoAEQaAAEGkCgAXjLE5b0WU2G9d9XAAAAAElFTkSuQmCC",
+              "alt": "Esquema de la pantalla de pedidos: una barra superior, un menú a la izquierda con la opción Pedidos elegida y, a la derecha, una tabla con seis pedidos.",
+              "caption": "La pantalla de pedidos"
+            }
+          ]
+        },
+        {
+          "type": "subsection",
+          "title": "Marcar un pedido como preparado",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "text": "En la tableta, abre el pedido y pulsa "
+                },
+                {
+                  "text": "Preparado",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": ". Caja recibe el aviso al momento."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "user-guide.problems": {
+      "title": "Si algo falla",
+      "blocks": [
+        {
+          "type": "list",
+          "ordered": false,
+          "items": [
+            {
+              "content": [
+                {
+                  "text": "No puedo entrar: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "revisa que el usuario está bien escrito y pide a la oficina que te cambie la contraseña."
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "text": "Un producto sale sin existencias: ",
+                  "marks": ["strong"]
+                },
+                {
+                  "text": "el almacén actualiza las existencias al recibir la mercancía."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "user-guide.help": {
+      "title": "Soporte",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "text": "Si el portal no responde, escribe a la oficina desde el "
+            },
+            {
+              "text": "formulario de ayuda",
+              "link": "https://example.com/ayuda"
+            },
+            {
+              "text": "."
+            }
+          ]
+        }
+      ]
     }
   }
 }
