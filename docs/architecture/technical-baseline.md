@@ -138,6 +138,13 @@ Los casos de uso tienen la clave `casos-de-uso`, la posición 3 y estas seccione
 con la marca `use-cases`. Se recomienda una subsección por caso, con el actor, cuándo empieza, los pasos, las
 alternativas y el resultado, pero retama-docs no comprueba esa estructura.
 
+La guía de usuario tiene la clave `guia-de-usuario`, la posición 4 y estas secciones permitidas, en este orden:
+`user-guide.start` («Primeros pasos»), `user-guide.tasks` («Tareas del día a día»), `user-guide.problems` («Problemas
+frecuentes»), `user-guide.help` («Ayuda») y `glossary` («Glosario»). `user-guide.start` y `user-guide.tasks` son
+obligatorias. Es un texto solo para el cliente, que el proyecto escribe en `docs/client/user-guide.md` con esas marcas.
+Se recomienda una subsección por tarea, con sus pasos y sus capturas, pero retama-docs no comprueba esa estructura.
+Las capturas son figuras, con las mismas reglas que las demás.
+
 Una misma sección puede entrar en varios documentos. Cada documento se genera solo si el fichero de versiones lo
 declara.
 
