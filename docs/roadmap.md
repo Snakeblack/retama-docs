@@ -23,13 +23,22 @@ corrige.
 M1, el contenido real, se divide en tres cambios. M1a y M1b se hacen en otros repositorios, y la auditoría de M1 va al
 cerrar M1c.
 
+M3, los seis documentos, se divide en cinco cambios, uno por documento, y la auditoría de M3 va al cerrar M3e. Cada
+uno se construye con un contenido de ejemplo, y a la vez el área de clientes escribe en su repositorio las fuentes de
+ese documento, con sus marcas. Antes de la versión 1.0.0, que sale cuando el área de clientes publica los seis, se
+genera cada documento con su contenido exportado y se revisa qué secciones puede incluir, como en M1c.
+
 | Hito | Qué incluye | ADRs |
 | --- | --- | --- |
 | M1a. Exportación de ospec | En ospec-workflow: ospec exporta según el contrato las secciones marcadas de `docs/` y los ADR, con identificadores estables, como dice la [base técnica](architecture/technical-baseline.md#exportación-de-ospec). La foundation escribe las marcas al crear los documentos | 0001, 0002 |
 | M1b. Marcas en el área de clientes | En el repositorio del área de clientes: las marcas del brief, el alcance y el glosario | 0001 |
 | M1c. Documento funcional real | La composición usa los identificadores de M1a en lugar de los provisionales. Se genera el documento funcional del área de clientes con su contenido exportado y se revisa qué secciones puede incluir | 0001, 0002 |
 | M2. Workflows de ejemplo y guía | El workflow de ejemplo que publica con los dos jobs, el que comprueba cada PR y la [guía para adoptarlos](adoption.md). La primera publicación real la hace el área de clientes en su repositorio | 0003, 0004, 0005, 0006, 0008 |
-| M3. Los seis documentos | Los casos de uso, la guía de usuario, el documento de datos, la guía de mantenimiento y, al final, el PSA. Cuando el área de clientes publique los seis, sale la versión 1.0.0 | 0001, 0002 |
+| M3a. Casos de uso | El documento de casos de uso, con sus secciones permitidas y un contenido de ejemplo. En el área de clientes, sus fuentes | 0001, 0002 |
+| M3b. Guía de usuario | La guía de usuario, con sus secciones permitidas y un contenido de ejemplo. En el área de clientes, sus fuentes | 0001, 0002 |
+| M3c. Base de datos y tratamiento de datos | El documento de datos, con sus secciones permitidas y un contenido de ejemplo. En el área de clientes, sus fuentes | 0001, 0002 |
+| M3d. Guía de mantenimiento | La guía de mantenimiento, con sus secciones permitidas y un contenido de ejemplo. En el área de clientes, sus fuentes | 0001, 0002 |
+| M3e. PSA | El PSA, con sus secciones permitidas, sus diagramas y un contenido de ejemplo. En el área de clientes, sus fuentes y sus diagramas | 0001, 0002 |
 | M4. Tipos de proyecto y documentos a medida | Los mínimos recomendados por tipo de proyecto y los documentos a medida. Antes de admitirlos, la publicación comprueba cada entrada del artefacto con el catálogo, y su versión y sus cambios con el fichero de versiones del proyecto. Con este hito termina la primera versión completa | 0001, 0002, 0003 |
 | M5. Proyecto nuevo | Un proyecto de ejemplo publica sus documentos sin copiar la plantilla ni el código del generador | 0004, 0005, 0006 |
 
@@ -38,7 +47,7 @@ cerrar M1c.
 | Decisión | Responsable | Último momento responsable |
 | --- | --- | --- |
 | Secciones permitidas en cada documento | Usuario | Las del funcional se decidieron en S1c con datos de ejemplo y se confirmaron en M1c con los del área de clientes, como dice la [base técnica](architecture/technical-baseline.md#generación). Para los demás, antes de empezar cada uno |
-| Cómo se crean los diagramas del PSA | Usuario | Antes de empezar el PSA, en M3 |
+| Cómo se crean los diagramas del PSA | Usuario | Antes de empezar M3e |
 | Si la falta de un documento del mínimo recomendado solo produce un aviso o detiene la generación | Usuario | Antes de empezar M4 |
 | Cómo se ata la credencial de publicación a la rama de integración: un environment de GitHub limitado a esa rama, que en los repositorios privados exige GitHub Pro o Team, o un token OIDC de GitHub Actions que el área de clientes verifica, en lugar de un secreto del repositorio. Hasta entonces, quien tiene permiso de escritura puede leer la credencial, como dice la [guía de adopción](adoption.md#la-credencial) | Usuario | Antes de M5, o antes si un repositorio que publica da permiso de escritura a quien no puede publicar |
 
@@ -47,5 +56,5 @@ cerrar M1c.
 | Gap | Efecto | Cómo se cierra |
 | --- | --- | --- |
 | No está confirmado dónde guarda GitHub los artefactos con el plan actual ni si su acuerdo de tratamiento de datos cubre ese plan | Un proyecto cuyo contenido exportado, PDF o manifiesto lleven datos personales o de clientes no puede usar los dos jobs sin su propio ADR y el OK del usuario (ADR 0005 y 0008) | El usuario consulta las condiciones de su plan o pregunta a GitHub antes de la primera publicación de un proyecto así |
-| El área de clientes todavía no tiene guía de usuario ni diagramas para el PSA | M3 no puede terminar | Se escriben o se crean en su repositorio antes de cada documento |
+| El área de clientes todavía no tiene guía de usuario ni diagramas para el PSA | M3 no puede terminar | Se escriben o se crean en su repositorio, a la vez que M3b y M3e, y se comprueban antes de la versión 1.0.0 |
 | La plantilla solo se ha revisado con PDF/UA-1 y con la estructura etiquetada del PDF, no con un lector de pantalla ni impresa | Puede haber un problema de lectura o de impresión que las comprobaciones automáticas no ven (`accessible-printable-pdf`) | El usuario la revisa con un lector de pantalla y en papel antes de la primera publicación real, que hace el área de clientes, y otra vez con cada cambio de la plantilla. La [guía de adopción](adoption.md) lo pide antes de publicar |
