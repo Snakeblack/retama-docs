@@ -2,7 +2,7 @@
 // los guarda con su manifiesto. Si algo falla en cualquier documento, no crea la carpeta de salida (ADR 0006).
 //
 //   node src/generate.ts --content <fichero> --versions <fichero> --out <carpeta>
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -10,6 +10,7 @@ import { MANIFEST_FILE, type Manifest, manifestEntry } from './artifact/manifest
 import { compose } from './compose/compose.ts';
 import type { DocumentDefinition } from './compose/documents.ts';
 import { readContent } from './contract/content.ts';
+import { checkFigures } from './render/figures.ts';
 import { loadCoverage } from './render/glyphs.ts';
 import { checkCharacters, FONT_DIR, type RenderOptions, renderDocument } from './render/render.ts';
 import { type EnsureOptions, ensureTypst, Failure } from './render/typst.ts';
@@ -27,10 +28,32 @@ export interface GenerateOptions {
 
 export type Generated = { ok: true; manifest: Manifest } | { ok: false; problems: string[] };
 
+// Si la carpeta está dentro de un repositorio de git: ella o alguna de las que la contienen tiene `.git`, como lo busca
+// git. Parte de la carpeta existente más cercana, con los enlaces simbólicos resueltos.
+function insideGitRepository(path: string): boolean {
+  let dir = path;
+  while (!existsSync(dir) && dirname(dir) !== dir) dir = dirname(dir);
+  dir = realpathSync(dir);
+  for (;;) {
+    if (existsSync(join(dir, '.git'))) return true;
+    const parent = dirname(dir);
+    if (parent === dir) return false;
+    dir = parent;
+  }
+}
+
 /** Genera los documentos que declara el fichero de versiones. Un fallo de Typst o de la red llega como `Failure`. */
 export async function generate(options: GenerateOptions): Promise<Generated> {
   const out = resolve(options.out);
   if (existsSync(out)) return { ok: false, problems: [`${options.out}: ya existe: indica una carpeta nueva`] };
+  if (insideGitRepository(dirname(out))) {
+    return {
+      ok: false,
+      problems: [
+        `${options.out}: está dentro de un repositorio de git: indica una carpeta fuera de él, porque los PDF llevan textos del cliente`,
+      ],
+    };
+  }
 
   const content = readContent(options.content);
   const versions = readVersions(options.versions);
@@ -45,8 +68,11 @@ export async function generate(options: GenerateOptions): Promise<Generated> {
   if (!composed.ok) return composed;
   const documents = composed.value;
 
-  const characters = checkCharacters(documents, loadCoverage(options.render?.fontDir ?? FONT_DIR), names);
-  if (characters.length > 0) return { ok: false, problems: characters };
+  const checked = [
+    ...checkCharacters(documents, loadCoverage(options.render?.fontDir ?? FONT_DIR), names),
+    ...checkFigures(documents, names),
+  ];
+  if (checked.length > 0) return { ok: false, problems: checked };
 
   const typst = await ensureTypst(options.typst);
   const problems: string[] = [];
