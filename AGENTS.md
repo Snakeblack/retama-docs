@@ -8,4 +8,7 @@
 - Cada cambio lleva su versión en el último commit de su PR, `chore(release): x.y.z`, que pasa `[Unreleased]` de
   `CHANGELOG.md` a la sección de la versión y la sube en `package.json`. Después de fusionarlo, la versión se marca con
   un tag anotado `vX.Y.Z`, sin GitHub Release.
+- Una versión que corrige un fallo de seguridad lleva en su sección de `CHANGELOG.md` una subsección `### Security` que
+  nombra los commits de retama-docs que tienen el fallo. Los proyectos la leen al adoptar otra versión
+  (`docs/adoption.md`).
 - Las comprobaciones son `pnpm lint`, `pnpm typecheck` y `pnpm test`, las mismas del check `quality`.
