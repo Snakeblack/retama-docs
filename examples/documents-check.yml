@@ -1,7 +1,7 @@
 # Comprueba en cada PR que los documentos del proyecto se generan: exporta el contenido con ospec, valida
 # docs/client/versions.json y crea y comprueba los PDF, sin guardarlos ni publicarlos. Es un ejemplo de retama-docs: se
-# copia en .github/workflows/documents-check.yml del proyecto, como explica docs/adoption.md de retama-docs, y
-# COMMIT_DE_RETAMA_DOCS se cambia por el mismo commit que en documents.yml.
+# copia en .github/workflows/documents-check.yml del proyecto, como explica docs/adoption.md de retama-docs, y los 40
+# ceros del ref de retama-docs se cambian por el mismo commit que en documents.yml.
 name: documents-check
 
 on:
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Snakeblack/retama-docs
-          ref: COMMIT_DE_RETAMA_DOCS # vX.Y.Z
+          ref: 0000000000000000000000000000000000000000 # vX.Y.Z
           path: .retama-docs
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,6 +37,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .retama-docs/.node-version
+          package-manager-cache: false
       - run: node .ospec-workflow/scripts/ospec.js content --out "$RUNNER_TEMP/content.json"
       # Los PDF no se guardan: se pierden con la máquina al terminar el job. Quien los revisa lo hace en local.
       - run: >-

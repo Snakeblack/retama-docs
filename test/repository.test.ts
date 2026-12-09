@@ -7,7 +7,10 @@ const root = join(import.meta.dirname, '..');
 const workflowsDir = join(root, '.github', 'workflows');
 const examplesDir = join(root, 'examples');
 // El commit de retama-docs que cada proyecto escribe al copiar un ejemplo: un fichero no puede llevar el de su commit.
-const RETAMA_DOCS_MARKER = 'COMMIT_DE_RETAMA_DOCS';
+// Son 40 ceros, que no son ningún commit, rama ni tag, así que un sitio sin cambiar falla.
+const RETAMA_DOCS_MARKER = '0'.repeat(40);
+// biome-ignore lint/suspicious/noTemplateCurlyInString: es una expresión de GitHub Actions, no de JavaScript
+const ARTIFACT_DIR = '${{ runner.temp }}/documents';
 
 type Workflow = { name: string; lines: string[] };
 
@@ -69,14 +72,63 @@ function stepOf(lines: string[], index: number): string[] {
     start--;
   }
   if (start < 0) return [];
-  const stepIndent = indentOf(lines[start] ?? '');
-  const step = [lines[start] ?? ''];
-  for (const line of lines.slice(start + 1)) {
+  return stepFrom(lines, start);
+}
+
+// Devuelve las líneas del paso que empieza en la línea `- ` de `index`.
+function stepFrom(lines: string[], index: number): string[] {
+  const indent = indentOf(lines[index] ?? '');
+  const step = [lines[index] ?? ''];
+  for (const line of lines.slice(index + 1)) {
     const content = withoutComment(line);
-    if (content.trim() !== '' && !content.trimStart().startsWith('#') && indentOf(content) <= stepIndent) break;
+    if (content.trim() !== '' && !content.trimStart().startsWith('#') && indentOf(content) <= indent) break;
     step.push(line);
   }
   return step;
+}
+
+// Devuelve los pasos de un job, en orden.
+function stepsOf(job: string[]): string[][] {
+  const start = job.findIndex((line) => /^\s*steps:$/.test(withoutComment(line)));
+  if (start === -1) return [];
+  const indent = indentOf(job[start] ?? '') + 2;
+  return job.flatMap((line, index) =>
+    index > start && indentOf(line) === indent && /^\s*- /.test(line) ? [stepFrom(job, index)] : [],
+  );
+}
+
+// Devuelve los pasos que usan una action, en orden.
+function stepsUsing(lines: string[], action: string): string[][] {
+  const uses = new RegExp(`^\\s*- uses:\\s*${action}@`);
+  return lines.flatMap((line, index) => (uses.test(withoutComment(line)) ? [stepFrom(lines, index)] : []));
+}
+
+// Devuelve el valor de la primera clave `key` del paso, sin el comentario.
+function stepValue(step: string[], key: string): string | undefined {
+  const pattern = new RegExp(`^\\s*(?:- )?${key}:\\s*(.*)$`);
+  for (const line of step) {
+    const value = pattern.exec(withoutComment(line))?.[1];
+    if (value !== undefined) return value;
+  }
+  return undefined;
+}
+
+// Devuelve el texto de cada `run`, con las líneas de su bloque. GitHub sustituye las expresiones en todo el texto,
+// también en los comentarios del shell.
+function runScripts(lines: string[]): string[] {
+  const scripts: string[] = [];
+  lines.forEach((line, index) => {
+    const match = /^(\s*)(- )?run:(.*)$/.exec(line);
+    if (!match) return;
+    const keyIndent = (match[1]?.length ?? 0) + (match[2]?.length ?? 0);
+    const script = [match[3] ?? ''];
+    for (const next of lines.slice(index + 1)) {
+      if (next.trim() !== '' && indentOf(next) <= keyIndent) break;
+      script.push(next);
+    }
+    scripts.push(script.join('\n'));
+  });
+  return scripts;
 }
 
 function pinnedActionRefs(lines: string[]): string[] {
@@ -241,10 +293,35 @@ describe('workflows de ejemplo para los proyectos', () => {
       const repositories = lines.filter((line) => /^\s*repository:/.test(withoutComment(line)));
       const refs = lines.flatMap((line) => /^\s*ref:\s*(\S+)$/.exec(withoutComment(line))?.[1] ?? []);
       assert.equal(refs.length, repositories.length, `${name}: cada repositorio necesita su ref`);
-      for (const ref of refs) assert.match(ref, new RegExp(`^(?:[0-9a-f]{40}|${RETAMA_DOCS_MARKER})$`), name);
+      for (const ref of refs) assert.match(ref, /^[0-9a-f]{40}$/, name);
       const retamaDocs = repositories.filter((line) => /Snakeblack\/retama-docs$/.test(withoutComment(line)));
       const markers = refs.filter((ref) => ref === RETAMA_DOCS_MARKER);
       assert.equal(markers.length, retamaDocs.length, `${name}: retama-docs va por el commit que escribe el proyecto`);
+      // La guía comprueba el commit con la línea que sigue a cada repositorio de retama-docs.
+      lines.forEach((line, index) => {
+        if (!/^\s*repository:\s*Snakeblack\/retama-docs$/.test(withoutComment(line))) return;
+        assert.equal(
+          withoutComment(lines[index + 1] ?? '').trim(),
+          `ref: ${RETAMA_DOCS_MARKER}`,
+          `${name}: ${index + 2}`,
+        );
+      });
+    }
+  });
+
+  test('setup-node no activa la caché del gestor de paquetes del proyecto', () => {
+    for (const { name, lines } of examples) {
+      const steps = stepsUsing(lines, 'actions/setup-node');
+      assert.ok(steps.length > 0, name);
+      for (const step of steps) assert.equal(stepValue(step, 'package-manager-cache'), 'false', name);
+    }
+  });
+
+  test('ningún run lleva expresiones de GitHub Actions', () => {
+    for (const { name, lines } of examples) {
+      const scripts = runScripts(lines);
+      assert.ok(scripts.length > 0, name);
+      for (const script of scripts) assert.doesNotMatch(script, /\$\{\{/, `${name}: ${script}`);
     }
   });
 
@@ -285,13 +362,12 @@ describe('workflows de ejemplo para los proyectos', () => {
     assert.doesNotMatch(text, /upload-artifact|publish\.ts|RETAMA_PUBLISHER/);
   });
 
-  test('publica desde la rama de integración y una ejecución espera a la anterior', () => {
+  test('publica desde la rama de integración y cada ejecución espera en cola a la anterior, sin cancelarla', () => {
     assert.deepEqual([...childBlocks(publication, 'on').keys()], ['push', 'workflow_dispatch']);
     assert.deepEqual(
-      childBlocks(publication, 'concurrency')
-        .get('cancel-in-progress')
-        ?.map((line) => withoutComment(line).trim()),
-      ['cancel-in-progress: false'],
+      [...childBlocks(publication, 'concurrency').values()].flat().map((line) => withoutComment(line).trim()),
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: es una expresión de GitHub Actions, no de JavaScript
+      ['group: documents-${{ github.ref }}', 'cancel-in-progress: false', 'queue: max'],
     );
     for (const [name, lines] of jobs) {
       assert.ok(
@@ -311,6 +387,28 @@ describe('workflows de ejemplo para los proyectos', () => {
       generateJob.filter((line) => /retention-days:/.test(line)).map((line) => withoutComment(line).trim()),
       ['retention-days: 1'],
     );
+  });
+
+  test('el artefacto lleva solo la salida del generador, y publish lo descarga fuera del workspace antes que nada', () => {
+    const text = generateJob.join('\n');
+    // El contenido exportado se queda fuera de la carpeta que se sube.
+    assert.match(text, /ospec\.js content --out "\$RUNNER_TEMP\/content\.json"/);
+    assert.match(text, /--out "\$RUNNER_TEMP\/documents"/);
+    const uploads = stepsUsing(generateJob, 'actions/upload-artifact');
+    assert.equal(uploads.length, 1);
+    assert.equal(stepValue(uploads[0] ?? [], 'name'), 'documents');
+    assert.equal(stepValue(uploads[0] ?? [], 'path'), ARTIFACT_DIR);
+    const [first] = stepsOf(publishJob);
+    assert.match(first?.[0] ?? '', /^\s*- uses: actions\/download-artifact@/, 'el primer paso de publish');
+    assert.equal(stepValue(first ?? [], 'name'), 'documents');
+    assert.equal(stepValue(first ?? [], 'path'), ARTIFACT_DIR);
+    assert.match(publishJob.join('\n'), /publish\.ts --artifact "\$RUNNER_TEMP\/documents"/);
+  });
+
+  test('publish no hace checkout del proyecto', () => {
+    const checkouts = stepsUsing(publishJob, 'actions/checkout');
+    assert.ok(checkouts.length > 0);
+    for (const step of checkouts) assert.equal(stepValue(step, 'repository'), 'Snakeblack/retama-docs');
   });
 
   test('solo el paso que publica recibe la credencial, y ese job no ejecuta ospec ni el generador', () => {
