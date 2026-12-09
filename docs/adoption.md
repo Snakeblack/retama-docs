@@ -54,6 +54,10 @@ funcional:
 }
 ```
 
+- retama-docs conoce el documento funcional, `documento-funcional`, y los casos de uso, `casos-de-uso`. Solo genera los
+  que declara el fichero. Las secciones de cada uno, y las marcas que necesitan, están en la
+  [base técnica](architecture/technical-baseline.md#generación). Los casos de uso se escriben en
+  `docs/client/use-cases.md`, con la marca `use-cases`.
 - La primera versión de un documento es la 1 y no lleva cambios. Cada versión siguiente es la que ve el cliente más uno
   y lleva entre 1 y 20 cambios.
 - La versión sube en el mismo PR que cambia lo que el cliente va a leer, después de revisar los PDF en local.

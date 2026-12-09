@@ -132,6 +132,15 @@ Los títulos son los de la composición, y las subsecciones conservan el suyo. L
 escribe la foundation de ospec, como dice [Exportación de ospec](#exportación-de-ospec). Las restricciones del brief y
 los ADR no entran en el funcional.
 
+Los casos de uso tienen la clave `casos-de-uso`, la posición 3 y estas secciones permitidas, en este orden:
+`scope.actors` («Actores»), la misma del funcional, `use-cases` («Casos de uso») y `glossary` («Glosario»). Solo
+`use-cases` es obligatoria. Es un texto solo para el cliente, que el proyecto escribe en `docs/client/use-cases.md`
+con la marca `use-cases`. Se recomienda una subsección por caso, con el actor, cuándo empieza, los pasos, las
+alternativas y el resultado, pero retama-docs no comprueba esa estructura.
+
+Una misma sección puede entrar en varios documentos. Cada documento se genera solo si el fichero de versiones lo
+declara.
+
 La plantilla compone un A4 con portada, una página con los cambios de la versión desde la 2, el índice y las secciones
 numeradas, con cabecera y pie. Usa la tinta grafito y el naranja de Retama, este solo como acento decorativo, Stack Sans
 para el texto y JetBrains Mono para el código, y lleva la dirección de cada enlace a una nota al pie para que se lea
