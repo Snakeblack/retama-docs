@@ -38,4 +38,18 @@ export const FUNCTIONAL: DocumentDefinition = {
   ],
 };
 
-export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL];
+// Los actores y el glosario son los mismos del funcional. Los casos de uso son un texto solo para el cliente, en
+// docs/client/ del proyecto, con una subsección por caso. Esa estructura es la recomendada y no se comprueba.
+export const USE_CASES: DocumentDefinition = {
+  key: 'casos-de-uso',
+  title: 'Casos de uso',
+  summary: 'Cómo usa el sistema cada actor',
+  position: 3,
+  sections: [
+    { id: 'scope.actors', title: 'Actores', required: false },
+    { id: 'use-cases', title: 'Casos de uso', required: true },
+    { id: 'glossary', title: 'Glosario', required: false },
+  ],
+};
+
+export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL, USE_CASES];

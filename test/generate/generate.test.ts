@@ -66,6 +66,49 @@ describe('generación de los documentos', () => {
     });
   });
 
+  test('crea un PDF por documento declarado, con los casos de uso en su posición', async () => {
+    const dir = workspace();
+    const both = json(dir, 'versiones.json', {
+      ...fixtureVersions,
+      documents: { ...fixtureVersions.documents, 'casos-de-uso': { version: 1, date: '2026-12-09' } },
+    });
+    const out = join(dir, 'salida');
+    const result = await generate({ content, versions: both, out });
+    assert.ok(result.ok, result.ok ? '' : result.problems.join('\n'));
+    assert.deepEqual(readdirSync(out).sort(), ['casos-de-uso.pdf', 'documento-funcional.pdf', 'manifest.json']);
+    const pdf = readFileSync(join(out, 'casos-de-uso.pdf'));
+    assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-');
+    assert.deepEqual(
+      result.manifest.documents.map(({ key, title, summary, position, version, file }) => ({
+        key,
+        title,
+        summary,
+        position,
+        version,
+        file,
+      })),
+      [
+        {
+          key: 'documento-funcional',
+          title: 'Documento funcional',
+          summary: 'Qué hace el sistema, para quién y con qué reglas',
+          position: 1,
+          version: 2,
+          file: 'documento-funcional.pdf',
+        },
+        {
+          key: 'casos-de-uso',
+          title: 'Casos de uso',
+          summary: 'Cómo usa el sistema cada actor',
+          position: 3,
+          version: 1,
+          file: 'casos-de-uso.pdf',
+        },
+      ],
+    );
+    assert.equal(result.manifest.documents[1]?.sha256, createHash('sha256').update(pdf).digest('hex'));
+  });
+
   test('la versión 1 no lleva cambios en el manifiesto', async () => {
     const dir = workspace();
     const first = json(dir, 'versiones.json', {
