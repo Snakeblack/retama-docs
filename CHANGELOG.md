@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-09
+
 ### Added
 - La guía de mantenimiento, con la clave guia-de-mantenimiento: cómo está montado el sistema, las tareas habituales, la vigilancia y los avisos, qué hacer si algo falla, las cuentas y los accesos y el glosario (m3d-maintenance)
 
