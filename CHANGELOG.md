@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+- La generación rechaza las figuras que llevan algo más de lo necesario para dibujarlas, como EXIF, XMP, comentarios, miniaturas, un perfil de color ICC o texto en un PNG, y no escribe la salida dentro de un repositorio de git. Un proyecto con figuras así deja de generar hasta que las limpia, como explica la guía de adopción (figure-metadata)
+
 ## [0.6.1] - 2026-12-09
 
 ### Fixed
