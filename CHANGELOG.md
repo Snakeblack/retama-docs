@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
 ### Added
 - El documento de datos, con la clave datos-y-tratamiento: qué datos guarda el sistema, para qué se usan y quién accede, dónde y cuánto tiempo se guardan, los derechos de las personas y el glosario (m3c-data)
 

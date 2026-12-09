@@ -1,6 +1,6 @@
 {
   "name": "retama-docs",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "Genera los documentos de los proyectos de Retama y los publica en su área de clientes",
   "license": "SEE LICENSE IN LICENSE",
