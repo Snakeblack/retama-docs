@@ -145,6 +145,14 @@ obligatorias. Es un texto solo para el cliente, que el proyecto escribe en `docs
 Se recomienda una subsección por tarea, con sus pasos y sus capturas, pero retama-docs no comprueba esa estructura.
 Las capturas son figuras, con las mismas reglas que las demás.
 
+El documento de datos tiene la clave `datos-y-tratamiento`, la posición 5 y estas secciones permitidas, en este orden:
+`data.model` («Qué datos guarda»), `data.processing` («Para qué se usan y quién accede»), `data.storage` («Dónde y
+cuánto tiempo se guardan»), `data.rights` («Derechos de las personas») y `glossary` («Glosario»). `data.model` y
+`data.processing` son obligatorias. Es un texto solo para el cliente, que el proyecto escribe en `docs/client/data.md`
+con esas marcas. Se recomienda una tabla por entidad, con cada campo, para qué sirve y si es un dato personal, pero
+retama-docs no comprueba esa estructura. `data.storage` cuenta la región, los proveedores que guardan datos, cuánto
+tiempo se guardan, las copias y el borrado, y `data.rights`, cómo se consultan, corrigen, exportan o borran.
+
 Una misma sección puede entrar en varios documentos. Cada documento se genera solo si el fichero de versiones lo
 declara.
 
