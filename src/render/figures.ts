@@ -2,7 +2,7 @@
 // con sus metadatos y lo que haya detrás de su final, y de un PNG copia el perfil de color ICC, que lleva textos. Quien
 // revisa los documentos (ADR 0008) no ve nada de eso en el PDF ni en el contenido en base64. Los dos formatos siguen
 // la misma lista estricta, para que lo que llega al cliente no dependa de cómo codifica Typst cada uno.
-import type { ComposedDocument, InputNames } from '../compose/compose.ts';
+import { type ComposedDocument, type InputNames, sourceSections } from '../compose/compose.ts';
 import type { Block } from '../contract/v1.ts';
 import { Issues, pointer, report } from '../input/issues.ts';
 
@@ -165,7 +165,7 @@ export function checkFigures(documents: ComposedDocument[], names: InputNames): 
   const issues = new Issues();
   const sections = new Set<string>();
   for (const document of documents) {
-    for (const section of document.sections) {
+    for (const section of sourceSections(document)) {
       if (sections.has(section.id)) continue;
       sections.add(section.id);
       checkBlocks(section.blocks, pointer(pointer('/sections', section.id), 'blocks'), issues);

@@ -8,6 +8,11 @@ export interface AllowedSection {
   title: string;
   /** Sin ella no hay documento, y la generación se detiene. Si no es obligatoria y falta, se omite. */
   required: boolean;
+  /**
+   * En vez de una sección, toma cada ADR del contenido (`adr.NNNN`), en orden de número, como dice `adr.ts`. El `id`
+   * solo nombra el grupo.
+   */
+  adrs?: true;
 }
 
 export interface DocumentDefinition {
@@ -34,6 +39,26 @@ export const FUNCTIONAL: DocumentDefinition = {
     { id: 'scope.capabilities', title: 'Qué hace el sistema', required: true },
     { id: 'scope.journeys', title: 'Recorridos', required: false },
     { id: 'scope.exclusions', title: 'Fuera de alcance', required: false },
+    { id: 'glossary', title: 'Glosario', required: false },
+  ],
+};
+
+// Un texto solo para el cliente, en docs/client/ del proyecto, con sus diagramas como figuras ya hechas, y los ADR del
+// proyecto, cuya forma fija de ospec se traduce al componerlos.
+export const PSA: DocumentDefinition = {
+  key: 'psa',
+  title: 'Planificación técnica (PSA)',
+  summary: 'La planificación técnica inicial: arquitectura, diagramas y tecnologías',
+  position: 2,
+  sections: [
+    { id: 'psa.business', title: 'Arquitectura de negocio', required: false },
+    { id: 'psa.applications', title: 'Aplicaciones y componentes', required: true },
+    { id: 'psa.data', title: 'Arquitectura de datos', required: false },
+    { id: 'psa.infrastructure', title: 'Infraestructura', required: false },
+    { id: 'psa.integrations', title: 'Integraciones', required: false },
+    { id: 'psa.collaboration', title: 'Cómo colaboran las piezas', required: false },
+    { id: 'psa.technology', title: 'Tecnologías, patrones y estándares', required: true },
+    { id: 'adr', title: 'Decisiones de arquitectura', required: false, adrs: true },
     { id: 'glossary', title: 'Glosario', required: false },
   ],
 };
@@ -102,4 +127,4 @@ export const MAINTENANCE: DocumentDefinition = {
   ],
 };
 
-export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL, USE_CASES, USER_GUIDE, DATA, MAINTENANCE];
+export const DOCUMENTS: readonly DocumentDefinition[] = [FUNCTIONAL, PSA, USE_CASES, USER_GUIDE, DATA, MAINTENANCE];

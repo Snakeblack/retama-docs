@@ -134,6 +134,46 @@ describe('PDF del documento funcional', () => {
   });
 });
 
+describe('PDF del PSA', () => {
+  function psa(): ComposedDocument {
+    const content = readContent(join(FIXTURES, 'content.json'));
+    assert.ok(content.ok);
+    const composed = compose(
+      content.value,
+      { contract: 1, project: 'Portal de pedidos', documents: { psa: { version: 1, date: '2026-12-10' } } },
+      names,
+    );
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    const [document] = composed.value;
+    assert.ok(document);
+    return document;
+  }
+
+  test('crea un PDF/UA-1 con el ejemplo, sus diagramas y sus ADR, también con títulos hasta el nivel 5', async () => {
+    const document = psa();
+    const deep: Block = {
+      type: 'subsection',
+      title: 'Uno',
+      blocks: [{ type: 'subsection', title: 'Dos', blocks: [{ type: 'subsection', title: 'Tres', blocks: [] }] }],
+    };
+    const sections = document.sections.map((section) =>
+      section.decisions
+        ? {
+            ...section,
+            decisions: section.decisions.map((adr) => ({ ...adr, blocks: [...adr.blocks, deep] })),
+          }
+        : section,
+    );
+    const rendered = await renderDocument({ ...document, sections }, { typst });
+    assert.ok(rendered.ok, rendered.ok ? '' : rendered.problems.join('\n'));
+    assert.match(rendered.pdf.toString('latin1'), /<pdfuaid:part>1<\/pdfuaid:part>/);
+  });
+
+  test('el ejemplo no tiene caracteres que falten en las fuentes', () => {
+    assert.deepEqual(checkCharacters([psa()], loadCoverage(FONT_DIR), names), []);
+  });
+});
+
 describe('caracteres que no tienen las fuentes', () => {
   const coverage = loadCoverage(FONT_DIR);
 
@@ -179,6 +219,30 @@ describe('caracteres que no tienen las fuentes', () => {
         assert.equal(missingCharacter(text, coverage.headline) ?? missingCharacter(text, coverage.text), null, text);
       }
     }
+  });
+
+  test('señala el título y los bloques de un ADR en su sección del contenido', () => {
+    const document: ComposedDocument = {
+      ...withBlocks([]),
+      sections: [
+        {
+          id: 'adr',
+          title: 'Decisiones de arquitectura',
+          blocks: [],
+          decisions: [
+            {
+              id: 'adr.0004',
+              title: 'ADR 4. Título ✅',
+              blocks: [{ type: 'paragraph', content: [{ text: 'Texto ✅' }] }],
+            },
+          ],
+        },
+      ],
+    };
+    assert.deepEqual(checkCharacters([document], coverage, names), [
+      'contenido.json: /sections/adr.0004/title: tiene un carácter que no está en las fuentes de la plantilla (U+2705)',
+      'contenido.json: /sections/adr.0004/blocks/0/content/0/text: tiene un carácter que no está en las fuentes de la plantilla (U+2705)',
+    ]);
   });
 
   test('una sección que comparten dos documentos se comprueba una vez', () => {

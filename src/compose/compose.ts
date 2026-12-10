@@ -3,7 +3,8 @@
 import type { Block, ContentV1 } from '../contract/v1.ts';
 import { type Checked, pointer } from '../input/issues.ts';
 import type { Change, VersionsV1 } from '../versions/v1.ts';
-import { DOCUMENTS, type DocumentDefinition } from './documents.ts';
+import { adrNumber, translateAdr } from './adr.ts';
+import { type AllowedSection, DOCUMENTS, type DocumentDefinition } from './documents.ts';
 
 export interface ComposedSection {
   /** El identificador de la sección en el contenido. */
@@ -11,6 +12,11 @@ export interface ComposedSection {
   /** El título que le da la composición. */
   title: string;
   blocks: Block[];
+  /**
+   * Los ADR de un grupo, como «Decisiones de arquitectura», cada uno con el identificador de su sección en el
+   * contenido. El grupo no tiene bloques propios.
+   */
+  decisions?: ComposedSection[];
 }
 
 export interface ComposedDocument {
@@ -73,10 +79,37 @@ export function compose(
       date: declared.date,
       changes: declared.changes ?? [],
       sections: definition.sections.flatMap((section) => {
+        if (section.adrs) return decisions(content, section);
         const source = Object.hasOwn(content.sections, section.id) ? content.sections[section.id] : undefined;
         return source ? [{ id: section.id, title: section.title, blocks: source.blocks }] : [];
       }),
     });
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, value: documents };
+}
+
+// El grupo de los ADR del contenido, en orden de número, o nada si no hay ninguno. Solo entran los identificadores de
+// ospec, `adr.NNNN`.
+function decisions(content: ContentV1, group: AllowedSection): ComposedSection[] {
+  const found = Object.keys(content.sections)
+    .map((id) => ({ id, number: adrNumber(id) }))
+    .filter((adr): adr is { id: string; number: number } => adr.number !== undefined)
+    .sort((a, b) => a.number - b.number)
+    .flatMap(({ id, number }) => {
+      const source = content.sections[id];
+      return source ? [{ id, ...translateAdr(number, source) }] : [];
+    });
+  return found.length > 0 ? [{ id: group.id, title: group.title, blocks: [], decisions: found }] : [];
+}
+
+/**
+ * Las secciones del contenido que lleva un documento, con las de cada grupo de ADR, para comprobarlas donde están en el
+ * contenido. Solo los ADR llevan `title`, porque es el único título que viene del contenido.
+ */
+export function sourceSections(document: ComposedDocument): { id: string; title?: string; blocks: Block[] }[] {
+  return document.sections.flatMap((section) =>
+    section.decisions
+      ? section.decisions.map(({ id, title, blocks }) => ({ id, title, blocks }))
+      : [{ id: section.id, blocks: section.blocks }],
+  );
 }

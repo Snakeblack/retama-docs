@@ -158,4 +158,23 @@ describe('comprobación de las figuras de los documentos', () => {
     ]);
     assert.doesNotMatch(problems.join('\n'), /Pedidos/);
   });
+
+  test('da el JSON Pointer de una figura de un ADR en su sección del contenido', () => {
+    const adr = {
+      key: 'psa',
+      sections: [
+        {
+          id: 'adr',
+          title: 'Decisiones de arquitectura',
+          blocks: [],
+          decisions: [
+            { id: 'adr.0002', title: 'ADR 2. Avisos', blocks: [figure(jpeg(segment(0xfe, Buffer.from('x'))), 'jpeg')] },
+          ],
+        },
+      ],
+    } as unknown as ComposedDocument;
+    assert.deepEqual(checkFigures([adr], { content: 'contenido.json', versions: 'versiones.json' }), [
+      'contenido.json: /sections/adr.0002/blocks/0/data: lleva un comentario: una figura solo puede llevar lo necesario para dibujarla',
+    ]);
+  });
 });
