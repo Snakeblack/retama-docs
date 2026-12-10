@@ -89,7 +89,8 @@ resolver.
 | `alt` | Sí | El texto alternativo, que lee quien no ve la imagen: de 1 a 1000 caracteres |
 | `caption` | No | El pie de la figura: de 1 a 300 caracteres |
 
-Esta versión no admite SVG. Se decidirá con los diagramas del PSA (M3), y entraría en otra versión del contrato.
+Esta versión no admite SVG. Los diagramas del PSA también son figuras PNG o JPEG ya hechas, y el SVG necesitaría otra
+versión del contrato.
 
 ## Textos
 
@@ -97,7 +98,9 @@ Esta versión no admite SVG. Se decidirá con los diagramas del PSA (M3), y entr
 - Ningún texto admite caracteres de control (categoría Unicode `Cc`) ni surrogates sueltos (`Cs`), salvo los saltos
   de línea y los tabuladores del código.
 - Los títulos, los pies y los textos alternativos no pueden ser solo espacios.
-- retama-docs no normaliza los textos: los valida y los usa tal como llegan.
+- retama-docs no normaliza los textos: los valida y los usa tal como llegan. La única excepción son los ADR del PSA,
+  cuya forma fija de ospec se traduce al componerlos, como dice la
+  [base técnica](../../../docs/architecture/technical-baseline.md#generación).
 
 | Límite | Valor |
 | --- | --- |
