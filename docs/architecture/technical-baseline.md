@@ -165,13 +165,52 @@ dependencias, comprobar las copias o renovar el dominio, pero retama-docs no com
 retama-docs no filtra su texto (ADR 0001), y una credencial escrita en las fuentes ya está en el repositorio antes de
 llegar al PDF.
 
+El PSA tiene la clave `psa`, el título «Planificación técnica (PSA)», la posición 2 y estas secciones permitidas, en
+este orden: `psa.business` («Arquitectura de negocio»), `psa.applications` («Aplicaciones y componentes»), `psa.data`
+(«Arquitectura de datos»), `psa.infrastructure` («Infraestructura»), `psa.integrations` («Integraciones»),
+`psa.collaboration` («Cómo colaboran las piezas»), `psa.technology` («Tecnologías, patrones y estándares»), los ADR
+(«Decisiones de arquitectura») y `glossary` («Glosario»). `psa.applications` y `psa.technology` son obligatorias. Las
+secciones `psa.*` son un texto solo para el cliente, que el proyecto escribe en `docs/client/psa.md` con esas marcas.
+Los diagramas de componentes, de integración y de colaboración van en `psa.applications`, `psa.integrations` y
+`psa.collaboration`.
+
+Los diagramas son figuras PNG o JPEG ya hechas, con las mismas reglas que las demás: retama-docs no los crea, y la
+versión 1 del contrato no admite SVG. Se recomienda que cada diagrama tenga al menos 2000 px de ancho, para que se
+imprima a unos 300 ppi en los 166 mm del texto, que su fichero fuente, el del programa con el que se dibuja, esté junto
+al PNG en `docs/client/`, y que el texto de la sección cuente lo que muestra, porque el texto alternativo tiene 1000
+caracteres como mucho. retama-docs no comprueba nada de eso.
+
+«Decisiones de arquitectura» lleva cada sección `adr.NNNN` del contenido, en orden de número. ospec exporta así cada
+ADR aceptado o sustituido, y retama-docs no distingue unos de otros: cada ADR dice su estado en su cabecera. Ninguna
+otra sección entra en el grupo, tampoco una con un identificador parecido, como `adr.12` o `adr-0003`, y sin ADR el
+grupo se omite. El PDF está en español, y ospec fija en inglés la forma de sus ADR, así que al componerlos retama-docs
+traduce solo esa forma:
+
+| De ospec | En el PSA |
+| --- | --- |
+| El título `0004. <título>` | `ADR 4. <título>` |
+| `Status: accepted` y `Status: superseded by 0009` | `Estado: aceptado` y `Estado: sustituido por el ADR 9` |
+| `Date: 2026-12-01` | `Fecha: 1 de diciembre de 2026` |
+| `Evidence:` y `Amends: 0003, 0005` | `Evidencias:` y `Modifica: ADR 3 y 5` |
+| Context and drivers, Options considered, Decision, Consequences, Fitness function y Review trigger | Contexto y motivos, Opciones consideradas, Decisión, Consecuencias, Cómo se comprueba y Cuándo se revisa |
+| `Check:` en la comprobación | `Comprobación:` |
+| `ADR 0005` o `ADR 0003 y 0005` en el texto | `ADR 5` o `ADR 3 y 5` |
+
+La cabecera es la primera lista del ADR, y los títulos son los de sus subsecciones de primer nivel. El texto en código,
+como un identificador `scenario:<id>` o la orden de una comprobación, y lo que no está en la tabla quedan como llegan.
+La traducción no añade ni quita bloques, elementos ni tramos, así que cada fallo sigue señalando su sitio en el
+contenido. Si ospec cambia la forma de sus ADR, lo nuevo sale como llega hasta que retama-docs se actualiza: lo fijan
+las pruebas de composición, y se ve al revisar los PDF en local. Los ADR entran enteros, así que su texto también se
+revisa antes de declarar una versión del PSA (ADR 0001).
+
 Una misma sección puede entrar en varios documentos. Cada documento se genera solo si el fichero de versiones lo
 declara.
 
 La plantilla compone un A4 con portada, una página con los cambios de la versión desde la 2, el índice y las secciones
-numeradas, con cabecera y pie. Usa la tinta grafito y el naranja de Retama, este solo como acento decorativo, Stack Sans
-para el texto y JetBrains Mono para el código, y lleva la dirección de cada enlace a una nota al pie para que se lea
-impresa. Sus tokens están al principio de `templates/retama.typ`.
+numeradas, con cabecera y pie. Los ADR del PSA y sus subsecciones no llevan el número de la plantilla, porque el ADR ya
+lleva el suyo, y sus títulos llegan hasta el nivel 5. Usa la tinta grafito y el naranja de Retama, este solo como
+acento decorativo, Stack Sans para el texto y JetBrains Mono para el código, y lleva la dirección de cada enlace a una
+nota al pie para que se lea impresa. Sus tokens están al principio de `templates/retama.typ`.
 
 ### Publicación
 

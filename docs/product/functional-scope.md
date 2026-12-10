@@ -69,6 +69,5 @@ se publica en un servidor local que simula el área de clientes. Las fases está
 - Editar o generar documentos en la web. El área de clientes solo aloja los PDF.
 - Retirar o restaurar versiones. Solo puede hacerlo el operador desde el área de clientes.
 - Otros formatos y traducciones. Cada documento es un PDF en el idioma del proyecto.
-- Crear diagramas. Se admiten figuras ya hechas con texto alternativo. Cómo se crean las del PSA se decide antes de
-  empezar ese documento.
+- Crear diagramas. Se admiten figuras ya hechas con texto alternativo, también los diagramas del PSA.
 - Dar soporte a terceros.

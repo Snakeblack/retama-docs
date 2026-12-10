@@ -47,7 +47,6 @@ genera cada documento con su contenido exportado y se revisa qué secciones pued
 | Decisión | Responsable | Último momento responsable |
 | --- | --- | --- |
 | Secciones permitidas en cada documento | Usuario | Las del funcional se decidieron en S1c con datos de ejemplo y se confirmaron en M1c con los del área de clientes, como dice la [base técnica](architecture/technical-baseline.md#generación). Para los demás, antes de empezar cada uno |
-| Cómo se crean los diagramas del PSA | Usuario | Antes de empezar M3e |
 | Si la falta de un documento del mínimo recomendado solo produce un aviso o detiene la generación | Usuario | Antes de empezar M4 |
 | Cómo se ata la credencial de publicación a la rama de integración: un environment de GitHub limitado a esa rama, que en los repositorios privados exige GitHub Pro o Team, o un token OIDC de GitHub Actions que el área de clientes verifica, en lugar de un secreto del repositorio. Hasta entonces, quien tiene permiso de escritura puede leer la credencial, como dice la [guía de adopción](adoption.md#la-credencial) | Usuario | Antes de M5, o antes si un repositorio que publica da permiso de escritura a quien no puede publicar |
 

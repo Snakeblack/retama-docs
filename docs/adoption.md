@@ -54,14 +54,21 @@ funcional:
 }
 ```
 
-- retama-docs conoce el documento funcional, `documento-funcional`, los casos de uso, `casos-de-uso`, la guía de
-  usuario, `guia-de-usuario`, el documento de datos, `datos-y-tratamiento`, y la guía de mantenimiento,
+- retama-docs conoce el documento funcional, `documento-funcional`, el PSA, `psa`, los casos de uso, `casos-de-uso`,
+  la guía de usuario, `guia-de-usuario`, el documento de datos, `datos-y-tratamiento`, y la guía de mantenimiento,
   `guia-de-mantenimiento`. Solo genera los que declara el fichero. Las secciones de cada uno, y las marcas que
-  necesitan, están en la [base técnica](architecture/technical-baseline.md#generación). Los casos de uso se escriben en
-  `docs/client/use-cases.md`, con la marca `use-cases`, la guía de usuario en `docs/client/user-guide.md`, con las
-  marcas `user-guide.*`, el documento de datos en `docs/client/data.md`, con las marcas `data.*`, y la guía de
-  mantenimiento en `docs/client/maintenance.md`, con las marcas `maintenance.*`. Las capturas de la guía de usuario son
-  figuras: entran en la revisión de datos personales y se limpian como dice [Antes de empezar](#antes-de-empezar).
+  necesitan, están en la [base técnica](architecture/technical-baseline.md#generación). El PSA se escribe en
+  `docs/client/psa.md`, con las marcas `psa.*`, los casos de uso en `docs/client/use-cases.md`, con la marca
+  `use-cases`, la guía de usuario en `docs/client/user-guide.md`, con las marcas `user-guide.*`, el documento de datos
+  en `docs/client/data.md`, con las marcas `data.*`, y la guía de mantenimiento en `docs/client/maintenance.md`, con
+  las marcas `maintenance.*`. Las capturas de la guía de usuario son figuras: entran en la revisión de datos personales
+  y se limpian como dice [Antes de empezar](#antes-de-empezar).
+- Los diagramas del PSA son PNG ya hechos, con el programa que se quiera, y se limpian como las demás figuras. Con al
+  menos 2000 px de ancho se imprimen bien, el fichero fuente se guarda junto al PNG para poder cambiarlos, y el texto de
+  la sección cuenta lo que muestra cada uno, porque el texto alternativo tiene 1000 caracteres como mucho.
+- El PSA lleva enteros los ADR aceptados y sustituidos de `docs/architecture/decisions/`, con su forma traducida al
+  español. Lo que escriben llega al cliente, así que entran en la revisión de datos personales y de texto interno,
+  como las secciones marcadas.
 - Las cuentas y los accesos de la guía de mantenimiento, `maintenance.access`, dicen cómo se cambia cada credencial,
   nunca su valor. retama-docs no filtra el texto, y una credencial escrita en `docs/client/` ya está en el historial del
   repositorio antes de llegar al PDF.
