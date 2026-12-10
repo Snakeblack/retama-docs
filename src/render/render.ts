@@ -5,9 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAX_PDF_BYTES } from '../artifact/manifest.ts';
-import type { ComposedDocument, InputNames } from '../compose/compose.ts';
+import { type ComposedDocument, type InputNames, sourceSections } from '../compose/compose.ts';
 import type { Block, Run } from '../contract/v1.ts';
 import { Issues, pointer, report } from '../input/issues.ts';
+import { dateParts, longDate } from './dates.ts';
 import { type Coverage, missingCharacter } from './glyphs.ts';
 import { compile, type Typst } from './typst.ts';
 
@@ -19,31 +20,7 @@ export const FONT_DIR = join(ROOT, 'fonts');
 /** La plantilla de Retama. */
 export const TEMPLATE = join(ROOT, 'templates', 'retama.typ');
 
-const MONTHS = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-function dateParts(date: string): { year: number; month: number; day: number } {
-  const [year = 0, month = 0, day = 0] = date.split('-').map(Number);
-  return { year, month, day };
-}
-
-/** La fecha de una versión como se lee en el documento: «2 de diciembre de 2026». */
-export function longDate(date: string): string {
-  const { year, month, day } = dateParts(date);
-  return `${day} de ${MONTHS[month - 1]} de ${year}`;
-}
+export { longDate };
 
 // Comprueba que las fuentes tienen cada carácter de un texto. Los títulos usan Stack Sans Headline y Stack Sans Text,
 // el texto Stack Sans Text y el código JetBrains Mono.
@@ -125,17 +102,21 @@ export function checkCharacters(documents: ComposedDocument[], coverage: Coverag
       const path = pointer(pointer(pointer(pointer('/documents', document.key), 'changes'), index), 'text');
       checkText(change.text, [coverage.text], path, versions);
     });
-    for (const section of document.sections) {
+    for (const section of sourceSections(document)) {
       if (sections.has(section.id)) continue;
       sections.add(section.id);
-      checkBlocks(section.blocks, coverage, pointer(pointer('/sections', section.id), 'blocks'), content);
+      const at = pointer('/sections', section.id);
+      if (section.title !== undefined) {
+        checkText(section.title, [coverage.headline, coverage.text], pointer(at, 'title'), content);
+      }
+      checkBlocks(section.blocks, coverage, pointer(at, 'blocks'), content);
     }
   }
   return [...report(names.content, content), ...report(names.versions, versions)];
 }
 
-// Lo que lee la plantilla: el documento compuesto, con la fecha en partes y en letra, y cada figura como la ruta de su
-// fichero en vez de sus datos.
+// Lo que lee la plantilla: el documento compuesto, con la fecha en partes y en letra, cada figura como la ruta de su
+// fichero en vez de sus datos y los ADR de cada grupo, que la plantilla titula sin número.
 function templateData(document: ComposedDocument, figures: { path: string; data: string }[]): unknown {
   const blocks = (list: Block[]): unknown[] =>
     list.map((block) => {
@@ -153,7 +134,13 @@ function templateData(document: ComposedDocument, figures: { path: string; data:
     date: dateParts(document.date),
     dateText: longDate(document.date),
     changes: document.changes.map((change) => change.text),
-    sections: document.sections.map((section) => ({ title: section.title, blocks: blocks(section.blocks) })),
+    sections: document.sections.map((section) => ({
+      title: section.title,
+      blocks: blocks(section.blocks),
+      ...(section.decisions
+        ? { decisions: section.decisions.map((adr) => ({ title: adr.title, blocks: blocks(adr.blocks) })) }
+        : {}),
+    })),
   };
 }
 

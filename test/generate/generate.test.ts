@@ -72,6 +72,7 @@ describe('generación de los documentos', () => {
       ...fixtureVersions,
       documents: {
         ...fixtureVersions.documents,
+        psa: { version: 1, date: '2026-12-10' },
         'casos-de-uso': { version: 1, date: '2026-12-09' },
         'guia-de-usuario': { version: 1, date: '2026-12-09' },
         'datos-y-tratamiento': { version: 1, date: '2026-12-09' },
@@ -88,6 +89,7 @@ describe('generación de los documentos', () => {
       'guia-de-mantenimiento.pdf',
       'guia-de-usuario.pdf',
       'manifest.json',
+      'psa.pdf',
     ]);
     assert.deepEqual(
       result.manifest.documents.map(({ key, title, summary, position, version, file }) => ({
@@ -106,6 +108,14 @@ describe('generación de los documentos', () => {
           position: 1,
           version: 2,
           file: 'documento-funcional.pdf',
+        },
+        {
+          key: 'psa',
+          title: 'Planificación técnica (PSA)',
+          summary: 'La planificación técnica inicial: arquitectura, diagramas y tecnologías',
+          position: 2,
+          version: 1,
+          file: 'psa.pdf',
         },
         {
           key: 'casos-de-uso',

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { withoutZeros } from '../../src/compose/adr.ts';
 import { compose } from '../../src/compose/compose.ts';
 import { DOCUMENTS, type DocumentDefinition, FUNCTIONAL } from '../../src/compose/documents.ts';
-import type { Block, ContentV1, Section } from '../../src/contract/v1.ts';
+import type { Block, ContentV1, Mark, Run, Section } from '../../src/contract/v1.ts';
 import type { VersionsV1 } from '../../src/versions/v1.ts';
 
 const names = { content: 'contenido.json', versions: 'versiones.json' };
@@ -420,6 +421,235 @@ describe('composición de la guía de mantenimiento', () => {
   });
 });
 
+describe('composición del PSA', () => {
+  const psa = { psa: { version: 1, date: '2026-12-10' } };
+  const psaRequired = {
+    'psa.applications': section('Componentes'),
+    'psa.technology': section('Tecnologías'),
+  };
+
+  function composePsa(sections: Record<string, Section>) {
+    const composed = compose(content(sections), versions(psa), names);
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    const [document] = composed.value;
+    assert.ok(document);
+    return document;
+  }
+
+  test('toma sus nueve secciones, en su orden y con sus títulos, y nada de los otros documentos', () => {
+    const document = composePsa({
+      ...required,
+      glossary: section('Glosario de la fuente'),
+      'psa.technology': section('Stack'),
+      'adr.0001': section('0001. Monolito'),
+      'maintenance.system': section('Sistema'),
+      'psa.collaboration': section('Flujos'),
+      'psa.integrations': section('Externos'),
+      'psa.infrastructure': section('Nube'),
+      'psa.data': section('Datos'),
+      'psa.applications': section('Componentes'),
+      'psa.business': section('Negocio'),
+    });
+    assert.deepEqual(
+      document.sections.map(({ id, title }) => [id, title]),
+      [
+        ['psa.business', 'Arquitectura de negocio'],
+        ['psa.applications', 'Aplicaciones y componentes'],
+        ['psa.data', 'Arquitectura de datos'],
+        ['psa.infrastructure', 'Infraestructura'],
+        ['psa.integrations', 'Integraciones'],
+        ['psa.collaboration', 'Cómo colaboran las piezas'],
+        ['psa.technology', 'Tecnologías, patrones y estándares'],
+        ['adr', 'Decisiones de arquitectura'],
+        ['glossary', 'Glosario'],
+      ],
+    );
+  });
+
+  test('sin las opcionales ni ADR, solo lleva las aplicaciones y las tecnologías', () => {
+    const document = composePsa(psaRequired);
+    assert.deepEqual(
+      document.sections.map((composed) => composed.id),
+      ['psa.applications', 'psa.technology'],
+    );
+  });
+
+  test('lleva el título, el resumen y la posición del PSA', () => {
+    const document = composePsa(psaRequired);
+    assert.deepEqual(
+      { key: document.key, title: document.title, summary: document.summary, position: document.position },
+      {
+        key: 'psa',
+        title: 'Planificación técnica (PSA)',
+        summary: 'La planificación técnica inicial: arquitectura, diagramas y tecnologías',
+        position: 2,
+      },
+    );
+  });
+
+  test('sin las aplicaciones o las tecnologías no compone ningún documento', () => {
+    const composed = compose(
+      content({ ...required, 'psa.business': section('Negocio'), 'adr.0001': section('0001. Monolito') }),
+      versions({ 'documento-funcional': { version: 1, date: '2026-12-02' }, ...psa }),
+      names,
+    );
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: [
+        'contenido.json: /sections: falta la sección psa.applications, obligatoria en psa',
+        'contenido.json: /sections: falta la sección psa.technology, obligatoria en psa',
+      ],
+    });
+  });
+
+  test('toma cada ADR en orden de número, también los sustituidos, y ninguna otra sección', () => {
+    const document = composePsa({
+      ...psaRequired,
+      'adr.0010': section('0010. Décimo'),
+      'adr.0002': section('0002. Segundo', 'Status: superseded by 0010'),
+      'adr.12': section('Sin cuatro cifras'),
+      'adr-0003': section('Con guion'),
+      'adrs.0004': section('Otro prefijo'),
+      'adr.0005.notes': section('Notas'),
+      adr: section('El grupo'),
+    });
+    const group = document.sections.find((composed) => composed.id === 'adr');
+    assert.ok(group?.decisions);
+    assert.deepEqual(group.blocks, []);
+    assert.deepEqual(
+      group.decisions.map(({ id, title }) => [id, title]),
+      [
+        ['adr.0002', 'ADR 2. Segundo'],
+        ['adr.0010', 'ADR 10. Décimo'],
+      ],
+    );
+  });
+
+  test('el funcional y los demás documentos no llevan ADR', () => {
+    const composed = compose(content({ ...required, 'adr.0001': section('0001. Monolito') }), versions(), names);
+    assert.ok(composed.ok);
+    assert.equal(
+      composed.value.flatMap((document) => document.sections).some((composed) => composed.decisions),
+      false,
+    );
+  });
+});
+
+describe('los ADR en el PSA', () => {
+  function text(value: string, marks?: Mark[]): Run {
+    return marks ? { text: value, marks } : { text: value };
+  }
+
+  function items(...entries: Run[][]): Block {
+    return { type: 'list', ordered: false, items: entries.map((content) => ({ content })) };
+  }
+
+  function subsection(title: string, ...blocks: Block[]): Block {
+    return { type: 'subsection', title, blocks };
+  }
+
+  // Un ADR con la forma que exporta ospec.
+  const exported: Section = {
+    title: '0003. Avisos por correo, como dice el ADR 0001',
+    blocks: [
+      items(
+        [text('Status: superseded by 0009')],
+        [text('Date: 2026-12-05')],
+        [text('Evidence: '), text('src/avisos.ts:12', ['code'])],
+        [text('Amends: 0001, 0002')],
+        [text('Owner: Ana')],
+      ),
+      subsection('Context and drivers', paragraph('El ADR 0002 avisaba por SMS (ADRs 0001 y 0002).')),
+      subsection('Options considered', paragraph('Correo o SMS.')),
+      subsection('Decision', paragraph('Correo.')),
+      subsection('Consequences', items([text('Más fácil: sin coste por aviso.')])),
+      subsection(
+        'Fitness function',
+        paragraph('Una prueba lo comprueba.'),
+        items([text('Check: '), text('pnpm test:adr 0002', ['code'])]),
+      ),
+      subsection('Review trigger', paragraph('Los avisos fallan.')),
+      subsection('Notas del ADR 0004', items([text('Status: accepted')]), subsection('Decision', paragraph('Nada.'))),
+      { type: 'code', text: 'ADR 0002' },
+    ],
+  };
+
+  function composeAdr(sections: Record<string, Section>) {
+    const composed = compose(
+      content({ 'psa.applications': section('A'), 'psa.technology': section('T'), ...sections }),
+      versions({ psa: { version: 1, date: '2026-12-10' } }),
+      names,
+    );
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    const decisions = composed.value[0]?.sections.find((composed) => composed.id === 'adr')?.decisions;
+    assert.ok(decisions);
+    return decisions;
+  }
+
+  test('traduce la forma fija de ospec, sin ceros en los números, y deja como llega lo que no reconoce', () => {
+    const [adr] = composeAdr({ 'adr.0003': exported });
+    assert.deepEqual(adr, {
+      id: 'adr.0003',
+      title: 'ADR 3. Avisos por correo, como dice el ADR 1',
+      blocks: [
+        items(
+          [text('Estado: sustituido por el ADR 9')],
+          [text('Fecha: 5 de diciembre de 2026')],
+          [text('Evidencias: '), text('src/avisos.ts:12', ['code'])],
+          [text('Modifica: ADR 1 y 2')],
+          [text('Owner: Ana')],
+        ),
+        subsection('Contexto y motivos', paragraph('El ADR 2 avisaba por SMS (ADRs 1 y 2).')),
+        subsection('Opciones consideradas', paragraph('Correo o SMS.')),
+        subsection('Decisión', paragraph('Correo.')),
+        subsection('Consecuencias', items([text('Más fácil: sin coste por aviso.')])),
+        subsection(
+          'Cómo se comprueba',
+          paragraph('Una prueba lo comprueba.'),
+          items([text('Comprobación: '), text('pnpm test:adr 0002', ['code'])]),
+        ),
+        subsection('Cuándo se revisa', paragraph('Los avisos fallan.')),
+        subsection('Notas del ADR 4', items([text('Status: accepted')]), subsection('Decision', paragraph('Nada.'))),
+        { type: 'code', text: 'ADR 0002' },
+      ],
+    });
+  });
+
+  test('un estado aceptado, una fecha que no existe y un título sin número', () => {
+    const [adr] = composeAdr({
+      'adr.0007': {
+        title: 'Sin número',
+        blocks: [items([text('Status: Accepted')], [text('Date: 2026-02-30')], [text('Amends: la 0001')])],
+      },
+    });
+    assert.deepEqual(adr, {
+      id: 'adr.0007',
+      title: 'ADR 7. Sin número',
+      blocks: [items([text('Estado: aceptado')], [text('Fecha: 2026-02-30')], [text('Modifica: la 0001')])],
+    });
+  });
+
+  test('las menciones de un ADR solo pierden los ceros con sus cuatro cifras', () => {
+    assert.equal(withoutZeros('ADR 0005, ADR 0003, 0007 y 0011, ADR 0001 o 0002.'), 'ADR 5, ADR 3, 7 y 11, ADR 1 o 2.');
+    assert.equal(
+      withoutZeros('ADR 12, ADR-0005, adr.0005, el año 2026 y la ADR 0005'),
+      'ADR 12, ADR-0005, adr.0005, el año 2026 y la ADR 5',
+    );
+  });
+
+  test('no cambia el número de bloques, elementos ni tramos, para que los fallos señalen su sitio', () => {
+    const [adr] = composeAdr({ 'adr.0003': exported });
+    const shape = (blocks: Block[]): unknown =>
+      blocks.map((block) => {
+        if (block.type === 'subsection') return shape(block.blocks);
+        if (block.type === 'list') return block.items.map((item) => item.content.length);
+        if (block.type === 'paragraph') return block.content.length;
+        return block.type;
+      });
+    assert.deepEqual(shape(adr?.blocks ?? []), shape(exported.blocks));
+  });
+});
+
 describe('documentos que declara el fichero de versiones', () => {
   const other: DocumentDefinition = {
     key: 'informe-a-medida',
@@ -464,7 +694,7 @@ describe('documentos que declara el fichero de versiones', () => {
     assert.deepEqual(composed, {
       ok: false,
       problems: [
-        'versiones.json: /documents/documento-desconocido: retama-docs no conoce este documento (conoce documento-funcional, casos-de-uso, guia-de-usuario, datos-y-tratamiento, guia-de-mantenimiento): quítalo o actualiza retama-docs',
+        'versiones.json: /documents/documento-desconocido: retama-docs no conoce este documento (conoce documento-funcional, psa, casos-de-uso, guia-de-usuario, datos-y-tratamiento, guia-de-mantenimiento): quítalo o actualiza retama-docs',
       ],
     });
   });

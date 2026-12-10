@@ -54,6 +54,9 @@
 #show heading.where(level: 3): set block(above: 1.8em, below: 0.8em)
 #show heading.where(level: 4): set text(font: body-font, weight: 500, size: 10.5pt)
 #show heading.where(level: 4): set block(above: 1.6em, below: 0.7em)
+// Un ADR del PSA baja un nivel sus subsecciones, que llegan hasta el 5.
+#show heading.where(level: 5): set text(font: body-font, weight: 500, size: 10.5pt)
+#show heading.where(level: 5): set block(above: 1.6em, below: 0.7em)
 
 #set list(
   marker: (
@@ -129,7 +132,8 @@
   raw(c.text, block: true),
 )
 
-#let render-blocks(blocks, level) = {
+// Los títulos de un ADR y los de dentro no llevan el número de la plantilla: el ADR ya lleva el suyo.
+#let render-blocks(blocks, level, numbered: true) = {
   for b in blocks {
     if b.type == "paragraph" { par(runs(b.content)) }
     else if b.type == "list" { render-list(b) }
@@ -137,8 +141,9 @@
     else if b.type == "code" { render-code(b) }
     else if b.type == "figure" { render-figure(b) }
     else if b.type == "subsection" {
-      heading(level: level + 1, text(b.title))
-      render-blocks(b.blocks, level + 1)
+      if numbered { heading(level: level + 1, text(b.title)) }
+      else { heading(level: level + 1, numbering: none, text(b.title)) }
+      render-blocks(b.blocks, level + 1, numbered: numbered)
     }
   }
 }
@@ -192,4 +197,8 @@
 #for section in doc.sections {
   heading(level: 1, text(section.title))
   render-blocks(section.blocks, 1)
+  for adr in section.at("decisions", default: ()) {
+    heading(level: 2, numbering: none, text(adr.title))
+    render-blocks(adr.blocks, 2, numbered: false)
+  }
 }
