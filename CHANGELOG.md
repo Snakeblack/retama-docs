@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- El PSA, con la clave psa: la arquitectura de negocio, de aplicaciones, de datos y de infraestructura, las integraciones, cómo colaboran las piezas, las tecnologías, los patrones y los estándares, las decisiones de arquitectura del proyecto y el glosario; sus diagramas son figuras PNG ya hechas (m3e-psa)
+
 ## [0.11.0] - 2026-12-09
 
 ### Added
