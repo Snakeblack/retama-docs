@@ -140,11 +140,23 @@ function pinnedActionRefs(lines: string[]): string[] {
   return refs;
 }
 
-function checkoutsWithoutPersistedCredentials(lines: string[]): { checkouts: number; withoutPersist: number } {
-  return {
-    checkouts: lines.filter((line) => /uses:\s*actions\/checkout@/.test(withoutComment(line))).length,
-    withoutPersist: lines.filter((line) => /^\s*persist-credentials:\s*false$/.test(withoutComment(line))).length,
-  };
+// Devuelve las líneas de los checkouts cuyo paso no lleva `persist-credentials: false`.
+function checkoutsWithoutPersistedCredentials(lines: string[]): number[] {
+  const missing: number[] = [];
+  lines.forEach((line, index) => {
+    if (!/uses:\s*actions\/checkout@/.test(withoutComment(line))) return;
+    let start = index;
+    while (start > 0 && !/^\s*-\s/.test(lines[start] ?? '')) start -= 1;
+    const step = indentOf(lines[start] ?? '');
+    let end = start + 1;
+    while (end < lines.length && (withoutComment(lines[end] ?? '') === '' || indentOf(lines[end] ?? '') > step))
+      end += 1;
+    const persisted = lines
+      .slice(start, end)
+      .some((stepLine) => /^\s*persist-credentials:\s*false$/.test(withoutComment(stepLine)));
+    if (!persisted) missing.push(index + 1);
+  });
+  return missing;
 }
 
 // Devuelve, para cada clave `permissions:`, su sangría y lo que concede: el valor en línea o las líneas del bloque.
@@ -251,10 +263,30 @@ describe('workflows de GitHub Actions', () => {
     }
   });
 
+  test('persist-credentials se comprueba en el paso de cada checkout', () => {
+    const lines = [
+      'steps:',
+      '  - uses: actions/checkout@abc',
+      '    with:',
+      '      repository: a/b',
+      '  - name: Otro checkout',
+      '    uses: actions/checkout@abc # v1',
+      '    with:',
+      '      # sin credencial',
+      '      persist-credentials: false',
+      '      persist-credentials: false',
+    ];
+    assert.deepEqual(checkoutsWithoutPersistedCredentials(lines), [2]);
+  });
+
   test('checkout no deja la credencial en el repositorio clonado', () => {
     for (const { name, lines } of workflows) {
-      const { checkouts, withoutPersist } = checkoutsWithoutPersistedCredentials(lines);
-      assert.equal(withoutPersist, checkouts, `${name}: cada checkout necesita persist-credentials: false`);
+      const missing = checkoutsWithoutPersistedCredentials(lines);
+      assert.deepEqual(
+        missing,
+        [],
+        `${name}: el checkout de las líneas ${missing.join(', ')} no lleva persist-credentials: false`,
+      );
     }
   });
 });
@@ -327,8 +359,12 @@ describe('workflows de ejemplo para los proyectos', () => {
 
   test('checkout no deja la credencial en el repositorio clonado', () => {
     for (const { name, lines } of examples) {
-      const { checkouts, withoutPersist } = checkoutsWithoutPersistedCredentials(lines);
-      assert.equal(withoutPersist, checkouts, `${name}: cada checkout necesita persist-credentials: false`);
+      const missing = checkoutsWithoutPersistedCredentials(lines);
+      assert.deepEqual(
+        missing,
+        [],
+        `${name}: el checkout de las líneas ${missing.join(', ')} no lleva persist-credentials: false`,
+      );
     }
   });
 
