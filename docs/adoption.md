@@ -199,12 +199,13 @@ el código que publica recibe la credencial (ADR 0004 y 0005).
 
 Antes de fijarlo, comprueba en el clon que es el commit del tag y que está en `main`. GitHub puede servir por el
 repositorio de retama-docs commits que solo existen en un fork, y un commit que no cumple las dos cosas no se adopta.
-Las dos últimas órdenes tienen que imprimir su línea:
+La orden tiene que imprimir las dos líneas. Si falla el `fetch`, por ejemplo porque el clon ya tiene otro tag
+`vX.Y.Z`, no imprime ninguna:
 
 ```sh
-git -C ../retama-docs fetch origin main tag vX.Y.Z
-test "$(git -C ../retama-docs rev-parse 'vX.Y.Z^{commit}')" = <commit> && echo "es el del tag"
-git -C ../retama-docs merge-base --is-ancestor <commit> origin/main && echo "está en main"
+git -C ../retama-docs fetch origin main tag vX.Y.Z &&
+  test "$(git -C ../retama-docs rev-parse 'vX.Y.Z^{commit}')" = <commit> && echo "es el del tag" &&
+  git -C ../retama-docs merge-base --is-ancestor <commit> origin/main && echo "está en main"
 ```
 
 ## Adoptar otra versión
