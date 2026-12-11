@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+- La traducción de los ADR ya no se rompe con una subsección titulada como una propiedad de Object (constructor, __proto__) ni confunde un número de más de cuatro cifras con un ADR; el test de los workflows comprueba persist-credentials: false en cada checkout; la guía de adopción encadena las órdenes que comprueban el commit adoptado, y .gitignore cubre credentials*.json, *.p12 y *.pfx (m3-audit-hardening)
+
 ## [0.12.1] - 2026-12-11
 
 ### Changed
