@@ -1,0 +1,329 @@
+{
+  "schema": "idd-state/v1",
+  "change": "adr-hardening",
+  "mode": "idd",
+  "status": "abandoned",
+  "intent": {
+    "request": "ok (al cambio pequeño con las notas de endurecimiento baratas: Object.hasOwn en la traducción de los ADR, el límite en «ADR 0012», los patrones de .gitignore, persist-credentials por paso, && en las órdenes de la guía y la función de aptitud del ADR 4)",
+    "requested_at": "2026-12-11T14:37:08.060Z",
+    "kind": "bug",
+    "summary": "La traducción de los ADR ya no se rompe con una subsección titulada como una propiedad de Object (constructor, __proto__) y no confunde un número de más de cuatro cifras con un ADR; el test de los ejemplos comprueba persist-credentials: false en cada checkout; la guía encadena las órdenes que comprueban el commit adoptado; .gitignore cubre más ficheros de credenciales, y la función de aptitud del ADR 4 pide la comprobación de tag y main",
+    "acceptance": "Un ADR con una subsección «constructor» genera su documento con ese título; «ADR 00012» sale como lo diga el usuario; un checkout de los ejemplos sin persist-credentials: false hace fallar el test aunque otro paso lo lleve dos veces; la orden de la guía no imprime nada si falla el fetch; .gitignore ignora credentials*.json, *.p12 y *.pfx; pnpm lint, typecheck y test pasan"
+  },
+  "facts": {
+    "open": [
+      "Una mención con más de cuatro cifras, como «ADR 00012», ¿se deja tal cual, porque los ADR de ospec tienen cuatro cifras y no es la referencia a uno (recomendado), o se le quitan los ceros y sale «ADR 12»?",
+      "La función de aptitud del ADR 4 dice «Al adoptar una versión, se revisa que el proyecto fija el commit completo». ¿Se cambia en el propio ADR por «…que el proyecto fija el commit completo del tag de la versión y que ese commit está en main» (recomendado, sin ADR nuevo), o se deja como está?"
+    ]
+  },
+  "plan": {
+    "paths": [
+      ".gitignore",
+      "docs/adoption.md",
+      "docs/architecture/decisions/0004-pinned-tool-without-own-service.md",
+      "src/compose/adr.ts",
+      "test/compose/compose.test.ts",
+      "test/repository.test.ts"
+    ],
+    "work_units": 1,
+    "decision": false,
+    "operations": []
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 162
+    },
+    {
+      "id": "bug-fix",
+      "reason": "the intent is a bug fix",
+      "source": "declaration",
+      "recorded_turn": 162
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0004",
+      "source": "declaration",
+      "recorded_turn": 162
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0004",
+      "impact": "amends",
+      "reason": "La función de aptitud pasa a pedir que el commit fijado sea el del tag de la versión y esté en main, como ya pide la guía de adopción desde v0.6.1",
+      "record": "docs/architecture/decisions/0004-pinned-tool-without-own-service.md"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-3"
+      ]
+    },
+    {
+      "id": "repro-test",
+      "signal": "bug-fix",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "pending",
+      "evidence": []
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 162,
+      "answer": "ambos recomendados: «ADR 00012» se deja tal cual; la función de aptitud del ADR 4 se cambia en el propio ADR por «…que el proyecto fija el commit completo del tag de la versión y que ese commit está en main», sin ADR nuevo",
+      "source": "user",
+      "resolved_at": "2026-12-11T14:42:36.309Z",
+      "resolved_turn": 163
+    },
+    {
+      "id": "adr-amend-or-contradict",
+      "status": "resolved",
+      "reason": "ADR 0004 amends: La función de aptitud pasa a pedir que el commit fijado sea el del tag de la versión y esté en main, como ya pide la guía de adopción desde v0.6.1",
+      "opened_turn": 162,
+      "answer": "ambos recomendados (la recomendación era cambiar la función de aptitud en el propio ADR 4, sin ADR nuevo)",
+      "source": "user",
+      "resolved_at": "2026-12-11T14:42:52.867Z",
+      "resolved_turn": 163
+    },
+    {
+      "id": "user-decision",
+      "status": "resolved",
+      "reason": "ospec no deja reescribir un ADR aceptado. Para la función de aptitud del ADR 4: ¿se deja como está (recomendado; el ADR nuevo llega cuando se decida el gap de los commits fijados) o se escribe ahora un ADR nuevo que modifica el ADR 4?",
+      "opened_turn": 163,
+      "answer": "dejalo como esta",
+      "source": "user",
+      "resolved_at": "2026-12-11T18:00:29.647Z",
+      "resolved_turn": 165
+    },
+    {
+      "id": "abandon",
+      "status": "resolved",
+      "reason": "ADR 0004 quedó registrado con impacto amends apuntando a sí mismo antes de que el usuario decidiera dejarlo como está; ospec no permite bajar un impacto amends, cambiar su --record ni retraer adr-or-quality-attribute, así que este cambio no puede cerrarse y se reabre limpio sin enmendar el ADR 0004",
+      "opened_turn": 165,
+      "answer": "1",
+      "source": "user",
+      "resolved_at": "2026-12-11T18:10:25.961Z",
+      "resolved_turn": 166
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "repro-run-pair",
+      "obligation": "repro-test",
+      "recorded_at": "2026-12-11T14:43:22.998Z",
+      "detail": {
+        "red": "run-1",
+        "green": "run-2",
+        "counterproof": [
+          "run-3",
+          "run-4"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-11T14:44:48.326Z",
+      "detail": {
+        "tree": "sha256:27a5145ad6bf2ca671d2a388f6a6a49b69181bf1e1a517c4f3053ed3f3aa3944",
+        "runs": [
+          "run-8",
+          "run-9",
+          "run-10"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-11T18:01:00.132Z",
+      "detail": {
+        "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+        "runs": [
+          "run-11",
+          "run-12",
+          "run-13"
+        ]
+      }
+    }
+  ],
+  "base": "562e4e65b42486aaa50dc2eb40330067a9fd93c3",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "repro-test",
+      "command": "node --test --test-name-pattern='cuatro cifras|propiedad de Object' test/compose/compose.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:0d4eb98ff8d68459a25d9b3a0f6909ca2b6134d91bdc815b3a5307b0da5804ac",
+      "tree": "sha256:6c811245776ffefcf024128095715494566a7b6a71209e71a6804a4dbfdc4f86",
+      "recorded_at": "2026-12-11T14:43:05.491Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "repro-test",
+      "command": "node --test --test-name-pattern='cuatro cifras|propiedad de Object' test/compose/compose.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:029ad4fe4d8f41f8a44c7eb946522f48eb603661cd4203056756217453efaf76",
+      "tree": "sha256:d59c2fe1b210ac09df9693e7980e7251700036f3875721af143f7386fef920df",
+      "recorded_at": "2026-12-11T14:43:22.998Z",
+      "tests": 2,
+      "tests_passed": 2,
+      "tests_skipped": 0,
+      "counterproof": [
+        "run-3",
+        "run-4"
+      ]
+    },
+    {
+      "id": "run-3",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "562e4e65b42486aaa50dc2eb40330067a9fd93c3",
+      "mount": "sha256:fcb4f0d01ea9bf7e915ea5725e87e45356421df8c8d0da49bc7ac389b82b78d2",
+      "command": "node --test --test-name-pattern='cuatro cifras|propiedad de Object' test/compose/compose.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:8d7255ff45caafc99cf05b19cc29f592f7f30f1b40768f58340b1853e8079e1f",
+      "tree": "sha256:d59c2fe1b210ac09df9693e7980e7251700036f3875721af143f7386fef920df",
+      "recorded_at": "2026-12-11T14:43:22.998Z"
+    },
+    {
+      "id": "run-4",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "562e4e65b42486aaa50dc2eb40330067a9fd93c3",
+      "mount": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "control": true,
+      "command": "node --test --test-name-pattern='cuatro cifras|propiedad de Object' test/compose/compose.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:efdd27f4f9209a8ea70410769a3f3c4edc3c0f571a9a6a518c97560d6b5de37e",
+      "tree": "sha256:d59c2fe1b210ac09df9693e7980e7251700036f3875721af143f7386fef920df",
+      "recorded_at": "2026-12-11T14:43:22.998Z",
+      "tests": 1,
+      "tests_passed": 1,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-5",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 1,
+      "output_sha256": "sha256:ec84da629aa9bc8b2b92ae80177b8712485c390f507cddfd61e59933af60bfd6",
+      "tree": "sha256:1863be2e7307f3b7829b270bafa39882c83f396affac234284427806c7b9f96f",
+      "recorded_at": "2026-12-11T14:44:30.262Z"
+    },
+    {
+      "id": "run-6",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:1863be2e7307f3b7829b270bafa39882c83f396affac234284427806c7b9f96f",
+      "recorded_at": "2026-12-11T14:44:30.262Z"
+    },
+    {
+      "id": "run-7",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:6c2cbd0a12c540c4dd5b0d78ce8147e6825f972eca4b97446465a8523a4fed62",
+      "tree": "sha256:1863be2e7307f3b7829b270bafa39882c83f396affac234284427806c7b9f96f",
+      "recorded_at": "2026-12-11T14:44:30.262Z",
+      "tests": 253,
+      "tests_passed": 253,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-8",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:6c9a167a3ea577a803167185ddde54b05ae01058f3985230d14fb57ad4bbe97a",
+      "tree": "sha256:27a5145ad6bf2ca671d2a388f6a6a49b69181bf1e1a517c4f3053ed3f3aa3944",
+      "recorded_at": "2026-12-11T14:44:48.326Z"
+    },
+    {
+      "id": "run-9",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:27a5145ad6bf2ca671d2a388f6a6a49b69181bf1e1a517c4f3053ed3f3aa3944",
+      "recorded_at": "2026-12-11T14:44:48.326Z"
+    },
+    {
+      "id": "run-10",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:c950ae96b092a6e2e2e3c8c20fb00063a7226f7a6d489bb35bb4d42017d8e2f6",
+      "tree": "sha256:27a5145ad6bf2ca671d2a388f6a6a49b69181bf1e1a517c4f3053ed3f3aa3944",
+      "recorded_at": "2026-12-11T14:44:48.326Z",
+      "tests": 253,
+      "tests_passed": 253,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-11",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:6c9a167a3ea577a803167185ddde54b05ae01058f3985230d14fb57ad4bbe97a",
+      "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+      "recorded_at": "2026-12-11T18:01:00.132Z"
+    },
+    {
+      "id": "run-12",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+      "recorded_at": "2026-12-11T18:01:00.132Z"
+    },
+    {
+      "id": "run-13",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:6404a920da13eae5a07364295bb7c29b2985914632655a8beeb815413899dc10",
+      "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+      "recorded_at": "2026-12-11T18:01:00.132Z",
+      "tests": 253,
+      "tests_passed": 253,
+      "tests_skipped": 0
+    }
+  ],
+  "abandoned": {
+    "at": "2026-12-11T18:10:25.961Z",
+    "reason": "ADR 0004 quedó registrado con impacto amends apuntando a sí mismo antes de que el usuario decidiera dejarlo como está; ospec no permite bajar un impacto amends, cambiar su --record ni retraer adr-or-quality-attribute, así que este cambio no puede cerrarse y se reabre limpio sin enmendar el ADR 0004"
+  }
+}

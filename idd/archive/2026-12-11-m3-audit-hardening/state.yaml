@@ -1,0 +1,232 @@
+{
+  "schema": "idd-state/v1",
+  "change": "m3-audit-hardening",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "1 (abandonar adr-hardening y reabrirlo limpio sin cambiar el ADR 4, tras ok al cambio pequeño con las notas de endurecimiento baratas)",
+    "requested_at": "2026-12-11T18:11:07.943Z",
+    "kind": "bug",
+    "summary": "La traducción de los ADR ya no se rompe con una subsección titulada como una propiedad de Object (constructor, __proto__) ni confunde un número de más de cuatro cifras con un ADR; el test de los workflows comprueba persist-credentials: false en cada checkout; la guía de adopción encadena las órdenes que comprueban el commit adoptado, y .gitignore cubre credentials*.json, *.p12 y *.pfx",
+    "acceptance": "Un ADR con una subsección «constructor» o «__proto__» genera su documento con ese título; «ADR 00012» se deja tal cual; un checkout de los workflows sin persist-credentials: false hace fallar el test aunque otro paso lo lleve dos veces; la orden de la guía no imprime nada si falla el fetch; .gitignore ignora credentials*.json, *.p12 y *.pfx; pnpm lint, typecheck y test pasan"
+  },
+  "facts": {
+    "basis": "El usuario ya resolvió los dos hechos abiertos antes de reabrir el cambio (en adr-hardening): «ADR 00012» se deja tal cual y la función de aptitud del ADR 4 queda como está; el resto queda fijado por el código, los tests existentes y la guía de adopción"
+  },
+  "plan": {
+    "paths": [
+      ".gitignore",
+      "docs/adoption.md",
+      "src/compose/adr.ts",
+      "test/compose/compose.test.ts",
+      "test/repository.test.ts"
+    ],
+    "work_units": 1,
+    "decision": false,
+    "operations": []
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 166
+    },
+    {
+      "id": "bug-fix",
+      "reason": "the intent is a bug fix",
+      "source": "declaration",
+      "recorded_turn": 166
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0004",
+      "source": "declaration",
+      "recorded_turn": 166
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0004",
+      "impact": "conforms",
+      "reason": "La guía de adopción encadena con && la comprobación del commit fijado conforme al ADR 0004; su función de aptitud queda sin cambios por decisión del usuario"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    },
+    {
+      "id": "repro-test",
+      "signal": "bug-fix",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-3"
+      ]
+    }
+  ],
+  "gates": [],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "repro-run-pair",
+      "obligation": "repro-test",
+      "recorded_at": "2026-12-11T18:11:34.979Z",
+      "detail": {
+        "red": "run-1",
+        "green": "run-2",
+        "counterproof": [
+          "run-3",
+          "run-4"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-11T18:11:48.610Z",
+      "detail": {
+        "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+        "runs": [
+          "run-5",
+          "run-6",
+          "run-7"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-11T18:11:48.610Z",
+      "detail": {
+        "refs": [
+          "adr:0004 conforms"
+        ],
+        "records": [],
+        "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+        "fitness": [
+          "run-8"
+        ]
+      }
+    }
+  ],
+  "base": "562e4e65b42486aaa50dc2eb40330067a9fd93c3",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "repro-test",
+      "command": "node --test --test-name-pattern='cuatro cifras|propiedad de Object' test/compose/compose.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:6ee733bc0ec264afe0a35bfe60e02d10640e85134fb84a946bc5dfa49a3d387c",
+      "tree": "sha256:41a5fa4b6668201218f44c97bbfb9dacc522b83dea539a378723911c023c821f",
+      "recorded_at": "2026-12-11T18:11:16.682Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "repro-test",
+      "command": "node --test --test-name-pattern='cuatro cifras|propiedad de Object' test/compose/compose.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:1daee253d667a7c8c4a786102ed58cdabf5d7e4c2754c722c4c14dc74cef8b45",
+      "tree": "sha256:7574688dab73a8966e1267d81a8f5fd8db7f61c3b05d4ec2995e71ef4354b6d6",
+      "recorded_at": "2026-12-11T18:11:34.979Z",
+      "tests": 2,
+      "tests_passed": 2,
+      "tests_skipped": 0,
+      "counterproof": [
+        "run-3",
+        "run-4"
+      ]
+    },
+    {
+      "id": "run-3",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "562e4e65b42486aaa50dc2eb40330067a9fd93c3",
+      "mount": "sha256:6a72dcc83a35ede2429b26353b21c869f82f3e42bde8fb87522075c51d19b5cd",
+      "command": "node --test --test-name-pattern='cuatro cifras|propiedad de Object' test/compose/compose.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:724b93e9cbb964d00d3ed8f65a8d90d039471815ef20122e2f61fc9059379cbf",
+      "tree": "sha256:7574688dab73a8966e1267d81a8f5fd8db7f61c3b05d4ec2995e71ef4354b6d6",
+      "recorded_at": "2026-12-11T18:11:34.979Z"
+    },
+    {
+      "id": "run-4",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "562e4e65b42486aaa50dc2eb40330067a9fd93c3",
+      "mount": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "control": true,
+      "command": "node --test --test-name-pattern='cuatro cifras|propiedad de Object' test/compose/compose.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:aadaeb6f52fc16351c06cfc4aa97414b783a1585dee3a5e5bb75390fc484934b",
+      "tree": "sha256:7574688dab73a8966e1267d81a8f5fd8db7f61c3b05d4ec2995e71ef4354b6d6",
+      "recorded_at": "2026-12-11T18:11:34.979Z",
+      "tests": 1,
+      "tests_passed": 1,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-5",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:df8dc6d743116b51a37ce2efde10c1ecb834056f5d9a0231645b5ee42dbb029f",
+      "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+      "recorded_at": "2026-12-11T18:11:48.610Z"
+    },
+    {
+      "id": "run-6",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+      "recorded_at": "2026-12-11T18:11:48.610Z"
+    },
+    {
+      "id": "run-7",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:ce490ddbd9f6dcef0df3691f9cff4ed82a93479265d49aee1ce7be4c9e6e8840",
+      "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+      "recorded_at": "2026-12-11T18:11:48.610Z",
+      "tests": 253,
+      "tests_passed": 253,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-8",
+      "purpose": "fitness",
+      "ref": "adr:0004",
+      "command": "node --test \"test/render/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:f7246439172cc85460073ad6711d380ce044531554fbdca055077de3fc1ffdde",
+      "tree": "sha256:9f51b43d240f5971506b53f8d6daba11572ebe29f615c6dd95363b355960d0e0",
+      "recorded_at": "2026-12-11T18:11:48.610Z",
+      "tests": 45,
+      "tests_passed": 45,
+      "tests_skipped": 0
+    }
+  ],
+  "closed_at": "2026-12-11T18:11:48.663Z"
+}
