@@ -10,7 +10,7 @@ import { longDate } from '../render/dates.ts';
 export const ADR_ID = /^adr\.(\d{4})$/;
 
 const TITLE = /^\d{4}\.\s+(.+)$/;
-const MENTION = /\bADRs?\s+\d{4}(?:(?:\s*,\s*|\s+[yoeu]\s+)\d{4})*/g;
+const MENTION = /\bADRs?\s+\d{4}(?!\d)(?:(?:\s*,\s*|\s+[yoeu]\s+)\d{4}(?!\d))*/g;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const NUMBERS = /^\d{4}(?:\s*,\s*\d{4})*$/;
 const SUPERSEDED = /^superseded\s+by\s+(\d{4})$/i;
@@ -146,7 +146,7 @@ function blocks(list: Block[], place: Place): Block[] {
           ...(block.caption !== undefined ? { caption: withoutZeros(block.caption) } : {}),
         };
       default: {
-        const known = place.top ? HEADINGS[block.title] : undefined;
+        const known = place.top && Object.hasOwn(HEADINGS, block.title) ? HEADINGS[block.title] : undefined;
         return {
           ...block,
           title: known ?? withoutZeros(block.title),
