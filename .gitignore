@@ -5,6 +5,9 @@ node_modules/
 .dev.vars
 *.pem
 *.key
+*.p12
+*.pfx
+credentials*.json
 .claude/settings.local.json
 
 # Auditorías de seguridad locales y PDF generados en local, que pueden llevar contenido real de un cliente
