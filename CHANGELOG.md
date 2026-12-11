@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+- El roadmap apunta lo que dejó abierto la auditoría de M3: la comprobación de los commits fijados, la revisión del snapshot.yml de cada proyecto y la ventana entre la revisión local y la primera publicación, y añade a la credencial sin atar a la rama que en un repositorio privado de una cuenta personal todo colaborador tiene escritura (roadmap-m3-audit)
+
 ## [0.12.0] - 2026-12-10
 
 ### Added

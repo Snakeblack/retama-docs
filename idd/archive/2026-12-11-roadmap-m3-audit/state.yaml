@@ -1,0 +1,96 @@
+{
+  "schema": "idd-state/v1",
+  "change": "roadmap-m3-audit",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "todas las recomendadas",
+    "requested_at": "2026-12-11T12:24:11.509Z",
+    "kind": "docs",
+    "summary": "El roadmap apunta lo que dejó abierto la auditoría de M3: la comprobación de los commits fijados, la revisión del snapshot.yml de cada proyecto y la ventana entre la revisión local y la primera publicación, y añade a la credencial sin atar a la rama que en un repositorio privado de una cuenta personal todo colaborador tiene escritura",
+    "acceptance": "docs/roadmap.md lista en Gaps abiertos los tres puntos abiertos de la auditoría de M3, con su efecto y cómo se cierran, y la decisión aplazada de la credencial dice que en un repositorio privado de una cuenta personal no hay colaboradores de solo lectura; ningún texto nombra repositorios privados; pnpm lint, typecheck y test pasan"
+  },
+  "facts": {
+    "basis": "El usuario aprobó la recomendación de apuntar en el roadmap las pistas needs_validation y la zona aplazada de la auditoría run-3; su contenido sale de los registros verificados de esa auditoría y de la documentación de GitHub sobre los permisos en repositorios de una cuenta personal. Las notas de endurecimiento quedan fuera de este cambio hasta que el usuario elija."
+  },
+  "plan": {
+    "paths": [
+      "docs/roadmap.md"
+    ],
+    "work_units": 1,
+    "decision": false,
+    "operations": []
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 159
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    }
+  ],
+  "gates": [],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-11T12:24:59.002Z",
+      "detail": {
+        "tree": "sha256:8f932f911e7096b9d9dca5aa42833c0d86251162d92f3e7a0275a551e4974280",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    }
+  ],
+  "base": "99b0b34c68512ac38165ef9ff15ee75925033a5e",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:df8dc6d743116b51a37ce2efde10c1ecb834056f5d9a0231645b5ee42dbb029f",
+      "tree": "sha256:8f932f911e7096b9d9dca5aa42833c0d86251162d92f3e7a0275a551e4974280",
+      "recorded_at": "2026-12-11T12:24:59.002Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:8f932f911e7096b9d9dca5aa42833c0d86251162d92f3e7a0275a551e4974280",
+      "recorded_at": "2026-12-11T12:24:59.002Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:cfe0d597396808af6a520a56fc9658ee8c0327864508dbf609348dd59eed5f6c",
+      "tree": "sha256:8f932f911e7096b9d9dca5aa42833c0d86251162d92f3e7a0275a551e4974280",
+      "recorded_at": "2026-12-11T12:24:59.002Z",
+      "tests": 251,
+      "tests_passed": 251,
+      "tests_skipped": 0
+    }
+  ],
+  "closed_at": "2026-12-11T12:25:07.981Z"
+}
