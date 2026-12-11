@@ -635,6 +635,13 @@ describe('los ADR en el PSA', () => {
       withoutZeros('ADR 12, ADR-0005, adr.0005, el año 2026 y la ADR 0005'),
       'ADR 12, ADR-0005, adr.0005, el año 2026 y la ADR 5',
     );
+    assert.equal(withoutZeros('ADR 00012, ADRs 0001 y 00020, ADR 10001'), 'ADR 00012, ADRs 1 y 00020, ADR 10001');
+  });
+
+  test('una subsección con el nombre de una propiedad de Object conserva su título', () => {
+    const odd = [subsection('constructor', paragraph('a')), subsection('__proto__', paragraph('b'))];
+    const [adr] = composeAdr({ 'adr.0008': { title: '0008. Nombres raros', blocks: odd } });
+    assert.deepEqual(adr, { id: 'adr.0008', title: 'ADR 8. Nombres raros', blocks: odd });
   });
 
   test('no cambia el número de bloques, elementos ni tramos, para que los fallos señalen su sitio', () => {
