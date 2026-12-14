@@ -128,9 +128,10 @@ con una CPU y un límite de 15 minutos por job:
 
 - `generate` exporta el contenido con ospec, valida el contenido y el fichero de versiones, crea y comprueba los PDF y
   los pasa a `publish` en un artefacto que dura 1 día. No recibe la credencial.
-- `publish` descarga primero el artefacto, fuera del workspace, y después retama-docs. No hace checkout del proyecto
-  ni ejecuta ospec ni Typst, y vuelve a validar el artefacto antes de enviar el primer documento. La credencial solo
-  llega a su último paso.
+- `publish` descarga primero el artefacto, fuera del workspace, y después `docs/client/versions.json`, el único fichero
+  del proyecto que lee, y retama-docs. No ejecuta ospec, Typst ni nada del proyecto. Antes de enviar el primer documento
+  vuelve a validar el artefacto y comprueba que trae los documentos que declara ese fichero, ni uno más ni uno menos,
+  con su versión y sus cambios. La credencial solo llega a su último paso.
 
 Si la publicación se corta, vuelve a lanzar el job `publish` de esa ejecución: publica lo que falta y no duplica
 versiones. Pasado 1 día, el artefacto ya no existe: repite la ejecución entera con «Re-run all jobs», que vuelve a
@@ -144,13 +145,14 @@ Al adaptar los workflows, mantén estas condiciones, que las pruebas de retama-d
 y 0005):
 
 - Cada action, ospec y retama-docs van fijados por el commit completo, nunca por una rama o una etiqueta.
-- Los workflows solo piden `contents: read`, y `publish` no pide ningún permiso. Cada checkout lleva
-  `persist-credentials: false`.
+- Los workflows solo piden `contents: read`. Cada checkout lleva `persist-credentials: false`.
 - La credencial va solo en el `env` del paso que publica: ni en el job, ni en el workflow, ni en `generate`.
 - El artefacto dura 1 día, y `documents-check.yml` no guarda ninguno.
 - ospec escribe el contenido en `$RUNNER_TEMP/content.json` y el artefacto solo sube `$RUNNER_TEMP/documents`, así que
-  el contenido exportado no va en él. `publish` lo descarga en su primer paso en `${{ runner.temp }}/documents` y no
-  hace checkout del proyecto.
+  el contenido exportado no va en él. `publish` lo descarga en su primer paso en `${{ runner.temp }}/documents`.
+- `publish` toma `docs/client/versions.json` con su propio checkout, en el commit que lanzó la ejecución, y nunca de
+  `generate` ni del artefacto. Ese checkout no lleva `ref` y solo descarga ese fichero, con `sparse-checkout` y
+  `sparse-checkout-cone-mode: false`.
 - Ningún `run` lleva expresiones `${{ }}`.
 - Cada `setup-node` lleva `package-manager-cache: false`, para que no use una caché que dependa del proyecto.
 - La concurrencia de `documents.yml` va por rama y no cancela ninguna ejecución (`queue: max`).
@@ -177,9 +179,10 @@ Además del paso que publica, pueden usar la credencial:
   repositorio, también desde una rama que nadie ha revisado, y el `if` de los jobs no lo impide porque esa rama puede
   cambiar el workflow. Da ese permiso solo a quien puede publicar en nombre del proyecto. Atar la credencial a la rama
   de integración es una [decisión aplazada](roadmap.md#decisiones-aplazadas).
-- El workflow del avance, `snapshot.yml`, que recibe la misma credencial. Tiene que cumplir lo mismo que `publish`: la
-  credencial solo en el `env` del paso que publica, en un job con `permissions: {}` que no hace checkout del proyecto ni
-  ejecuta ospec ni nada del proyecto. Si no lo cumple, separar los jobs de `documents.yml` no protege la credencial.
+- El workflow del avance, `snapshot.yml`, que recibe la misma credencial. La credencial va solo en el `env` del paso que
+  publica, en un job con `permissions: {}` que no hace checkout del proyecto ni ejecuta ospec ni nada del proyecto. El
+  permiso de lectura y el checkout de `publish` son solo para el fichero de versiones, que el avance no usa. Si
+  `snapshot.yml` no lo cumple, separar los jobs de `documents.yml` no protege la credencial.
 - En un repositorio privado, los workflows de los PR de forks, si se activan. En Settings → Actions → General, deja
   desactivada «Run workflows from fork pull requests» o, si la activas, deja desactivadas «Send write tokens to
   workflows from pull requests» y «Send secrets to workflows from pull requests» y activa «Require approval for fork

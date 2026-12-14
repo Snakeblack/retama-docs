@@ -22,8 +22,9 @@ En el CI de un proyecto, una publicación sigue estos pasos:
 1. En el job sin credencial, ospec exporta el contenido. retama-docs lo valida junto con el fichero de versiones,
    compone los documentos, crea los PDF y los comprueba. Si todos son válidos, los guarda con su manifiesto en un
    artefacto de 1 día.
-2. En el job con credencial, retama-docs vuelve a validar el artefacto, sin fiarse de él, y publica los documentos. Este
-   job no ejecuta ospec ni Typst.
+2. En el job con credencial, retama-docs vuelve a validar el artefacto, sin fiarse de él, lo compara con el fichero de
+   versiones, que este job toma del repositorio del proyecto, y publica los documentos. Este job no ejecuta ospec ni
+   Typst.
 
 Los dos jobs están en el workflow de ejemplo `examples/documents.yml`, y `examples/documents-check.yml` genera los
 documentos en cada PR sin guardarlos. La [guía de adopción](../adoption.md) explica cómo los copia un proyecto, dónde
@@ -40,8 +41,8 @@ Lo que queda fuera está en [el alcance funcional](../product/functional-scope.m
 | `src/input/` | Lee los JSON de entrada, con un tamaño máximo y sin claves repetidas, y da sus fallos sin copiar ningún valor |
 | `src/compose/` | Elige las secciones permitidas de cada documento, su orden y sus títulos |
 | `src/render/` | Descarga y comprueba Typst, comprueba que las fuentes tienen cada carácter, crea los PDF en PDF/UA-1 y los valida |
-| `src/artifact/` | Define el manifiesto del artefacto, que pasa del job que genera al que publica |
-| `src/publish/` | Valida el artefacto y lo envía al área de clientes |
+| `src/artifact/` | Define el manifiesto del artefacto, que pasa del job que genera al que publica, y el catálogo: la clave, el título, el resumen y la posición de cada documento |
+| `src/publish/` | Valida el artefacto, lo compara con el catálogo y con el fichero de versiones, y lo envía al área de clientes |
 | `src/generate.ts`, `src/publish.ts` | Son las entradas de los dos jobs. La de publicación no puede cargar `compose` ni `render`, ni lanzar procesos |
 | `templates/`, `fonts/` | La plantilla de Retama y las fuentes, Stack Sans y JetBrains Mono, con sus licencias |
 | `contracts/` | Los esquemas, la documentación y los ejemplos de cada versión de los contratos |
@@ -215,24 +216,28 @@ nota al pie para que se lea impresa. Sus tokens están al principio de `template
 ### Publicación
 
 ```text
-RETAMA_PUBLISHER=<credencial> node src/publish.ts --artifact <carpeta>
+RETAMA_PUBLISHER=<credencial> node src/publish.ts --artifact <carpeta> --versions <fichero>
 ```
 
-La credencial de publicación del proyecto solo llega en la variable de entorno `RETAMA_PUBLISHER`. El comando la lee
-una vez y la borra del entorno del proceso. No tiene más opciones: la dirección de la API está en el código, y solo
-las pruebas la cambian para usar el servidor simulado. La entrada carga solo `src/publish/`, `src/artifact/`,
-`src/input/` y `src/versions/`, nunca `compose` ni `render`, y no lanza procesos (ADR 0005). En este orden:
+La credencial de publicación del proyecto solo llega en la variable de entorno `RETAMA_PUBLISHER`. El comando la lee una
+vez y la borra del entorno del proceso. Las dos opciones son obligatorias y no hay más: la dirección de la API está en
+el código, y solo las pruebas la cambian para usar el servidor simulado. La entrada carga solo `src/publish/`,
+`src/artifact/`, `src/input/` y `src/versions/`, nunca `compose` ni `render`, y no lanza procesos (ADR 0005). En este
+orden:
 
 1. Valida el artefacto sin fiarse de él. La carpeta solo puede tener `manifest.json` y los PDF que lista, y cada uno
    tiene que ser un fichero normal: un fichero de más, una carpeta o un enlace simbólico detienen la publicación. El
    manifiesto ocupa 1 MiB como mucho y cumple los límites de la API. Cada PDF tiene el tamaño y el SHA-256 de su
-   entrada y empieza como un PDF. Los mensajes no copian ningún valor ni nombre de fichero del artefacto, y el
-   manifiesto no se compara con el fichero de versiones del proyecto. El SHA-256 de cada entrada lo escribe el mismo
-   job que crea los PDF: prueba que el artefacto llega entero, no quién lo hizo, así que lo publicado es tan fiable
-   como el job que genera.
-2. Comprueba, sin mostrarla, que la credencial tiene de 1 a 4096 caracteres ASCII visibles, sin espacios. Si falla
-   esta comprobación o la anterior, no envía nada.
-3. Envía los documentos de uno en uno, en el orden del manifiesto, y escribe una línea por cada uno. Cada respuesta se
+   entrada y empieza como un PDF. Los mensajes no copian ningún valor ni nombre de fichero del artefacto.
+2. Valida el fichero de versiones y compara el manifiesto con él y con el catálogo de retama-docs. El artefacto tiene
+   que traer los documentos que declara el proyecto, ni uno más ni uno menos, con el título, el resumen y la posición
+   del catálogo y con la versión y los cambios declarados, iguales y en el mismo orden. El fichero de versiones llega
+   con un checkout propio del job que publica, en el commit que lanzó la ejecución, porque el que pasa por el job que
+   genera no prueba nada. Así ese job no puede cambiar qué documentos y versiones se publican, pero sí lo que dice cada
+   PDF: el SHA-256 de cada entrada lo escribe él, y prueba que el artefacto llega entero, no quién lo hizo.
+3. Comprueba, sin mostrarla, que la credencial tiene de 1 a 4096 caracteres ASCII visibles, sin espacios. Si falla
+   esta comprobación o una de las anteriores, da todos los fallos y no envía nada.
+4. Envía los documentos de uno en uno, en el orden del manifiesto, y escribe una línea por cada uno. Cada respuesta se
    trata como dice la [API de publicación](#api-de-publicación). El primer rechazo detiene la publicación, y al
    repetirla se publica lo que falta.
 
