@@ -5,6 +5,9 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- La publicación comprueba que el artefacto trae exactamente los documentos que declara el fichero de versiones del proyecto, con su versión y sus cambios y con los datos del catálogo, antes de enviar ninguno. Es incompatible: publish.ts exige --versions, y un proyecto que adopta esta versión lleva a su documents.yml el checkout del fichero y el permiso contents: read del ejemplo (m4a-publish-checks)
+
 ## [0.12.2] - 2026-12-11
 
 ### Fixed

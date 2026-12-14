@@ -1,0 +1,815 @@
+{
+  "schema": "idd-state/v1",
+  "change": "m4a-publish-checks",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "continua, que queda para dar por terminado este proyecto? / lo recomendado (M4: si falta un documento del mínimo recomendado, la generación avisa y sigue)",
+    "requested_at": "2026-12-14T22:54:20.006Z",
+    "kind": "feature",
+    "summary": "La publicación comprueba cada documento del artefacto con el catálogo de retama-docs, y su versión y sus cambios con el fichero de versiones del proyecto, antes de enviar ninguno",
+    "acceptance": "Si el artefacto trae un documento que no está en el catálogo o en el fichero de versiones, le falta uno declarado, o su título, resumen, posición, versión o cambios son otros, publish.ts termina con error sin enviar ningún documento; con un artefacto que coincide, publica como antes. El roadmap divide M4 en M4a y M4b"
+  },
+  "facts": {
+    "coverage": [
+      {
+        "category": "inputs",
+        "question": "¿Cómo llega docs/client/versions.json al job publish sin pasar por el job generate: con un checkout de solo ese fichero y permiso contents: read, o con un tercer job que lo lee y se lo pasa?"
+      },
+      {
+        "category": "uniqueness",
+        "question": "¿El artefacto debe traer exactamente los documentos que declara el fichero de versiones, o se publica aunque falte alguno de los declarados?"
+      },
+      {
+        "category": "persistence",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/technical-baseline.md",
+          "line": 60
+        }
+      },
+      {
+        "category": "copy",
+        "cite": {
+          "kind": "path",
+          "path": "docs/architecture/technical-baseline.md",
+          "line": 229
+        }
+      },
+      {
+        "category": "errors",
+        "question": "¿La opción --versions de publish.ts es obligatoria, de modo que un workflow sin adaptar falle, o es opcional y sin ella se publica con un aviso?"
+      }
+    ]
+  },
+  "plan": {
+    "paths": [
+      "docs/adoption.md",
+      "docs/architecture/technical-baseline.md",
+      "docs/roadmap.md",
+      "examples/documents.yml",
+      "src/artifact/catalog.ts",
+      "src/compose/documents.ts",
+      "src/publish.ts",
+      "src/publish/artifact.ts",
+      "src/publish/declared.ts",
+      "test/publish/artifact.test.ts",
+      "test/publish/fixtures.ts",
+      "test/publish/publish.test.ts",
+      "test/repository.test.ts"
+    ],
+    "work_units": 1,
+    "decision": true,
+    "operations": [],
+    "decisions": [
+      "El catálogo (clave, título, resumen y posición) pasa a src/artifact/catalog.ts, porque la publicación no puede cargar src/compose/ (ADR 0005) y la composición lo reutiliza",
+      "publish toma docs/client/versions.json con un checkout de solo ese fichero en el commit de la ejecución, y su job pasa de no tener permisos a contents: read (usuario, 2026-12-14)",
+      "La opción --versions es obligatoria en publish.ts y el artefacto trae exactamente los documentos declarados; es incompatible con los workflows ya copiados y sube la versión menor (usuario, 2026-12-14)",
+      "M4 se divide en M4a y M4b, y la falta de un documento del mínimo recomendado solo produce un aviso (usuario, 2026-12-14)"
+    ]
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 174
+    },
+    {
+      "id": "public-contract",
+      "reason": "public contract: touches src/publish.ts (matches src/publish.ts)",
+      "source": "declaration",
+      "recorded_turn": 174
+    },
+    {
+      "id": "security-boundary",
+      "reason": "security boundary: touches examples/documents.yml and 2 more (matches examples/**)",
+      "source": "declaration",
+      "recorded_turn": 174
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0003, 0005, 0006 and quality scenario ci-trust, safe-publication",
+      "source": "declaration",
+      "recorded_turn": 174
+    },
+    {
+      "id": "multi-unit-or-decision",
+      "reason": "declared a non-obvious decision",
+      "source": "declaration",
+      "recorded_turn": 175
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0003",
+      "impact": "conforms",
+      "reason": "La versión y los cambios siguen saliendo solo del fichero del proyecto, sin calcular ni guardar nada; ahora también se comparan al publicar"
+    },
+    {
+      "kind": "adr",
+      "id": "0005",
+      "impact": "conforms",
+      "reason": "La credencial sigue solo en el paso que publica; el job no ejecuta el exportador, el motor ni nada del proyecto, y desconfía más del artefacto. El ADR no prohíbe leer un fichero del proyecto"
+    },
+    {
+      "kind": "adr",
+      "id": "0006",
+      "impact": "conforms",
+      "reason": "La comparación se hace antes del primer envío y, si algo no coincide, no se envía ningún documento. Repetir la publicación sigue igual"
+    },
+    {
+      "kind": "scenario",
+      "id": "ci-trust",
+      "impact": "conforms",
+      "reason": "El job que genera deja de poder elegir qué documentos y versiones se publican; el job con la credencial solo gana lectura del repositorio del proyecto"
+    },
+    {
+      "kind": "scenario",
+      "id": "safe-publication",
+      "impact": "conforms",
+      "reason": "Un artefacto que no coincide con lo declarado no publica nada, y repetir una publicación cortada sigue publicando lo que falta"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-9"
+      ]
+    },
+    {
+      "id": "contract-spec-and-test",
+      "signal": "public-contract",
+      "status": "satisfied",
+      "evidence": [
+        "ev-10"
+      ]
+    },
+    {
+      "id": "trust-review",
+      "signal": "security-boundary",
+      "status": "satisfied",
+      "evidence": [
+        "ev-8"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-11"
+      ]
+    },
+    {
+      "id": "living-doc",
+      "signal": "multi-unit-or-decision",
+      "status": "satisfied",
+      "evidence": [
+        "ev-12"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "open-facts",
+      "status": "resolved",
+      "opened_turn": 174,
+      "recommendations": [
+        {
+          "question": "¿Cómo llega docs/client/versions.json al job publish sin pasar por el job generate: con un checkout de solo ese fichero y permiso contents: read, o con un tercer job que lo lee y se lo pasa?",
+          "answer": "Checkout de solo docs/client/versions.json en publish, en el commit que lanzó la ejecución, con permiso contents: read en ese job"
+        },
+        {
+          "question": "¿El artefacto debe traer exactamente los documentos que declara el fichero de versiones, o se publica aunque falte alguno de los declarados?",
+          "answer": "Exactamente los declarados: ni uno de más ni uno de menos"
+        },
+        {
+          "question": "¿La opción --versions de publish.ts es obligatoria, de modo que un workflow sin adaptar falle, o es opcional y sin ella se publica con un aviso?",
+          "answer": "Obligatoria: sin ella, publish.ts falla"
+        }
+      ],
+      "answer": "todas las recomendadas",
+      "source": "user",
+      "resolved_at": "2026-12-14T22:55:31.775Z",
+      "resolved_turn": 175
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-14T22:58:08.030Z",
+      "detail": {
+        "tree": "sha256:b78885a66aa7bf71232336d3dd554298b58fe386f85cd95f1f23ede433089e6d",
+        "runs": [
+          "run-1",
+          "run-2",
+          "run-3"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-14T22:58:08.030Z",
+      "detail": {
+        "tree": "sha256:b78885a66aa7bf71232336d3dd554298b58fe386f85cd95f1f23ede433089e6d",
+        "check": "ev-1",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/publish/fixtures.ts",
+          "test/publish/publish.test.ts",
+          "test/repository.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-14T22:58:08.030Z",
+      "detail": {
+        "refs": [
+          "adr:0003 conforms",
+          "adr:0005 conforms",
+          "adr:0006 conforms",
+          "scenario:ci-trust conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:b78885a66aa7bf71232336d3dd554298b58fe386f85cd95f1f23ede433089e6d",
+        "fitness": [
+          "run-4",
+          "run-5",
+          "run-6"
+        ]
+      }
+    },
+    {
+      "id": "ev-4",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-14T22:59:28.646Z",
+      "detail": {
+        "lineage_id": "sha256:93e627fe6fd4328b43cab24e8b88288cc6e43455c1f6b4d9fef76a4baa9ef6d9",
+        "candidate_id": "sha256:4bafc21e33681a34984e80ef95c7ab3e9958b069a0da658853dbb9f34446450a",
+        "candidate_tree": "6fcc508af495a65b0a2f05144fae55d86be09739",
+        "findings_digest": "sha256:cd224b1557405b32a16886dd91c56a0124307782f40b98f654008ed20c498172",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-trust",
+          "recorded_at": "2026-12-14T22:59:12.894Z",
+          "result_digest": "sha256:b5a8ff2d8eaf5785da5db10b52629ced6ff0dc3bdfb0dd8f0264736fe7504769"
+        }
+      }
+    },
+    {
+      "id": "ev-5",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-14T22:59:33.284Z",
+      "detail": {
+        "tree": "sha256:5cd22223f489a7375ecaa53e6e99d48a595361838ea105ceae1f06e4ceeadf26",
+        "runs": [
+          "run-7",
+          "run-8",
+          "run-9"
+        ]
+      }
+    },
+    {
+      "id": "ev-6",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-14T22:59:33.284Z",
+      "detail": {
+        "tree": "sha256:5cd22223f489a7375ecaa53e6e99d48a595361838ea105ceae1f06e4ceeadf26",
+        "check": "ev-5",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/publish/fixtures.ts",
+          "test/publish/publish.test.ts",
+          "test/repository.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-7",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-14T22:59:33.284Z",
+      "detail": {
+        "refs": [
+          "adr:0003 conforms",
+          "adr:0005 conforms",
+          "adr:0006 conforms",
+          "scenario:ci-trust conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:5cd22223f489a7375ecaa53e6e99d48a595361838ea105ceae1f06e4ceeadf26",
+        "fitness": [
+          "run-10",
+          "run-11",
+          "run-12"
+        ]
+      }
+    },
+    {
+      "id": "ev-8",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-14T23:00:11.087Z",
+      "detail": {
+        "lineage_id": "sha256:93e627fe6fd4328b43cab24e8b88288cc6e43455c1f6b4d9fef76a4baa9ef6d9",
+        "candidate_id": "sha256:4bafc21e33681a34984e80ef95c7ab3e9958b069a0da658853dbb9f34446450a",
+        "candidate_tree": "db182529eecf4501aa782a2a3475a194c97aa0be",
+        "findings_digest": "sha256:cd224b1557405b32a16886dd91c56a0124307782f40b98f654008ed20c498172",
+        "correction": "advisory",
+        "attestation": "subagent-stop",
+        "receipt": {
+          "agent": "review-correction",
+          "recorded_at": "2026-12-14T23:00:01.236Z",
+          "result_digest": "sha256:9c592bd9dd57bb7b4b4a202fca96f34d475b3740cd879ae547975885f247deab"
+        }
+      }
+    },
+    {
+      "id": "ev-9",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-14T23:00:15.725Z",
+      "detail": {
+        "tree": "sha256:b1c994d9c880e492e90b4469d5ef405c717c8e08ef3b1362a35f7ab0b9f75925",
+        "runs": [
+          "run-13",
+          "run-14",
+          "run-15"
+        ]
+      }
+    },
+    {
+      "id": "ev-10",
+      "kind": "contract-spec-and-test",
+      "obligation": "contract-spec-and-test",
+      "recorded_at": "2026-12-14T23:00:15.725Z",
+      "detail": {
+        "tree": "sha256:b1c994d9c880e492e90b4469d5ef405c717c8e08ef3b1362a35f7ab0b9f75925",
+        "check": "ev-9",
+        "documents": [
+          "docs/architecture/technical-baseline.md"
+        ],
+        "tests": [
+          "test/publish/fixtures.ts",
+          "test/publish/publish.test.ts",
+          "test/repository.test.ts"
+        ]
+      }
+    },
+    {
+      "id": "ev-11",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-14T23:00:15.725Z",
+      "detail": {
+        "refs": [
+          "adr:0003 conforms",
+          "adr:0005 conforms",
+          "adr:0006 conforms",
+          "scenario:ci-trust conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:b1c994d9c880e492e90b4469d5ef405c717c8e08ef3b1362a35f7ab0b9f75925",
+        "fitness": [
+          "run-16",
+          "run-17",
+          "run-18"
+        ]
+      }
+    },
+    {
+      "id": "ev-12",
+      "kind": "living-doc-current",
+      "obligation": "living-doc",
+      "recorded_at": "2026-12-14T23:00:18.407Z"
+    }
+  ],
+  "base": "4840610c0ef31d216456f4b15468996d55aa9eae",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:f4ef0eaac8557172486105a5f5896c9f0dd5347c1dd9e5111a8f9fe62323a69a",
+      "tree": "sha256:b78885a66aa7bf71232336d3dd554298b58fe386f85cd95f1f23ede433089e6d",
+      "recorded_at": "2026-12-14T22:58:08.030Z"
+    },
+    {
+      "id": "run-2",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:b78885a66aa7bf71232336d3dd554298b58fe386f85cd95f1f23ede433089e6d",
+      "recorded_at": "2026-12-14T22:58:08.030Z"
+    },
+    {
+      "id": "run-3",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:3ce43e57d35bb2536eb51f00a7fbad09a1280a5fbe16261cba7d7328999ff1fd",
+      "tree": "sha256:b78885a66aa7bf71232336d3dd554298b58fe386f85cd95f1f23ede433089e6d",
+      "recorded_at": "2026-12-14T22:58:08.030Z",
+      "tests": 258,
+      "tests_passed": 258,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-4",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:0abac71ca6a514179ebcd46feae0e828d9f8c20f630be4f476a838f7b2f6c04e",
+      "tree": "sha256:b78885a66aa7bf71232336d3dd554298b58fe386f85cd95f1f23ede433089e6d",
+      "recorded_at": "2026-12-14T22:58:08.030Z",
+      "tests": 38,
+      "tests_passed": 38,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-5",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:4066d3cb5da75e15daae6759de60c1b7395441b02f6b50d5baad8e5462198e0f",
+      "tree": "sha256:b78885a66aa7bf71232336d3dd554298b58fe386f85cd95f1f23ede433089e6d",
+      "recorded_at": "2026-12-14T22:58:08.030Z",
+      "tests": 35,
+      "tests_passed": 35,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-6",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:3ce5427c6547bcf0f3fc7f5123f632e4591ec089f9fc3aefd84028e055c0da44",
+      "tree": "sha256:b78885a66aa7bf71232336d3dd554298b58fe386f85cd95f1f23ede433089e6d",
+      "recorded_at": "2026-12-14T22:58:08.030Z",
+      "tests": 13,
+      "tests_passed": 13,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-7",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:f4ef0eaac8557172486105a5f5896c9f0dd5347c1dd9e5111a8f9fe62323a69a",
+      "tree": "sha256:5cd22223f489a7375ecaa53e6e99d48a595361838ea105ceae1f06e4ceeadf26",
+      "recorded_at": "2026-12-14T22:59:33.284Z"
+    },
+    {
+      "id": "run-8",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:5cd22223f489a7375ecaa53e6e99d48a595361838ea105ceae1f06e4ceeadf26",
+      "recorded_at": "2026-12-14T22:59:33.284Z"
+    },
+    {
+      "id": "run-9",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:710554deebfda38c60d81a45c7ddc87c8b508a61a401741075ec708f270a468b",
+      "tree": "sha256:5cd22223f489a7375ecaa53e6e99d48a595361838ea105ceae1f06e4ceeadf26",
+      "recorded_at": "2026-12-14T22:59:33.284Z",
+      "tests": 258,
+      "tests_passed": 258,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-10",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:42253b9fd106d6d08310f947d36e1f82bc035a15041b7688f3d064245331883e",
+      "tree": "sha256:5cd22223f489a7375ecaa53e6e99d48a595361838ea105ceae1f06e4ceeadf26",
+      "recorded_at": "2026-12-14T22:59:33.284Z",
+      "tests": 38,
+      "tests_passed": 38,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-11",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:e272f0eec832371467a8ef5b102b15861fd6cb9697b13e8e63cfef0281b4d757",
+      "tree": "sha256:5cd22223f489a7375ecaa53e6e99d48a595361838ea105ceae1f06e4ceeadf26",
+      "recorded_at": "2026-12-14T22:59:33.284Z",
+      "tests": 35,
+      "tests_passed": 35,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-12",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:39cd81661690a7439915cbe8270f12bef0e77018374a2c826e08a5eefa00ea3e",
+      "tree": "sha256:5cd22223f489a7375ecaa53e6e99d48a595361838ea105ceae1f06e4ceeadf26",
+      "recorded_at": "2026-12-14T22:59:33.284Z",
+      "tests": 13,
+      "tests_passed": 13,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-13",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:f4ef0eaac8557172486105a5f5896c9f0dd5347c1dd9e5111a8f9fe62323a69a",
+      "tree": "sha256:b1c994d9c880e492e90b4469d5ef405c717c8e08ef3b1362a35f7ab0b9f75925",
+      "recorded_at": "2026-12-14T23:00:15.725Z"
+    },
+    {
+      "id": "run-14",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:b1c994d9c880e492e90b4469d5ef405c717c8e08ef3b1362a35f7ab0b9f75925",
+      "recorded_at": "2026-12-14T23:00:15.725Z"
+    },
+    {
+      "id": "run-15",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:1cdd20f22f0c7c9b92363d96fadada177fade0052b5aaa5362e3d5b0579a9a2c",
+      "tree": "sha256:b1c994d9c880e492e90b4469d5ef405c717c8e08ef3b1362a35f7ab0b9f75925",
+      "recorded_at": "2026-12-14T23:00:15.725Z",
+      "tests": 258,
+      "tests_passed": 258,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-16",
+      "purpose": "fitness",
+      "ref": "adr:0003",
+      "command": "node --test \"test/versions/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:642b36374f848488bfc37aac7694653e2f38bd375828ebf52016b6abe0c4746b",
+      "tree": "sha256:b1c994d9c880e492e90b4469d5ef405c717c8e08ef3b1362a35f7ab0b9f75925",
+      "recorded_at": "2026-12-14T23:00:15.725Z",
+      "tests": 38,
+      "tests_passed": 38,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-17",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:743acaebe325ddd2892024019196f8be6dc99f6b3c1f578ac92a97558d4be3c4",
+      "tree": "sha256:b1c994d9c880e492e90b4469d5ef405c717c8e08ef3b1362a35f7ab0b9f75925",
+      "recorded_at": "2026-12-14T23:00:15.725Z",
+      "tests": 35,
+      "tests_passed": 35,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-18",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:c78c61aa95a233210dba1ddd4c1edf9f4cea8999ea423f124c816e4b7e0431c7",
+      "tree": "sha256:b1c994d9c880e492e90b4469d5ef405c717c8e08ef3b1362a35f7ab0b9f75925",
+      "recorded_at": "2026-12-14T23:00:15.725Z",
+      "tests": 13,
+      "tests_passed": 13,
+      "tests_skipped": 0
+    }
+  ],
+  "reviews": [
+    {
+      "schema_version": 2,
+      "lineage_id": "sha256:93e627fe6fd4328b43cab24e8b88288cc6e43455c1f6b4d9fef76a4baa9ef6d9",
+      "generation": 1,
+      "predecessor_lineage_id": null,
+      "migration": null,
+      "recovery": null,
+      "revision": 3,
+      "status": "approved",
+      "genesis": {
+        "candidate": {
+          "projection": "idd-tree-diff/v1",
+          "base_tree": "c3c11274c972e1d4abb501c6f4f0d9d190514f71",
+          "candidate_tree": "6fcc508af495a65b0a2f05144fae55d86be09739",
+          "paths": [
+            "docs/adoption.md",
+            "docs/architecture/technical-baseline.md",
+            "docs/roadmap.md",
+            "examples/documents.yml",
+            "src/artifact/catalog.ts",
+            "src/compose/documents.ts",
+            "src/publish.ts",
+            "src/publish/declared.ts",
+            "test/publish/fixtures.ts",
+            "test/publish/publish.test.ts",
+            "test/repository.test.ts"
+          ],
+          "diff_hash": "sha256:51498d8d806a11c59db3b95ccf0d820489d7a817cc8d24da131bfd0339eadfce",
+          "paths_digest": "sha256:fe9ed52f80871654fcb4e964d01080939d6bf950a43cce8b58885065e2369e81",
+          "authored_lines": 368,
+          "original_changed_lines": 476
+        },
+        "candidate_id": "sha256:4bafc21e33681a34984e80ef95c7ab3e9958b069a0da658853dbb9f34446450a",
+        "paths": [
+          "docs/adoption.md",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "examples/documents.yml",
+          "src/artifact/catalog.ts",
+          "src/compose/documents.ts",
+          "src/publish.ts",
+          "src/publish/declared.ts",
+          "test/publish/fixtures.ts",
+          "test/publish/publish.test.ts",
+          "test/repository.test.ts"
+        ],
+        "classification": "high-risk",
+        "selected_domains": [
+          "trust"
+        ],
+        "evidence_fingerprint": "6fcc508af495a65b0a2f05144fae55d86be09739",
+        "original_changed_lines": 476,
+        "authored_lines": 368
+      },
+      "current_candidate_id": "sha256:4bafc21e33681a34984e80ef95c7ab3e9958b069a0da658853dbb9f34446450a",
+      "current_candidate": {
+        "projection": "idd-tree-diff/v1",
+        "base_tree": "c3c11274c972e1d4abb501c6f4f0d9d190514f71",
+        "candidate_tree": "6fcc508af495a65b0a2f05144fae55d86be09739",
+        "paths": [
+          "docs/adoption.md",
+          "docs/architecture/technical-baseline.md",
+          "docs/roadmap.md",
+          "examples/documents.yml",
+          "src/artifact/catalog.ts",
+          "src/compose/documents.ts",
+          "src/publish.ts",
+          "src/publish/declared.ts",
+          "test/publish/fixtures.ts",
+          "test/publish/publish.test.ts",
+          "test/repository.test.ts"
+        ],
+        "diff_hash": "sha256:51498d8d806a11c59db3b95ccf0d820489d7a817cc8d24da131bfd0339eadfce",
+        "paths_digest": "sha256:fe9ed52f80871654fcb4e964d01080939d6bf950a43cce8b58885065e2369e81",
+        "authored_lines": 368,
+        "original_changed_lines": 476
+      },
+      "lenses": {
+        "trust": {
+          "selected": true,
+          "status": "completed",
+          "request_id": "m4a-publish-checks:lens-start:1:0",
+          "result_digest": "sha256:71e47a82416021de71ba82a37ff40a44b87f0a80e8ff6b8c88c469a862899531",
+          "result": {
+            "findings": [
+              {
+                "severity": "SUGGESTION",
+                "summary": "docs/adoption.md:182-184 pide que snapshot.yml proteja la credencial «igual que `publish`», en un job con `permissions: {}` y sin checkout del proyecto. Desde este cambio, publish lleva `contents: read` y hace un checkout parcial del proyecto (examples/documents.yml:78-79 y 88-93), así que el modelo citado ya no cumple la condición. Quien copie publish para adaptar snapshot.yml puede relajar el job que recibe la misma credencial. Es una incoherencia de la guía, no una exposición en publish: ese checkout solo trae versions.json, con persist-credentials: false. Corrección: quitar la equivalencia, o decir que publish es la excepción porque necesita leer versions.json.",
+                "acceptance_criteria": "El punto de docs/adoption.md sobre snapshot.yml no presenta a publish como un job con `permissions: {}` y sin checkout del proyecto. Las condiciones de snapshot.yml se enuncian por sí mismas, o la guía explica que publish se diferencia en `contents: read` y en el checkout de docs/client/versions.json, y por qué snapshot.yml no los necesita.",
+                "location": "docs/adoption.md:182"
+              }
+            ]
+          },
+          "operation": null,
+          "result_request_id": "m4a-publish-checks:lens-result:1:1"
+        },
+        "runtime": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "evolution": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "efficiency": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        }
+      },
+      "findings": [
+        {
+          "id": "F-2ef6f42dd4b0710f",
+          "owner": "trust",
+          "severity": "SUGGESTION",
+          "summary": "docs/adoption.md:182-184 pide que snapshot.yml proteja la credencial «igual que `publish`», en un job con `permissions: {}` y sin checkout del proyecto. Desde este cambio, publish lleva `contents: read` y hace un checkout parcial del proyecto (examples/documents.yml:78-79 y 88-93), así que el modelo citado ya no cumple la condición. Quien copie publish para adaptar snapshot.yml puede relajar el job que recibe la misma credencial. Es una incoherencia de la guía, no una exposición en publish: ese checkout solo trae versions.json, con persist-credentials: false. Corrección: quitar la equivalencia, o decir que publish es la excepción porque necesita leer versions.json.",
+          "acceptance_criteria": "El punto de docs/adoption.md sobre snapshot.yml no presenta a publish como un job con `permissions: {}` y sin checkout del proyecto. Las condiciones de snapshot.yml se enuncian por sí mismas, o la guía explica que publish se diferencia en `contents: read` y en el checkout de docs/client/versions.json, y por qué snapshot.yml no los necesita.",
+          "location": "docs/adoption.md:182",
+          "blocking": false,
+          "resolution": "advisory"
+        }
+      ],
+      "findings_digest": "sha256:cd224b1557405b32a16886dd91c56a0124307782f40b98f654008ed20c498172",
+      "correction_budget": {
+        "limit_lines": 200,
+        "used_lines": 0,
+        "failed_attempts": 0,
+        "max_failed_attempts": 3
+      },
+      "correction_history": [],
+      "validation_history": [],
+      "follow_ups": [],
+      "pending_operation": null,
+      "pending_correction": null,
+      "terminal_reason": "no-unresolved-blocking-findings"
+    }
+  ],
+  "advisory_corrections": [
+    {
+      "lineage_id": "sha256:93e627fe6fd4328b43cab24e8b88288cc6e43455c1f6b4d9fef76a4baa9ef6d9",
+      "status": "passed",
+      "finding_ids": [
+        "F-2ef6f42dd4b0710f"
+      ],
+      "paths": [
+        "docs/adoption.md",
+        "docs/roadmap.md"
+      ],
+      "changed_lines": 9,
+      "candidate_tree": "db182529eecf4501aa782a2a3475a194c97aa0be",
+      "diff_hash": "sha256:5a4e712d38c93a039a0273ccd622be6efd665c240e323d633ececa4782ef8ad2",
+      "recorded_at": "2026-12-14T22:59:37.879Z",
+      "validation": {
+        "recorded_at": "2026-12-14T23:00:11.087Z",
+        "outcomes": [
+          {
+            "id": "F-2ef6f42dd4b0710f",
+            "status": "resolved"
+          }
+        ],
+        "regression": {
+          "detected": false,
+          "evidence": [
+            "docs/adoption.md:182-185 ya no equipara snapshot.yml con publish. Enuncia las condiciones por sí mismas: credencial solo en el env del paso que publica, job con permissions: {}, sin checkout del proyecto y sin ejecutar ospec ni nada del proyecto. Añade que el permiso de lectura y el checkout de publish son solo para el fichero de versiones, que el avance no usa.",
+            "La explicación coincide con examples/documents.yml:78-79 (contents: read) y 88-93 (checkout parcial de docs/client/versions.json con persist-credentials: false), y con docs/adoption.md:131-134 y 153-155.",
+            "docs/roadmap.md:65 solo dice que la guía pone condiciones a snapshot.yml porque recibe la misma credencial que publish. No afirma que publish tenga permissions: {} ni que no haga checkout, y su enlace adoption.md#la-credencial apunta a la sección de docs/adoption.md:161.",
+            "Comprobado solo por lectura de los ficheros corregidos. No se ejecutó ninguna prueba ni se recibieron resultados de pruebas."
+          ]
+        },
+        "follow_ups": []
+      }
+    }
+  ],
+  "changelog_line": "La publicación comprueba que el artefacto trae exactamente los documentos que declara el fichero de versiones del proyecto, con su versión y sus cambios y con los datos del catálogo, antes de enviar ninguno. Es incompatible: publish.ts exige --versions, y un proyecto que adopta esta versión lleva a su documents.yml el checkout del fichero y el permiso contents: read del ejemplo",
+  "closed_at": "2026-12-14T23:00:18.407Z"
+}
