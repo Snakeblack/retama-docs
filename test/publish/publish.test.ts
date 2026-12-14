@@ -3,26 +3,34 @@
 // que se escribe.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { generate } from '../../src/generate.ts';
 import { RETRIES } from '../../src/publish/send.ts';
 import { CREDENTIAL_VARIABLE, type Published, publish, takeCredential } from '../../src/publish.ts';
-import { type FakeDocument, writeArtifact } from './fixtures.ts';
+import { type FakeDocument, writeArtifact, writeManifest, writeVersions } from './fixtures.ts';
 import { type SimulatedArea, startArea } from './server.ts';
 
 const PUBLISH = new URL('../../src/publish.ts', import.meta.url).pathname;
 const FIXTURES = new URL('../fixtures/functional/', import.meta.url).pathname;
 
+const USAGE = 'uso: RETAMA_PUBLISHER=<credencial> node src/publish.ts --artifact <carpeta> --versions <fichero>\n';
+
 const temp = mkdtempSync(join(tmpdir(), 'retama-docs-publish-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
 
 let count = 0;
-function artifact(documents: FakeDocument[]): string {
+function versionsOf(dir: string): string {
+  return `${dir}-versions.json`;
+}
+
+// Un artefacto y, junto a su carpeta, el fichero de versiones del proyecto que declara sus documentos, u otros.
+function artifact(documents: FakeDocument[], declared: FakeDocument[] = documents): string {
   const dir = join(temp, String(++count));
   writeArtifact(dir, documents);
+  writeVersions(versionsOf(dir), declared);
   return dir;
 }
 
@@ -31,6 +39,9 @@ const THREE: FakeDocument[] = [
   { key: 'casos-de-uso', version: 1 },
   { key: 'guia-de-usuario', version: 1 },
 ];
+
+const NOT_LISTED = 'no es el del catálogo de retama-docs: genera y publica con la misma versión';
+const UNKNOWN = 'no es un documento del catálogo de retama-docs: genera y publica con la misma versión';
 
 interface Run {
   result: Published;
@@ -42,13 +53,14 @@ interface Run {
 async function run(
   area: SimulatedArea,
   dir: string,
-  options: { timeout?: number; credential?: string; onLine?: (line: string) => void } = {},
+  options: { timeout?: number; credential?: string; versions?: string; onLine?: (line: string) => void } = {},
 ) {
   const lines: string[] = [];
   const waits: number[] = [];
   const credential = options.credential ?? area.credential;
   const result = await publish({
     artifact: dir,
+    versions: options.versions ?? versionsOf(dir),
     credential,
     endpoint: area.endpoint,
     wait: async (milliseconds) => {
@@ -109,8 +121,8 @@ describe('publicación en el área de clientes', () => {
       assert.equal(first.path, '/api/documents/');
       assert.deepEqual(first.fields, {
         key: 'documento-funcional',
-        title: 'Documento 1',
-        summary: 'Un documento de prueba',
+        title: 'Documento funcional',
+        summary: 'Qué hace el sistema, para quién y con qué reglas',
         position: '1',
         version: '2',
         changes: JSON.stringify(manifest.documents[0].changes),
@@ -375,6 +387,96 @@ describe('publicación en el área de clientes', () => {
     });
   });
 
+  test('no envía nada si un documento del artefacto no es el que declaran el catálogo y el proyecto', async () => {
+    const cases: [string, (entry: Record<string, unknown>) => void, string][] = [
+      ['otro título', (entry) => Object.assign(entry, { title: 'VALOR' }), `title: ${NOT_LISTED}`],
+      ['otro resumen', (entry) => Object.assign(entry, { summary: 'VALOR' }), `summary: ${NOT_LISTED}`],
+      ['otra posición', (entry) => Object.assign(entry, { position: 999 }), `position: ${NOT_LISTED}`],
+      ['otra versión', (entry) => Object.assign(entry, { version: 3 }), 'version: no es la que declara '],
+      [
+        'otro cambio',
+        (entry) => Object.assign(entry, { changes: [{ text: 'VALOR', kind: 'product', by: 'client' }] }),
+        'changes: no son los que declara ',
+      ],
+      [
+        'un cambio de más',
+        (entry) =>
+          Object.assign(entry, { changes: [...(entry.changes as unknown[]), ...(entry.changes as unknown[])] }),
+        'changes: no son los que declara ',
+      ],
+      [
+        'un cambio con otra decisión',
+        (entry) =>
+          Object.assign(entry, {
+            changes: [{ text: 'Cambio de prueba.', kind: 'product', by: 'client', decision: 7 }],
+          }),
+        'changes: no son los que declara ',
+      ],
+    ];
+    for (const [name, mutate, problem] of cases) {
+      await withArea(async (area) => {
+        const dir = artifact([...THREE.slice(1), ...THREE.slice(0, 1)]);
+        const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+        mutate(manifest.documents[2]);
+        writeManifest(dir, manifest);
+        const { result } = await run(area, dir);
+        const expected = problem.endsWith('declara ') ? `${problem}${versionsOf(dir)}` : problem;
+        assert.deepEqual(problems(result), [`${join(dir, 'manifest.json')}: /documents/2/${expected}`], name);
+        assert.deepEqual(result.documents, [], name);
+        assert.equal(area.requests.length, 0, name);
+      });
+    }
+  });
+
+  test('no envía nada si el artefacto trae un documento de más o le falta uno declarado', async () => {
+    const [functional, useCases, userGuide] = THREE as [FakeDocument, FakeDocument, FakeDocument];
+    await withArea(async (area) => {
+      const extra = artifact([functional, useCases], [functional]);
+      const manifest = join(extra, 'manifest.json');
+      assert.deepEqual(problems((await run(area, extra)).result), [
+        `${manifest}: /documents/1/key: ${versionsOf(extra)} no declara este documento`,
+      ]);
+
+      const short = artifact([functional], [functional, useCases, userGuide]);
+      assert.deepEqual(problems((await run(area, short)).result), [
+        `${versionsOf(short)}: /documents/casos-de-uso: el artefacto no trae este documento`,
+        `${versionsOf(short)}: /documents/guia-de-usuario: el artefacto no trae este documento`,
+      ]);
+      assert.equal(area.requests.length, 0);
+    });
+  });
+
+  test('no envía un documento que no está en el catálogo, aunque el proyecto lo declare', async () => {
+    await withArea(async (area) => {
+      // `constructor` tiene la forma de una key y es una propiedad de Object.
+      for (const key of ['otro-documento', 'constructor']) {
+        const unknown = { key, version: 1 };
+        const declared = artifact([unknown]);
+        const problem = `${join(declared, 'manifest.json')}: /documents/0/key: ${UNKNOWN}`;
+        assert.deepEqual(problems((await run(area, declared)).result), [problem], key);
+      }
+      const undeclared = artifact([{ key: 'constructor', version: 1 }], THREE.slice(1, 2));
+      assert.deepEqual(problems((await run(area, undeclared)).result), [
+        `${join(undeclared, 'manifest.json')}: /documents/0/key: ${UNKNOWN}`,
+        `${versionsOf(undeclared)}: /documents/casos-de-uso: el artefacto no trae este documento`,
+      ]);
+      assert.equal(area.requests.length, 0);
+    });
+  });
+
+  test('no envía nada si el fichero de versiones falta o no es válido', async () => {
+    await withArea(async (area) => {
+      const dir = artifact(THREE);
+      const missing = join(temp, 'sin-versiones.json');
+      assert.deepEqual(problems((await run(area, dir, { versions: missing })).result), [`${missing}: no existe`]);
+      writeFileSync(versionsOf(dir), '{ "contract": 1, "project": "VALOR", "documents": {} }');
+      assert.deepEqual(problems((await run(area, dir)).result), [
+        `${versionsOf(dir)}: /documents: debe tener de 1 a 20 documentos`,
+      ]);
+      assert.equal(area.requests.length, 0);
+    });
+  });
+
   test('no envía nada si la credencial no tiene la forma de una, y no la copia', async () => {
     await withArea(async (area) => {
       for (const credential of ['', 'credencial con espacios', 'credencial\nX-Otra: cabecera', 'credencial-ñ']) {
@@ -388,9 +490,11 @@ describe('publicación en el área de clientes', () => {
   });
 
   test('solo envía por HTTPS, salvo al servidor simulado de las pruebas', async () => {
+    const dir = artifact(THREE.slice(1, 2));
     await assert.rejects(
       publish({
-        artifact: artifact(THREE.slice(1, 2)),
+        artifact: dir,
+        versions: versionsOf(dir),
         credential: 'credencial-de-prueba',
         endpoint: 'http://clientes.retama.dev/api/documents/',
       }),
@@ -409,24 +513,25 @@ describe('credencial de publicación', () => {
   test('la entrada no admite otra dirección ni la credencial en los argumentos, y no la escribe', () => {
     const secret = 'credencial-secreta-de-prueba-0123456789';
     const missing = join(temp, 'no-existe');
+    const inputs = ['--artifact', missing, '--versions', join(FIXTURES, 'versions.json')];
     const env = { ...process.env, [CREDENTIAL_VARIABLE]: secret };
-    const failed = spawnSync(process.execPath, [PUBLISH, '--artifact', missing], { env, encoding: 'utf8' });
+    const failed = spawnSync(process.execPath, [PUBLISH, ...inputs], { env, encoding: 'utf8' });
     assert.equal(failed.status, 1);
     assert.equal(failed.stdout, '');
     assert.equal(failed.stderr, `${missing}: no existe\n`);
 
     for (const option of ['--endpoint', '--credential']) {
-      const refused = spawnSync(process.execPath, [PUBLISH, '--artifact', missing, option, 'x'], {
+      const refused = spawnSync(process.execPath, [PUBLISH, ...inputs, option, 'x'], {
         env,
         encoding: 'utf8',
       });
       assert.equal(refused.status, 2, option);
-      assert.match(refused.stderr, /uso: RETAMA_PUBLISHER=<credencial> node src\/publish\.ts --artifact <carpeta>/);
+      assert.ok(refused.stderr.endsWith(USAGE), refused.stderr);
       assert.ok(!refused.stderr.includes(secret));
     }
 
     const { [CREDENTIAL_VARIABLE]: _, ...withoutCredential } = env;
-    const anonymous = spawnSync(process.execPath, [PUBLISH, '--artifact', missing], {
+    const anonymous = spawnSync(process.execPath, [PUBLISH, ...inputs], {
       env: withoutCredential,
       encoding: 'utf8',
     });
@@ -435,23 +540,37 @@ describe('credencial de publicación', () => {
   });
 });
 
+describe('opciones de la entrada', () => {
+  test('el artefacto y el fichero de versiones son obligatorios: sin uno de los dos, no hace nada', () => {
+    const env = { ...process.env, [CREDENTIAL_VARIABLE]: 'credencial-de-prueba' };
+    const dir = artifact(THREE);
+    for (const inputs of [[], ['--artifact', dir], ['--versions', versionsOf(dir)]]) {
+      const refused = spawnSync(process.execPath, [PUBLISH, ...inputs], { env, encoding: 'utf8' });
+      assert.equal(refused.status, 2, inputs.join(' '));
+      assert.equal(refused.stdout, '');
+      assert.equal(refused.stderr, USAGE);
+    }
+  });
+});
+
 describe('recorrido completo del documento funcional', () => {
   test('se genera con el JSON de ejemplo y se publica en el servidor simulado; repetirlo no cambia nada', async () => {
     const out = join(temp, 'generado');
+    const versions = join(FIXTURES, 'versions.json');
     const generated = await generate({
       content: join(FIXTURES, 'content.json'),
-      versions: join(FIXTURES, 'versions.json'),
+      versions,
       out,
     });
     assert.ok(generated.ok, generated.ok ? '' : generated.problems.join('\n'));
     await withArea(async (area) => {
       area.current.set('documento-funcional', 1);
-      const first = await run(area, out);
+      const first = await run(area, out, { versions });
       assert.ok(first.result.ok, first.result.ok ? '' : first.result.problems.join('\n'));
       assert.deepEqual(first.lines, ['documento-funcional: versión 2 publicada']);
       assert.equal(area.requests[0]?.sha256, generated.manifest.documents[0]?.sha256);
 
-      const again = await run(area, out);
+      const again = await run(area, out, { versions });
       assert.deepEqual(again.lines, ['documento-funcional: versión 2, que ya ve el cliente']);
       assert.deepEqual(area.saved, [{ key: 'documento-funcional', version: 2 }]);
     });

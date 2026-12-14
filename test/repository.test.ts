@@ -368,7 +368,7 @@ describe('workflows de ejemplo para los proyectos', () => {
     }
   });
 
-  test('solo piden permiso para leer el contenido, y el job que publica ninguno', () => {
+  test('solo piden permiso para leer el contenido', () => {
     for (const { name, lines } of examples) {
       const blocks = permissionBlocks(lines);
       const workflowBlocks = blocks.filter((block) => block.indent === 0);
@@ -381,11 +381,11 @@ describe('workflows de ejemplo para los proyectos', () => {
     assert.equal(permissionBlocks(check).length, 1, 'documents-check.yml no cambia los permisos en un job');
     assert.deepEqual(
       permissionBlocks(publication).filter((block) => block.indent > 0),
-      [{ indent: 4, grants: ['{}'] }],
+      [{ indent: 4, grants: ['contents: read'] }],
     );
     assert.deepEqual(
       permissionBlocks(publishJob).map((block) => block.grants),
-      [['{}']],
+      [['contents: read']],
     );
   });
 
@@ -441,10 +441,23 @@ describe('workflows de ejemplo para los proyectos', () => {
     assert.match(publishJob.join('\n'), /publish\.ts --artifact "\$RUNNER_TEMP\/documents"/);
   });
 
-  test('publish no hace checkout del proyecto', () => {
+  test('publish solo toma del proyecto el fichero de versiones, en el commit que lanzó la ejecución', () => {
     const checkouts = stepsUsing(publishJob, 'actions/checkout');
-    assert.ok(checkouts.length > 0);
-    for (const step of checkouts) assert.equal(stepValue(step, 'repository'), 'Snakeblack/retama-docs');
+    const [project, ...others] = checkouts.filter((step) => stepValue(step, 'repository') !== 'Snakeblack/retama-docs');
+    assert.deepEqual(others, [], 'solo un checkout es del proyecto');
+    assert.equal(checkouts.length, 2);
+    // Sin repository ni ref, es el proyecto en el commit de la ejecución. Sin el modo cono, en el que git añade los
+    // ficheros de las carpetas que contienen el indicado, solo llega ese fichero.
+    for (const field of ['repository', 'ref']) assert.equal(stepValue(project ?? [], field), undefined, field);
+    assert.equal(stepValue(project ?? [], 'sparse-checkout'), 'docs/client/versions.json');
+    assert.equal(stepValue(project ?? [], 'sparse-checkout-cone-mode'), 'false');
+    assert.equal(stepValue(project ?? [], 'path'), '.project');
+    const text = publishJob.join('\n');
+    assert.match(
+      text,
+      /publish\.ts --artifact "\$RUNNER_TEMP\/documents" \\\n\s+--versions \.project\/docs\/client\/versions\.json$/m,
+    );
+    assert.equal(text.match(/\.project\b/g)?.length, 2, 'nada más usa el checkout del proyecto');
   });
 
   test('solo el paso que publica recibe la credencial, y ese job no ejecuta ospec ni el generador', () => {

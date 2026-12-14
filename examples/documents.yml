@@ -67,20 +67,30 @@ jobs:
           path: ${{ runner.temp }}/documents
           if-no-files-found: error
           retention-days: 1
-  # Solo el paso que publica recibe la credencial. El job no tiene token del repositorio, no hace checkout del proyecto
-  # y no ejecuta ospec ni Typst. retama-docs vuelve a validar el artefacto, sin fiarse de él, antes de enviar nada.
+  # Solo el paso que publica recibe la credencial. El job no ejecuta ospec, Typst ni nada del proyecto, del que solo lee
+  # el fichero de versiones. Antes de enviar nada, retama-docs vuelve a validar el artefacto, sin fiarse de él, y
+  # comprueba que trae los documentos, las versiones y los cambios que declara ese fichero.
   publish:
     needs: generate
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-slim
     timeout-minutes: 15
-    permissions: {}
+    permissions:
+      contents: read
     steps:
       # Lo primero y fuera del workspace: el artefacto no se extrae junto a retama-docs ni con Node ya instalado.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: documents
           path: ${{ runner.temp }}/documents
+      # El fichero de versiones sale del proyecto, en el commit que lanzó la ejecución, y no del job que genera. No se
+      # descarga ningún otro fichero del proyecto.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .project
+          sparse-checkout: docs/client/versions.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Snakeblack/retama-docs
@@ -101,4 +111,5 @@ jobs:
             echo "::warning::Falta el secreto RETAMA_PUBLISHER: no se ha publicado ningún documento"
             exit 0
           fi
-          node .retama-docs/src/publish.ts --artifact "$RUNNER_TEMP/documents"
+          node .retama-docs/src/publish.ts --artifact "$RUNNER_TEMP/documents" \
+            --versions .project/docs/client/versions.json
