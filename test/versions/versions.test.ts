@@ -8,6 +8,7 @@ import { readVersions, validateVersions } from '../../src/versions/versions.ts';
 import { examples, schemaValidator } from '../schemas.ts';
 
 const schemaAccepts = schemaValidator('versions/v1');
+const schemaV2Accepts = schemaValidator('versions/v2');
 
 function issuePaths(value: unknown): string[] {
   const checked = validateVersions(value);
@@ -38,9 +39,12 @@ describe('ejemplos válidos del contrato del fichero de versiones v1', () => {
   }
 });
 
+const v1Document = '/documents/documento-funcional';
+const v1Change = `${v1Document}/changes/0`;
+
 describe('ejemplos no válidos del contrato del fichero de versiones v1', () => {
-  const document = '/documents/documento-funcional';
-  const change = `${document}/changes/0`;
+  const document = v1Document;
+  const change = v1Change;
   // El único fallo que tiene que dar cada ejemplo.
   const expected: Record<string, string> = {
     'change-decision-zero': `${change}/decision`,
@@ -84,6 +88,83 @@ describe('ejemplos no válidos del contrato del fichero de versiones v1', () => 
       assert.equal(schemaAccepts(value), false);
     });
   }
+});
+
+describe('ejemplos válidos del contrato del fichero de versiones v2', () => {
+  for (const { name, value } of examples('versions/v2', 'valid')) {
+    test(name, () => {
+      assert.deepEqual(issuePaths(value), []);
+      assert.equal(schemaV2Accepts(value), true);
+    });
+  }
+});
+
+describe('ejemplos no válidos del contrato del fichero de versiones v2', () => {
+  const custom = '/documents/informe-seo/custom';
+  // El único fallo que tiene que dar cada ejemplo.
+  const expected: Record<string, string> = {
+    'custom-missing-summary': `${custom}/summary`,
+    'custom-not-object': custom,
+    'custom-position-not-integer': `${custom}/position`,
+    'custom-position-too-high': `${custom}/position`,
+    'custom-summary-line-break': `${custom}/summary`,
+    'custom-summary-too-long': `${custom}/summary`,
+    'custom-title-outer-space': `${custom}/title`,
+    'custom-title-too-long': `${custom}/title`,
+    'custom-unknown-field': custom,
+    'missing-type': '/type',
+    'unknown-type': '/type',
+    'unsupported-contract': '/contract',
+  };
+  const invalid = examples('versions/v2', 'invalid');
+
+  test('cada ejemplo tiene su fallo esperado', () => {
+    assert.deepEqual(
+      invalid.map(({ name }) => name),
+      Object.keys(expected).sort(),
+    );
+  });
+
+  for (const { name, value } of invalid) {
+    test(name, () => {
+      assert.deepEqual(issuePaths(value), [expected[name]]);
+      assert.equal(schemaV2Accepts(value), false);
+    });
+  }
+
+  // La versión 2 comparte con la 1 el resto de las reglas: cada ejemplo no válido de la 1, pasado a la 2, falla igual.
+  for (const { name, value } of examples('versions/v1', 'invalid')) {
+    if (name === 'unsupported-contract') continue;
+    test(`${name}, de la versión 1`, () => {
+      const v2 = { ...(value as object), contract: 2, type: 'web-app' };
+      assert.equal(validateVersions(v2).ok, false);
+      assert.deepEqual(issuePaths(v2), issuePaths(value));
+      assert.equal(schemaV2Accepts(v2), false);
+    });
+  }
+
+  test('un documento de la versión 1 no lleva custom', () => {
+    const value = withDocument({ version: 1, date: '2026-12-02', custom: { title: 'T', summary: 'S', position: 7 } });
+    assert.deepEqual(issuePaths(value), [v1Document]);
+    assert.equal(schemaAccepts(value), false);
+  });
+
+  test('los tipos de proyecto son los cinco del mínimo recomendado', () => {
+    const file = (type: unknown) => ({
+      contract: 2,
+      project: 'P',
+      type,
+      documents: { psa: { version: 1, date: '2026-12-02' } },
+    });
+    for (const type of ['web-app', 'desktop-app', 'landing-cms', 'automation', 'seo-analytics']) {
+      assert.deepEqual(issuePaths(file(type)), [], type);
+      assert.equal(schemaV2Accepts(file(type)), true, type);
+    }
+    for (const type of ['Web-app', 'web', '', 1, null]) {
+      assert.deepEqual(issuePaths(file(type)), ['/type'], String(type));
+      assert.equal(schemaV2Accepts(file(type)), false, String(type));
+    }
+  });
 });
 
 describe('versiones y cambios de un documento, con Ajv', () => {
@@ -152,7 +233,7 @@ describe('versiones y cambios de un documento, con Ajv', () => {
 
 describe('versión del contrato del fichero de versiones', () => {
   test('una versión posterior pide actualizar retama-docs', () => {
-    const checked = validateVersions({ contract: 2 });
+    const checked = validateVersions({ contract: 3 });
     assert.equal(checked.ok, false);
     if (checked.ok) return;
     assert.match(
@@ -170,11 +251,17 @@ describe('mensajes de error del fichero de versiones', () => {
   test('ningún mensaje copia un valor del fichero', () => {
     const secret = 'SECRETO-1234';
     const value = {
-      contract: 1,
+      contract: 2,
       project: ` ${secret}`,
+      type: secret,
       [secret]: 1,
       documents: {
         [secret]: { version: 1, date: '2026-12-02' },
+        otro: {
+          version: 1,
+          date: '2026-12-02',
+          custom: { title: ` ${secret}`, summary: secret.repeat(20), position: secret, [secret]: 1 },
+        },
         'documento-funcional': {
           version: secret,
           date: secret,

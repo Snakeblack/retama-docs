@@ -1,8 +1,12 @@
-// La composición de los documentos (ADR 0001): cada documento que declara el fichero de versiones toma del contenido
-// solo sus secciones permitidas, por su identificador, en el orden y con los títulos de su definición.
+// La composición de los documentos (ADR 0001 y 0009): cada documento de retama-docs que declara el fichero de versiones
+// toma del contenido solo sus secciones permitidas, por su identificador, en el orden y con los títulos de su
+// definición. Un documento a medida toma solo las secciones `custom.<key>.*`, en el orden del contenido y con el título
+// de su fuente.
+import { declaredDocuments } from '../artifact/declared.ts';
 import type { Block, ContentV1 } from '../contract/v1.ts';
-import { type Checked, pointer } from '../input/issues.ts';
-import type { Change, VersionsV1 } from '../versions/v1.ts';
+import type { Checked } from '../input/issues.ts';
+import type { Change } from '../versions/v1.ts';
+import type { Versions } from '../versions/versions.ts';
 import { adrNumber, translateAdr } from './adr.ts';
 import { type AllowedSection, DOCUMENTS, type DocumentDefinition } from './documents.ts';
 
@@ -12,6 +16,8 @@ export interface ComposedSection {
   /** El título que le da la composición. */
   title: string;
   blocks: Block[];
+  /** El título viene del contenido, como en una sección de un documento a medida. */
+  fromSource?: true;
   /**
    * Los ADR de un grupo, como «Decisiones de arquitectura», cada uno con el identificador de su sección en el
    * contenido. El grupo no tiene bloques propios.
@@ -24,6 +30,8 @@ export interface ComposedDocument {
   title: string;
   summary: string;
   position: number;
+  /** Un documento a medida, cuyo título viene del fichero de versiones. */
+  custom?: true;
   /** El nombre del proyecto que ve el cliente. */
   project: string;
   version: number;
@@ -40,49 +48,63 @@ export interface InputNames {
   versions: string;
 }
 
+/** El prefijo de las secciones de un documento a medida. */
+export function customPrefix(key: string): string {
+  return `custom.${key}.`;
+}
+
 /**
- * Compone los documentos que declara el fichero de versiones. Si declara uno que retama-docs no conoce, o si al
- * contenido le falta una sección obligatoria, no compone ninguno.
+ * Compone los documentos que declara el fichero de versiones. Si declara uno que retama-docs no conoce y no es a medida,
+ * si al contenido le falta una sección obligatoria o si un documento a medida no tiene ninguna, no compone ninguno.
  */
 export function compose(
   content: ContentV1,
-  versions: VersionsV1,
+  versions: Versions,
   names: InputNames,
   definitions: readonly DocumentDefinition[] = DOCUMENTS,
 ): Checked<ComposedDocument[]> {
-  const problems: string[] = [];
-  const known = definitions.map((definition) => definition.key);
-  for (const key of Object.keys(versions.documents)) {
-    if (!known.includes(key)) {
-      problems.push(
-        `${names.versions}: ${pointer('/documents', key)}: retama-docs no conoce este documento (conoce ${known.join(', ')}): quítalo o actualiza retama-docs`,
-      );
-    }
-  }
-
+  const declared = declaredDocuments(versions, definitions, names.versions);
+  const problems = [...declared.problems];
   const documents: ComposedDocument[] = [];
-  for (const definition of definitions) {
-    const declared = versions.documents[definition.key];
-    if (!declared) continue;
-    for (const section of definition.sections) {
-      if (section.required && !Object.hasOwn(content.sections, section.id)) {
-        problems.push(`${names.content}: /sections: falta la sección ${section.id}, obligatoria en ${definition.key}`);
+  for (const { entry, known: definition } of declared.documents) {
+    const version = versions.documents[entry.key];
+    if (!version) continue;
+    let sections: ComposedSection[];
+    if (definition) {
+      for (const section of definition.sections) {
+        if (section.required && !Object.hasOwn(content.sections, section.id)) {
+          problems.push(
+            `${names.content}: /sections: falta la sección ${section.id}, obligatoria en ${definition.key}`,
+          );
+        }
       }
-    }
-    documents.push({
-      key: definition.key,
-      title: definition.title,
-      summary: definition.summary,
-      position: definition.position,
-      project: versions.project,
-      version: declared.version,
-      date: declared.date,
-      changes: declared.changes ?? [],
-      sections: definition.sections.flatMap((section) => {
+      sections = definition.sections.flatMap((section) => {
         if (section.adrs) return decisions(content, section);
         const source = Object.hasOwn(content.sections, section.id) ? content.sections[section.id] : undefined;
         return source ? [{ id: section.id, title: section.title, blocks: source.blocks }] : [];
-      }),
+      });
+    } else {
+      const prefix = customPrefix(entry.key);
+      sections = Object.entries(content.sections)
+        .filter(([id]) => id.startsWith(prefix))
+        .map(([id, source]) => ({ id, title: source.title, blocks: source.blocks, fromSource: true }));
+      if (sections.length === 0) {
+        problems.push(
+          `${names.content}: /sections: el documento a medida ${entry.key} no tiene ninguna sección ${prefix}*: necesita al menos una`,
+        );
+      }
+    }
+    documents.push({
+      key: entry.key,
+      title: entry.title,
+      summary: entry.summary,
+      position: entry.position,
+      ...(definition ? {} : { custom: true }),
+      project: versions.project,
+      version: version.version,
+      date: version.date,
+      changes: version.changes ?? [],
+      sections,
     });
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, value: documents };
@@ -104,12 +126,12 @@ function decisions(content: ContentV1, group: AllowedSection): ComposedSection[]
 
 /**
  * Las secciones del contenido que lleva un documento, con las de cada grupo de ADR, para comprobarlas donde están en el
- * contenido. Solo los ADR llevan `title`, porque es el único título que viene del contenido.
+ * contenido. Solo llevan `title` los ADR y las secciones de un documento a medida, cuyo título viene del contenido.
  */
 export function sourceSections(document: ComposedDocument): { id: string; title?: string; blocks: Block[] }[] {
-  return document.sections.flatMap((section) =>
-    section.decisions
-      ? section.decisions.map(({ id, title, blocks }) => ({ id, title, blocks }))
-      : [{ id: section.id, blocks: section.blocks }],
-  );
+  return document.sections.flatMap((section) => {
+    if (section.decisions) return section.decisions.map(({ id, title, blocks }) => ({ id, title, blocks }));
+    const { id, title, blocks } = section;
+    return [section.fromSource ? { id, title, blocks } : { id, blocks }];
+  });
 }

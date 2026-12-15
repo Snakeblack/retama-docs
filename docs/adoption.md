@@ -40,14 +40,16 @@ publicarlos en el área de clientes desde GitHub Actions, con los dos workflows 
 
 ## El fichero de versiones
 
-Cada proyecto declara sus documentos en `docs/client/versions.json`, con la versión 1 del
-[contrato del fichero de versiones](../contracts/versions/v1/README.md). Por ejemplo, la primera versión del documento
-funcional:
+Cada proyecto declara sus documentos en `docs/client/versions.json`, con la versión 2 del
+[contrato del fichero de versiones](../contracts/versions/v2/README.md). La
+[versión 1](../contracts/versions/v1/README.md) se sigue admitiendo, pero no declara el tipo de proyecto ni documentos
+a medida. Por ejemplo, la primera versión del documento funcional de una aplicación web:
 
 ```json
 {
-  "contract": 1,
+  "contract": 2,
   "project": "Portal de pedidos",
+  "type": "web-app",
   "documents": {
     "documento-funcional": { "version": 1, "date": "2026-12-08" }
   }
@@ -63,6 +65,14 @@ funcional:
   en `docs/client/data.md`, con las marcas `data.*`, y la guía de mantenimiento en `docs/client/maintenance.md`, con
   las marcas `maintenance.*`. Las capturas de la guía de usuario son figuras: entran en la revisión de datos personales
   y se limpian como dice [Antes de empezar](#antes-de-empezar).
+- `type` es el tipo de proyecto: `web-app`, `desktop-app`, `landing-cms`, `automation` o `seo-analytics`. Si el
+  fichero no declara un documento del mínimo recomendado para ese tipo, la generación lo avisa y sigue, así que los
+  documentos pueden publicarse poco a poco.
+- Un documento a medida, como un informe, lleva en su entrada `custom`, con su título, su resumen y su posición en el
+  área de clientes, que no puede ser de la 1 a la 6, las de los seis. Se escribe en `docs/client/`, con las marcas
+  `custom.<key>.*`, como `custom.informe-seo.resultados`: entran en el PDF en el orden del contenido y con su título,
+  y ninguna otra sección entra en él. Sus secciones entran en la revisión de datos personales y de texto interno, como
+  las demás.
 - Los diagramas del PSA son PNG ya hechos, con el programa que se quiera, y se limpian como las demás figuras. Con al
   menos 2000 px de ancho se imprimen bien, el fichero fuente se guarda junto al PNG para poder cambiarlos, y el texto de
   la sección cuenta lo que muestra cada uno, porque el texto alternativo tiene 1000 caracteres como mucho.

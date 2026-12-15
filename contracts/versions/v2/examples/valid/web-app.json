@@ -1,0 +1,22 @@
+{
+  "contract": 2,
+  "project": "Portal de pedidos",
+  "type": "web-app",
+  "documents": {
+    "documento-funcional": {
+      "version": 2,
+      "date": "2027-01-15",
+      "changes": [
+        {
+          "text": "El almacén deja de ver los precios de los pedidos.",
+          "kind": "product",
+          "by": "client"
+        }
+      ]
+    },
+    "psa": {
+      "version": 1,
+      "date": "2026-12-15"
+    }
+  }
+}

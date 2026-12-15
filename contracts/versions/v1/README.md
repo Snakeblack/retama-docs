@@ -7,6 +7,7 @@
   se rechazan, cada uno por un solo fallo
 - Validador: `src/versions/`. Pruebas: `test/versions/`, que comprueban que el validador y Ajv con el esquema admiten
   y rechazan los mismos ejemplos
+- Siguiente: la [versión 2](../v2/README.md), que añade el tipo de proyecto y los documentos a medida
 
 Cada proyecto declara en este fichero, dentro de su repositorio, el nombre que ve el cliente y la versión, la fecha y
 los cambios de cada documento. Los cambios del fichero se revisan en un PR, y una publicación cortada se repite con los

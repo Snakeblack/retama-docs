@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { withoutZeros } from '../../src/compose/adr.ts';
-import { compose } from '../../src/compose/compose.ts';
+import { compose, sourceSections } from '../../src/compose/compose.ts';
 import { DOCUMENTS, type DocumentDefinition, FUNCTIONAL } from '../../src/compose/documents.ts';
 import type { Block, ContentV1, Mark, Run, Section } from '../../src/contract/v1.ts';
 import type { VersionsV1 } from '../../src/versions/v1.ts';
+import type { VersionsV2 } from '../../src/versions/v2.ts';
 
 const names = { content: 'contenido.json', versions: 'versiones.json' };
 
@@ -715,5 +716,131 @@ describe('documentos que declara el fichero de versiones', () => {
       const ids = document.sections.map((allowed) => allowed.id);
       assert.equal(new Set(ids).size, ids.length, document.key);
     }
+  });
+});
+
+describe('documentos a medida', () => {
+  const report = { title: 'Informe de SEO', summary: 'Cómo encuentran la web los buscadores', position: 7 };
+
+  function custom(documents: VersionsV2['documents']): VersionsV2 {
+    return { contract: 2, project: 'Portal de pedidos', type: 'seo-analytics', documents };
+  }
+
+  test('toma solo sus secciones custom.<key>.*, en el orden del contenido y con el título de la fuente', () => {
+    const composed = compose(
+      content({
+        ...required,
+        'custom.informe-seo.resultados': section('Resultados del trimestre'),
+        'custom.informe-seo': section('Sin sección propia'),
+        'custom.informe-seo-local.resumen': section('De otro documento'),
+        'maintenance.access': section('Cuentas y accesos'),
+        'adr.0001': section('0001. Una decisión'),
+        'custom.informe-seo.metodo': section('Cómo se mide'),
+      }),
+      custom({ 'informe-seo': { version: 1, date: '2026-12-15', custom: report } }),
+      names,
+    );
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    const [document] = composed.value;
+    assert.ok(document);
+    assert.deepEqual(
+      { key: document.key, title: document.title, summary: document.summary, position: document.position },
+      { key: 'informe-seo', ...report },
+    );
+    assert.equal(document.custom, true);
+    assert.deepEqual(
+      document.sections.map(({ id, title }) => [id, title]),
+      [
+        ['custom.informe-seo.resultados', 'Resultados del trimestre'],
+        ['custom.informe-seo.metodo', 'Cómo se mide'],
+      ],
+    );
+    assert.deepEqual(
+      sourceSections(document).map(({ id, title }) => [id, title]),
+      [
+        ['custom.informe-seo.resultados', 'Resultados del trimestre'],
+        ['custom.informe-seo.metodo', 'Cómo se mide'],
+      ],
+    );
+  });
+
+  test('va después de los de retama-docs, en el orden del fichero', () => {
+    const composed = compose(
+      content({
+        ...required,
+        'custom.informe-b.uno': section('Uno'),
+        'custom.informe-a.uno': section('Uno'),
+      }),
+      custom({
+        'informe-b': { version: 1, date: '2026-12-15', custom: { ...report, position: 9 } },
+        'documento-funcional': { version: 1, date: '2026-12-15' },
+        'informe-a': { version: 1, date: '2026-12-15', custom: { ...report, position: 8 } },
+      }),
+      names,
+    );
+    assert.ok(composed.ok, composed.ok ? '' : composed.problems.join('\n'));
+    assert.deepEqual(
+      composed.value.map((document) => document.key),
+      ['documento-funcional', 'informe-b', 'informe-a'],
+    );
+  });
+
+  test('sin ninguna sección no compone ningún documento', () => {
+    const composed = compose(
+      content({ ...required, 'custom.informe-seo': section('Sin sección propia') }),
+      custom({
+        'documento-funcional': { version: 1, date: '2026-12-15' },
+        'informe-seo': { version: 1, date: '2026-12-15', custom: report },
+      }),
+      names,
+    );
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: [
+        'contenido.json: /sections: el documento a medida informe-seo no tiene ninguna sección custom.informe-seo.*: necesita al menos una',
+      ],
+    });
+  });
+
+  test('uno de los seis no lleva custom, y uno que no es de los seis lo necesita', () => {
+    const composed = compose(
+      content(required),
+      custom({
+        'documento-funcional': { version: 1, date: '2026-12-15', custom: report },
+        'informe-seo': { version: 1, date: '2026-12-15' },
+      }),
+      names,
+    );
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: [
+        'versiones.json: /documents/documento-funcional/custom: es un documento de retama-docs, que da su título, su resumen y su posición: quita custom',
+        'versiones.json: /documents/informe-seo: retama-docs no conoce este documento (conoce documento-funcional, psa, casos-de-uso, guia-de-usuario, datos-y-tratamiento, guia-de-mantenimiento): quítalo, actualiza retama-docs o, si es a medida, dale custom',
+      ],
+    });
+  });
+
+  test('no repite la posición de uno de los seis, aunque no se declare, ni la de otro a medida', () => {
+    const composed = compose(
+      content({ 'custom.a.uno': section('Uno'), 'custom.b.uno': section('Uno'), 'custom.c.uno': section('Uno') }),
+      custom({
+        a: { version: 1, date: '2026-12-15', custom: { ...report, position: 3 } },
+        b: { version: 1, date: '2026-12-15', custom: { ...report, position: 0 } },
+        c: { version: 1, date: '2026-12-15', custom: { ...report, position: 0 } },
+      }),
+      names,
+    );
+    assert.deepEqual(composed, {
+      ok: false,
+      problems: [
+        'versiones.json: /documents/a/custom/position: repite la posición de uno de los documentos de retama-docs',
+        'versiones.json: /documents/c/custom/position: repite la posición de b',
+      ],
+    });
+  });
+
+  test('una key con el nombre de una propiedad de Object no se toma por un documento', () => {
+    const composed = compose(content(required), custom({ constructor: { version: 1, date: '2026-12-15' } }), names);
+    assert.equal(composed.ok, false);
   });
 });

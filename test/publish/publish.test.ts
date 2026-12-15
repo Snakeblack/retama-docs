@@ -10,6 +10,7 @@ import { after, describe, test } from 'node:test';
 import { generate } from '../../src/generate.ts';
 import { RETRIES } from '../../src/publish/send.ts';
 import { CREDENTIAL_VARIABLE, type Published, publish, takeCredential } from '../../src/publish.ts';
+import type { CustomDocument } from '../../src/versions/v2.ts';
 import { type FakeDocument, writeArtifact, writeManifest, writeVersions } from './fixtures.ts';
 import { type SimulatedArea, startArea } from './server.ts';
 
@@ -41,7 +42,12 @@ const THREE: FakeDocument[] = [
 ];
 
 const NOT_LISTED = 'no es el del catálogo de retama-docs: genera y publica con la misma versión';
-const UNKNOWN = 'no es un documento del catálogo de retama-docs: genera y publica con la misma versión';
+const UNKNOWN = 'no es un documento del catálogo de retama-docs ni uno a medida que declare ';
+const REPORT: CustomDocument = {
+  title: 'Informe de SEO',
+  summary: 'Cómo encuentran la web los buscadores',
+  position: 7,
+};
 
 interface Run {
   result: Published;
@@ -446,20 +452,78 @@ describe('publicación en el área de clientes', () => {
     });
   });
 
-  test('no envía un documento que no está en el catálogo, aunque el proyecto lo declare', async () => {
+  test('no envía un documento que no está en el catálogo, aunque el proyecto lo declare sin custom', async () => {
     await withArea(async (area) => {
       // `constructor` tiene la forma de una key y es una propiedad de Object.
       for (const key of ['otro-documento', 'constructor']) {
         const unknown = { key, version: 1 };
         const declared = artifact([unknown]);
-        const problem = `${join(declared, 'manifest.json')}: /documents/0/key: ${UNKNOWN}`;
-        assert.deepEqual(problems((await run(area, declared)).result), [problem], key);
+        const problem = `${versionsOf(declared)}: /documents/${key}: retama-docs no conoce este documento`;
+        const [only, ...rest] = problems((await run(area, declared)).result);
+        assert.ok(only?.startsWith(problem), key);
+        assert.deepEqual(rest, [], key);
       }
       const undeclared = artifact([{ key: 'constructor', version: 1 }], THREE.slice(1, 2));
       assert.deepEqual(problems((await run(area, undeclared)).result), [
-        `${join(undeclared, 'manifest.json')}: /documents/0/key: ${UNKNOWN}`,
+        `${join(undeclared, 'manifest.json')}: /documents/0/key: ${UNKNOWN}${versionsOf(undeclared)}`,
         `${versionsOf(undeclared)}: /documents/casos-de-uso: el artefacto no trae este documento`,
       ]);
+      assert.equal(area.requests.length, 0);
+    });
+  });
+
+  test('envía un documento a medida con el título, el resumen y la posición que declara el proyecto', async () => {
+    await withArea(async (area) => {
+      const dir = artifact([
+        { key: 'psa', version: 1 },
+        { key: 'informe-seo', version: 1, custom: REPORT },
+      ]);
+      const { result } = await run(area, dir);
+      assert.equal(result.ok, true);
+      const sent = area.requests.find((request) => request.fields.key === 'informe-seo');
+      assert.ok(sent);
+      assert.equal(sent.fields.title, REPORT.title);
+      assert.equal(sent.fields.summary, REPORT.summary);
+      assert.equal(sent.fields.position, String(REPORT.position));
+    });
+  });
+
+  test('no envía nada si un documento a medida del artefacto no es el que declara el proyecto', async () => {
+    for (const [field, value] of [
+      ['title', 'VALOR'],
+      ['summary', 'VALOR'],
+      ['position', 8],
+    ] as const) {
+      await withArea(async (area) => {
+        const dir = artifact([...THREE.slice(0, 1), { key: 'informe-seo', version: 1, custom: REPORT }]);
+        const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+        manifest.documents[1][field] = value;
+        writeManifest(dir, manifest);
+        assert.deepEqual(problems((await run(area, dir)).result), [
+          `${join(dir, 'manifest.json')}: /documents/1/${field}: no es el que declara ${versionsOf(dir)}`,
+        ]);
+        assert.equal(area.requests.length, 0, field);
+      });
+    }
+  });
+
+  test('no envía nada si el fichero de versiones da custom a uno de los seis o repite una posición', async () => {
+    await withArea(async (area) => {
+      const catalogCustom = artifact([{ key: 'psa', version: 1, custom: REPORT }]);
+      assert.deepEqual(problems((await run(area, catalogCustom)).result), [
+        `${versionsOf(catalogCustom)}: /documents/psa/custom: es un documento de retama-docs, que da su título, su resumen y su posición: quita custom`,
+      ]);
+      const repeated = artifact([
+        { key: 'informe-seo', version: 1, custom: REPORT },
+        { key: 'informe-sem', version: 1, custom: { ...REPORT, title: 'Informe de SEM' } },
+        { key: 'informe-ux', version: 1, custom: { ...REPORT, position: 2 } },
+      ]);
+      const manifest = JSON.parse(readFileSync(join(repeated, 'manifest.json'), 'utf8'));
+      assert.deepEqual(problems((await run(area, repeated)).result), [
+        `${versionsOf(repeated)}: /documents/informe-sem/custom/position: repite la posición de informe-seo`,
+        `${versionsOf(repeated)}: /documents/informe-ux/custom/position: repite la posición de uno de los documentos de retama-docs`,
+      ]);
+      assert.equal(manifest.documents.length, 3);
       assert.equal(area.requests.length, 0);
     });
   });

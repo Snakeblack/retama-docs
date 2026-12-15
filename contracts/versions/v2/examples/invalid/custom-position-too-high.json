@@ -1,0 +1,27 @@
+{
+  "contract": 2,
+  "project": "Visibilidad de Ferretería Ejemplo",
+  "type": "seo-analytics",
+  "documents": {
+    "datos-y-tratamiento": {
+      "version": 1,
+      "date": "2026-12-15"
+    },
+    "informe-seo": {
+      "version": 2,
+      "date": "2027-03-01",
+      "changes": [
+        {
+          "text": "Añade las búsquedas del primer trimestre.",
+          "kind": "product",
+          "by": "retama"
+        }
+      ],
+      "custom": {
+        "title": "Informe de SEO",
+        "summary": "Cómo encuentran la web los buscadores y qué se ha mejorado",
+        "position": 1000
+      }
+    }
+  }
+}
