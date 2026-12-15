@@ -1,6 +1,6 @@
 // Pruebas de la generación con el Typst real (ADR 0006): o se preparan todos los documentos, o ninguno.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -169,6 +169,85 @@ describe('generación de los documentos', () => {
     assert.equal(Object.hasOwn(result.manifest.documents[0] ?? {}, 'changes'), false);
   });
 
+  test('crea un documento a medida con sus secciones y avisa de los del mínimo recomendado que faltan', async () => {
+    const dir = workspace();
+    const custom = { title: 'Informe de SEO', summary: 'Cómo encuentran la web los buscadores', position: 7 };
+    const withReport = structuredClone(fixtureContent);
+    withReport.sections['custom.informe-seo.resultados'] = {
+      title: 'Resultados del trimestre',
+      blocks: [{ type: 'paragraph', content: [{ text: 'La web aparece en más búsquedas.' }] }],
+    };
+    const contentPath = json(dir, 'contenido.json', withReport);
+    const versionsPath = json(dir, 'versiones.json', {
+      ...fixtureVersions,
+      contract: 2,
+      type: 'landing-cms',
+      documents: {
+        ...fixtureVersions.documents,
+        'informe-seo': { version: 1, date: '2026-12-15', custom },
+      },
+    });
+    const result = await generate({ content: contentPath, versions: versionsPath, out: join(dir, 'salida') });
+    assert.ok(result.ok, result.ok ? '' : result.problems.join('\n'));
+    assert.deepEqual(
+      result.manifest.documents.map(({ key, title, summary, position }) => ({ key, title, summary, position })),
+      [
+        {
+          key: 'documento-funcional',
+          title: 'Documento funcional',
+          summary: 'Qué hace el sistema, para quién y con qué reglas',
+          position: 1,
+        },
+        { key: 'informe-seo', ...custom },
+      ],
+    );
+    const pdf = readFileSync(join(dir, 'salida', 'informe-seo.pdf'));
+    assert.equal(pdf.subarray(0, 5).toString('latin1'), '%PDF-');
+    assert.deepEqual(
+      result.warnings,
+      ['psa', 'guia-de-usuario', 'datos-y-tratamiento', 'guia-de-mantenimiento'].map(
+        (key) =>
+          `${versionsPath}: /type: aviso: el mínimo recomendado para una landing o web con CMS incluye ${key}, que no está declarado`,
+      ),
+    );
+  });
+
+  test('un carácter que no tienen las fuentes en un documento a medida da su título o su sección', async () => {
+    const dir = workspace();
+    const withReport = structuredClone(fixtureContent);
+    withReport.sections['custom.informe-seo.resultados'] = {
+      title: 'Resultados ✅',
+      blocks: [{ type: 'paragraph', content: [{ text: 'Más búsquedas.' }] }],
+    };
+    const contentPath = json(dir, 'contenido.json', withReport);
+    const versionsPath = json(dir, 'versiones.json', {
+      ...fixtureVersions,
+      contract: 2,
+      type: 'web-app',
+      documents: {
+        'informe-seo': {
+          version: 1,
+          date: '2026-12-15',
+          custom: { title: 'Informe ✅', summary: 'Resumen', position: 7 },
+        },
+      },
+    });
+    const result = await generate({
+      content: contentPath,
+      versions: versionsPath,
+      out: join(dir, 'salida'),
+      typst: { cacheDir: join(dir, 'cache'), download: async () => assert.fail('no tiene que preparar Typst') },
+    });
+    const missing = 'tiene un carácter que no está en las fuentes de la plantilla (U+2705)';
+    assert.deepEqual(result, {
+      ok: false,
+      problems: [
+        `${contentPath}: /sections/custom.informe-seo.resultados/title: ${missing}`,
+        `${versionsPath}: /documents/informe-seo/custom/title: ${missing}`,
+      ],
+    });
+  });
+
   test('no escribe en una carpeta que ya existe', async () => {
     const out = join(workspace(), 'salida');
     mkdirSync(out);
@@ -323,22 +402,35 @@ describe('generación de los documentos', () => {
 });
 
 describe('comando', () => {
-  function run(args: string[]): { code: number; stdout: string; stderr: string } {
-    try {
-      const stdout = execFileSync(process.execPath, [GENERATE, ...args], { encoding: 'utf8', stdio: 'pipe' });
-      return { code: 0, stdout, stderr: '' };
-    } catch (error) {
-      const failed = error as { status: number; stdout: string; stderr: string };
-      return { code: failed.status, stdout: failed.stdout, stderr: failed.stderr };
-    }
+  function run(args: string[]): { code: number | null; stdout: string; stderr: string } {
+    const result = spawnSync(process.execPath, [GENERATE, ...args], { encoding: 'utf8' });
+    return { code: result.status, stdout: result.stdout, stderr: result.stderr };
   }
 
   test('genera con --content, --versions y --out y dice qué ha creado', () => {
     const out = join(workspace(), 'salida');
     const result = run(['--content', content, '--versions', versions, '--out', out]);
     assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, '');
     assert.match(result.stdout, /documento-funcional\.pdf: versión 2, \d+ bytes\n$/);
     assert.ok(existsSync(join(out, 'manifest.json')));
+  });
+
+  test('da los avisos del mínimo recomendado en la salida de error y termina con 0', () => {
+    const dir = workspace();
+    const typed = json(dir, 'versiones.json', { ...fixtureVersions, contract: 2, type: 'automation' });
+    const result = run(['--content', content, '--versions', typed, '--out', join(dir, 'salida')]);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(
+      result.stderr,
+      ['psa', 'datos-y-tratamiento', 'guia-de-mantenimiento']
+        .map(
+          (key) =>
+            `${typed}: /type: aviso: el mínimo recomendado para una automatización o flujo agéntico incluye ${key}, que no está declarado\n`,
+        )
+        .join(''),
+    );
+    assert.match(result.stdout, /documento-funcional\.pdf: versión 2, \d+ bytes\n$/);
   });
 
   test('sin todos los argumentos, o con uno que no conoce, termina con 2 y explica el uso', () => {

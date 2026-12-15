@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { MANIFEST_FILE, type Manifest, manifestEntry } from './artifact/manifest.ts';
 import { compose } from './compose/compose.ts';
 import type { DocumentDefinition } from './compose/documents.ts';
+import { minimumWarnings } from './compose/minimum.ts';
 import { readContent } from './contract/content.ts';
 import { checkFigures } from './render/figures.ts';
 import { loadCoverage } from './render/glyphs.ts';
@@ -26,7 +27,8 @@ export interface GenerateOptions {
   render?: Omit<RenderOptions, 'typst'>;
 }
 
-export type Generated = { ok: true; manifest: Manifest } | { ok: false; problems: string[] };
+/** `warnings` son los avisos del mínimo recomendado, que no detienen la generación. */
+export type Generated = { ok: true; manifest: Manifest; warnings: string[] } | { ok: false; problems: string[] };
 
 // Si la carpeta está dentro de un repositorio de git: ella o alguna de las que la contienen tiene `.git`, como lo busca
 // git. Parte de la carpeta existente más cercana, con los enlaces simbólicos resueltos.
@@ -94,7 +96,7 @@ export async function generate(options: GenerateOptions): Promise<Generated> {
   } finally {
     await rm(work, { recursive: true, force: true });
   }
-  return { ok: true, manifest };
+  return { ok: true, manifest, warnings: minimumWarnings(versions.value, options.versions) };
 }
 
 const USAGE = 'uso: node src/generate.ts --content <fichero> --versions <fichero> --out <carpeta>';
@@ -121,6 +123,7 @@ async function main(): Promise<number> {
       for (const problem of result.problems) console.error(problem);
       return 1;
     }
+    for (const warning of result.warnings) console.error(warning);
     for (const document of result.manifest.documents) {
       console.log(`${join(out, document.file)}: versión ${document.version}, ${document.bytes} bytes`);
     }

@@ -67,6 +67,7 @@ alternativo. Los contratos están en `contracts/`.
 ```text
 contracts/content/v1/    esquema, documentación y ejemplos del contenido
 contracts/versions/v1/   esquema, documentación y ejemplos del fichero de versiones
+contracts/versions/v2/   lo mismo de su versión 2, con el tipo de proyecto y los documentos a medida
 examples/                workflows de ejemplo que copian los proyectos, como dice la guía de adopción
 src/                     código que se ejecuta en los proyectos
 templates/               plantilla de Typst, con la marca de Retama
@@ -85,8 +86,9 @@ se crea al final, con todo o con nada (ADR 0006). Tampoco puede estar dentro de 
 llevan textos del cliente. En este orden:
 
 1. Valida el contenido y el fichero de versiones, y da los fallos de los dos.
-2. Compone los documentos que declara el fichero de versiones. Una clave que retama-docs no conoce o una sección
-   obligatoria que falta detienen la composición de todos.
+2. Compone los documentos que declara el fichero de versiones. Una clave que retama-docs no conoce y no es la de un
+   documento a medida, una sección obligatoria que falta o un documento a medida sin ninguna sección detienen la
+   composición de todos.
 3. Comprueba que las fuentes tienen cada carácter que se va a mostrar. Si falta uno, da el JSON Pointer del texto y el
    código del carácter, como U+2705, sin copiar el texto.
 4. Comprueba que cada figura solo lleva lo necesario para dibujarla. Typst copia un JPEG en el PDF tal como es, con
@@ -204,8 +206,29 @@ contenido. Si ospec cambia la forma de sus ADR, lo nuevo sale como llega hasta q
 las pruebas de composición, y se ve al revisar los PDF en local. Los ADR entran enteros, así que su texto también se
 revisa antes de declarar una versión del PSA (ADR 0001).
 
-Una misma sección puede entrar en varios documentos. Cada documento se genera solo si el fichero de versiones lo
-declara.
+Un documento a medida es el que declara el fichero de versiones, desde la versión 2 de su contrato, con su `custom`:
+su título, su resumen y su posición en el área de clientes. Su posición no puede repetir la de uno de los seis, aunque
+el fichero no lo declare, ni la de otro documento a medida, y uno de los seis no lleva `custom`. Lleva las secciones
+del contenido cuyo identificador empieza por `custom.<key>.`, como `custom.informe-seo.resultados`, en el orden del
+contenido y con el título de su fuente, y necesita al menos una (ADR 0009). Ninguna otra sección entra en él. Los
+documentos a medida van detrás de los seis, en el orden del fichero. Su título sale en la portada, así que también se
+comprueba que las fuentes tienen cada uno de sus caracteres.
+
+La versión 2 del fichero declara también el tipo de proyecto, que da su mínimo recomendado de documentos, como dice el
+[alcance funcional](../product/functional-scope.md#mínimo-recomendado-por-tipo-de-proyecto). Si el fichero no
+declara alguno, la generación escribe en la salida de error una línea por cada uno, después de crear los PDF, y
+termina bien:
+
+```text
+docs/client/versions.json: /type: aviso: el mínimo recomendado para una landing o web con CMS incluye guia-de-mantenimiento, que no está declarado
+```
+
+No avisa por el documento de datos de una aplicación de escritorio ni por la guía de usuario de una automatización,
+porque el mínimo los pide solo en algunos casos que la generación no puede saber. Un fichero de la versión 1 no tiene
+tipo y no da avisos.
+
+Una misma sección puede entrar en varios documentos de los seis. Cada documento se genera solo si el fichero de
+versiones lo declara.
 
 La plantilla compone un A4 con portada, una página con los cambios de la versión desde la 2, el índice y las secciones
 numeradas, con cabecera y pie. Los ADR del PSA y sus subsecciones no llevan el número de la plantilla, porque el ADR ya
@@ -229,9 +252,10 @@ orden:
    tiene que ser un fichero normal: un fichero de más, una carpeta o un enlace simbólico detienen la publicación. El
    manifiesto ocupa 1 MiB como mucho y cumple los límites de la API. Cada PDF tiene el tamaño y el SHA-256 de su
    entrada y empieza como un PDF. Los mensajes no copian ningún valor ni nombre de fichero del artefacto.
-2. Valida el fichero de versiones y compara el manifiesto con él y con el catálogo de retama-docs. El artefacto tiene
-   que traer los documentos que declara el proyecto, ni uno más ni uno menos, con el título, el resumen y la posición
-   del catálogo y con la versión y los cambios declarados, iguales y en el mismo orden. El fichero de versiones llega
+2. Valida el fichero de versiones y compara el manifiesto con él y con el catálogo de retama-docs. El fichero cumple
+   las mismas reglas de los documentos a medida que al generar. El artefacto tiene que traer los documentos que declara
+   el proyecto, ni uno más ni uno menos, con el título, el resumen y la posición del catálogo, o los que declara el
+   proyecto si son a medida, y con la versión y los cambios declarados, iguales y en el mismo orden. El fichero de versiones llega
    con un checkout propio del job que publica, en el commit que lanzó la ejecución, porque el que pasa por el job que
    genera no prueba nada. Así ese job no puede cambiar qué documentos y versiones se publican, pero sí lo que dice cada
    PDF: el SHA-256 de cada entrada lo escribe él, y prueba que el artefacto llega entero, no quién lo hizo.

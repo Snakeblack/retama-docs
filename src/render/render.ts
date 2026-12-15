@@ -98,6 +98,10 @@ export function checkCharacters(documents: ComposedDocument[], coverage: Coverag
   const first = documents[0];
   if (first) checkText(first.project, [coverage.headline, coverage.text], '/project', versions);
   for (const document of documents) {
+    if (document.custom) {
+      const at = pointer(pointer(pointer('/documents', document.key), 'custom'), 'title');
+      checkText(document.title, [coverage.headline, coverage.text], at, versions);
+    }
     document.changes.forEach((change, index) => {
       const path = pointer(pointer(pointer(pointer('/documents', document.key), 'changes'), index), 'text');
       checkText(change.text, [coverage.text], path, versions);

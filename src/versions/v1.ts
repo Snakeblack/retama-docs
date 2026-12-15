@@ -29,6 +29,11 @@ export interface VersionsV1 {
 }
 
 const MAX = { project: 100, documents: 20, key: 40, version: 9999, changes: 20, text: 200, decision: 9999 } as const;
+/** Por si otra versión del contrato añade campos a un documento: cuáles y cómo se validan. */
+export interface DocumentFields {
+  names: readonly string[];
+  check(document: Json, path: string, issues: Issues): void;
+}
 
 /** Cuántos documentos puede declarar un proyecto como mucho. */
 export const MAX_DOCUMENTS = MAX.documents;
@@ -38,11 +43,11 @@ const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TRIMMED = /^[^\s\p{Cc}\p{Cs}](?:[^\p{Cc}\p{Cs}]*[^\s\p{Cc}\p{Cs}])?$/u;
 const DATE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
 
-function trimmedRule(max: number): string {
+export function trimmedRule(max: number): string {
   return `debe ser un texto de 1 a ${max} caracteres, sin caracteres de control ni espacios al principio o al final`;
 }
 
-function isTrimmed(value: unknown, max: number): value is string {
+export function isTrimmed(value: unknown, max: number): value is string {
   return typeof value === 'string' && codePoints(value) <= max && TRIMMED.test(value);
 }
 
@@ -96,12 +101,13 @@ export function validateChanges(changes: unknown, path: string, issues: Issues):
   });
 }
 
-function documentVersion(value: unknown, path: string, issues: Issues): void {
+function documentVersion(value: unknown, path: string, issues: Issues, extra?: DocumentFields): void {
   if (!isObject(value)) {
     issues.add(path, 'debe ser un documento, un objeto con version y date');
     return;
   }
-  checkFields(value, path, ['version', 'date'], ['changes'], issues);
+  checkFields(value, path, ['version', 'date'], ['changes', ...(extra?.names ?? [])], issues);
+  extra?.check(value, path, issues);
   const version = value.version;
   if (Object.hasOwn(value, 'version') && !isWhole(version, 1, MAX.version)) {
     issues.add(pointer(path, 'version'), `debe ser un entero de 1 a ${MAX.version}`);
@@ -123,7 +129,20 @@ function documentVersion(value: unknown, path: string, issues: Issues): void {
 
 /** Valida un fichero de versiones que ya declara la versión 1 del contrato. */
 export function validateVersionsV1(file: Json, issues: Issues): void {
-  checkFields(file, '', ['contract', 'project', 'documents'], [], issues);
+  validateVersionsFile(file, ['contract', 'project', 'documents'], issues);
+}
+
+/**
+ * Valida lo que comparten las versiones del contrato: los campos `required` del fichero, `project` y `documents`, cuyos
+ * documentos pueden llevar los campos de `extra`.
+ */
+export function validateVersionsFile(
+  file: Json,
+  required: readonly string[],
+  issues: Issues,
+  extra?: DocumentFields,
+): void {
+  checkFields(file, '', required, [], issues);
   if (Object.hasOwn(file, 'project') && !isTrimmed(file.project, MAX.project)) {
     issues.add('/project', trimmedRule(MAX.project));
   }
@@ -146,6 +165,6 @@ export function validateVersionsV1(file: Json, issues: Issues): void {
       );
       return;
     }
-    documentVersion(documents[key], pointer('/documents', key), issues);
+    documentVersion(documents[key], pointer('/documents', key), issues, extra);
   });
 }
