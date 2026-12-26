@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-26
+
 ### Added
 - Versión 2 del contrato del fichero de versiones con el tipo de proyecto y los documentos a medida; la generación avisa si falta un documento del mínimo recomendado y la publicación comprueba los documentos a medida con su declaración (m4b-project-types)
 
