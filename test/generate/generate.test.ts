@@ -461,3 +461,37 @@ describe('comando', () => {
     assert.match(result.stderr, /^.*no-existe\.json: .+\n$/);
   });
 });
+
+test('la revisión local no es publicable y un cambio posterior detiene el lote v3', async () => {
+  const dir = workspace();
+  const preview = join(dir, 'preview');
+  const draft = { ...fixtureVersions, contract: 2, type: 'web-app' };
+  const file = json(dir, 'versions.json', draft);
+  const cmd = spawnSync(
+    process.execPath,
+    [GENERATE, '--content', content, '--versions', file, '--out', preview, '--review'],
+    { encoding: 'utf8' },
+  );
+  assert.equal(cmd.status, 0, cmd.stderr);
+  assert.deepEqual(readdirSync(preview).sort(), ['documento-funcional.pdf', 'review.json']);
+  const key = 'documento-funcional';
+  const hash = JSON.parse(readFileSync(join(preview, 'review.json'), 'utf8'))[key];
+  assert.match(hash, /^[0-9a-f]{64}$/);
+  const entry = draft.documents[key];
+  entry.reviewedSha256 = hash;
+  draft.contract = 3;
+  entry.changes = entry.changes.map((c: object) => Object.fromEntries(Object.entries(c).reverse()));
+  json(dir, 'versions.json', draft);
+  const out = join(dir, 'out');
+  const good = await generate({ content, versions: file, out });
+  assert.ok(good.ok);
+  assert.equal(good.manifest.documents[0]?.reviewedSha256, hash);
+  const changed = structuredClone(fixtureContent);
+  for (const section of Object.values<{ blocks: unknown[] }>(changed.sections))
+    section.blocks.push({ type: 'paragraph', content: [{ text: 'Texto posterior' }] });
+  const other = json(dir, 'other.json', changed);
+  const bad = await generate({ content: other, versions: file, out: join(dir, 'bad') });
+  assert.ok(!bad.ok);
+  assert.match(bad.problems.join(' '), /reviewedSha256/);
+  assert.equal(existsSync(join(dir, 'bad')), false);
+});

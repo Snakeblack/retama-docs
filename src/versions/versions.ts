@@ -4,20 +4,20 @@ import { contractVersion, isObject } from '../input/check.ts';
 import { type Checked, Issues, report } from '../input/issues.ts';
 import { readJson } from '../input/json.ts';
 import { type VersionsV1, validateVersionsV1 } from './v1.ts';
-import { type CustomDocument, type VersionsV2, validateVersionsV2 } from './v2.ts';
+import { type CustomDocument, type VersionsV2, type VersionsV3, validateVersionsV2 } from './v2.ts';
 
 export type { VersionsV1 } from './v1.ts';
-export type { CustomDocument, ProjectType, VersionsV2 } from './v2.ts';
+export type { CustomDocument, ProjectType, VersionsV2, VersionsV3 } from './v2.ts';
 
 /** Un fichero de versiones válido, con cualquiera de las versiones de su contrato. */
-export type Versions = VersionsV1 | VersionsV2;
+export type Versions = VersionsV1 | VersionsV2 | VersionsV3;
 
 /** Las versiones del contrato del fichero de versiones que admite esta versión de retama-docs. */
-export const VERSIONS_CONTRACTS = [1, 2] as const;
+export const VERSIONS_CONTRACTS = [1, 2, 3] as const;
 
 /** Los datos de un documento a medida, o nada si la key no declara uno. */
 export function customOf(versions: Versions, key: string): CustomDocument | undefined {
-  if (versions.contract !== 2 || !Object.hasOwn(versions.documents, key)) return undefined;
+  if (versions.contract === 1 || !Object.hasOwn(versions.documents, key)) return undefined;
   return versions.documents[key]?.custom;
 }
 
@@ -41,7 +41,7 @@ export function validateVersions(value: unknown): VersionsCheck {
     issues,
   );
   if (version === 1) validateVersionsV1(value, issues);
-  if (version === 2) validateVersionsV2(value, issues);
+  if (version === 2 || version === 3) validateVersionsV2(value, issues);
   return issues.empty ? { ok: true, versions: value as unknown as Versions } : { ok: false, issues };
 }
 

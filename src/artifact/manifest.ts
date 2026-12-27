@@ -21,6 +21,8 @@ export interface ManifestDocument {
   bytes: number;
   /** SHA-256 del PDF, en hexadecimal. */
   sha256: string;
+  /** Huella del contenido revisado, solo con el contrato 3 de versiones. */
+  reviewedSha256?: string;
 }
 
 export interface Manifest {
