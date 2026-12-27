@@ -1,0 +1,430 @@
+{
+  "schema": "idd-state/v1",
+  "change": "redact-pdf-errors",
+  "mode": "idd",
+  "status": "closed",
+  "intent": {
+    "request": "adelante, continua entonces",
+    "requested_at": "2026-12-27T02:58:18.601Z",
+    "kind": "bug",
+    "summary": "Los errores de validación de los PDF identifican el documento por su índice en el manifiesto sin revelar su nombre ni su tamaño",
+    "acceptance": "Si un PDF falta, no es un fichero normal, tiene otro tamaño, otra huella o una cabecera incorrecta, se indica el índice, el campo y el motivo sin reproducir datos del artefacto y no se envía ningún documento, también en v3"
+  },
+  "facts": {
+    "basis": "La base técnica, líneas 257 a 260, prohíbe copiar nombres o valores del artefacto. El aviso F-a2aff72dce8ea698 de m4-reviewed-content exige identificar el índice y el campo como en el resto del manifiesto."
+  },
+  "plan": {
+    "paths": [
+      "src/publish/artifact.ts",
+      "test/publish/artifact.test.ts",
+      "test/publish/publish.test.ts"
+    ],
+    "work_units": 1,
+    "decision": false,
+    "operations": []
+  },
+  "signals": [
+    {
+      "id": "always",
+      "reason": "every change with a resolved intent",
+      "source": "declaration",
+      "recorded_turn": 192
+    },
+    {
+      "id": "bug-fix",
+      "reason": "the intent is a bug fix",
+      "source": "declaration",
+      "recorded_turn": 192
+    },
+    {
+      "id": "security-boundary",
+      "reason": "security boundary: touches src/publish/artifact.ts (matches src/publish/**)",
+      "source": "declaration",
+      "recorded_turn": 192
+    },
+    {
+      "id": "adr-or-quality-attribute",
+      "reason": "declared ADR 0005, 0006 and quality scenario accessible-printable-pdf, ci-trust, contract-compatibility, pinned-stability, safe-publication",
+      "source": "declaration",
+      "recorded_turn": 192
+    }
+  ],
+  "impacts": [
+    {
+      "kind": "adr",
+      "id": "0005",
+      "impact": "conforms",
+      "reason": "Los errores no reproducen datos de los PDF recibidos"
+    },
+    {
+      "kind": "adr",
+      "id": "0006",
+      "impact": "conforms",
+      "reason": "Se conservan el orden y la validación del lote completo antes del envío"
+    },
+    {
+      "kind": "scenario",
+      "id": "accessible-printable-pdf",
+      "impact": "conforms",
+      "reason": "La plantilla y los PDF no cambian"
+    },
+    {
+      "kind": "scenario",
+      "id": "ci-trust",
+      "impact": "conforms",
+      "reason": "Solo se muestran campos e índices fijos en los diagnósticos de los PDF"
+    },
+    {
+      "kind": "scenario",
+      "id": "contract-compatibility",
+      "impact": "conforms",
+      "reason": "No cambia el formato de los documentos ni los contratos de entrada"
+    },
+    {
+      "kind": "scenario",
+      "id": "pinned-stability",
+      "impact": "conforms",
+      "reason": "La generación de documentos no cambia"
+    },
+    {
+      "kind": "scenario",
+      "id": "safe-publication",
+      "impact": "conforms",
+      "reason": "Se mantiene el rechazo del lote y se identifica el documento por índice"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "checks-pass",
+      "signal": "always",
+      "status": "satisfied",
+      "evidence": [
+        "ev-2"
+      ]
+    },
+    {
+      "id": "repro-test",
+      "signal": "bug-fix",
+      "status": "satisfied",
+      "evidence": [
+        "ev-1"
+      ]
+    },
+    {
+      "id": "trust-review",
+      "signal": "security-boundary",
+      "status": "satisfied",
+      "evidence": [
+        "ev-4"
+      ]
+    },
+    {
+      "id": "adr-impact-declaration",
+      "signal": "adr-or-quality-attribute",
+      "status": "satisfied",
+      "evidence": [
+        "ev-3"
+      ]
+    }
+  ],
+  "gates": [],
+  "evidence": [
+    {
+      "id": "ev-1",
+      "kind": "repro-run-pair",
+      "obligation": "repro-test",
+      "recorded_at": "2026-12-27T02:59:28.175Z",
+      "detail": {
+        "red": "run-1",
+        "green": "run-2",
+        "test_hashes": {
+          "test/publish/artifact.test.ts": "sha256:3a05fbd3146a349a3d70082f32490093919faa9b2446b1d31d8655ae8fdb5b1e",
+          "test/publish/publish.test.ts": "sha256:3b986c1ce1ecbee8ca0ec96190da6c32620f65b70a22a2ada988e3d96a0e8aff"
+        },
+        "counterproof": [
+          "run-3",
+          "run-4"
+        ]
+      }
+    },
+    {
+      "id": "ev-2",
+      "kind": "check-run",
+      "obligation": "checks-pass",
+      "recorded_at": "2026-12-27T03:00:15.001Z",
+      "detail": {
+        "tree": "sha256:f37d8870db80ef80d3f77a6a52dff067ddda1cbcd622e42f2ad0ba7873545eb9",
+        "runs": [
+          "run-5",
+          "run-6",
+          "run-7"
+        ]
+      }
+    },
+    {
+      "id": "ev-3",
+      "kind": "adr-impact-declaration",
+      "obligation": "adr-impact-declaration",
+      "recorded_at": "2026-12-27T03:00:15.001Z",
+      "detail": {
+        "refs": [
+          "adr:0005 conforms",
+          "adr:0006 conforms",
+          "scenario:accessible-printable-pdf conforms",
+          "scenario:ci-trust conforms",
+          "scenario:contract-compatibility conforms",
+          "scenario:pinned-stability conforms",
+          "scenario:safe-publication conforms"
+        ],
+        "records": [],
+        "tree": "sha256:f37d8870db80ef80d3f77a6a52dff067ddda1cbcd622e42f2ad0ba7873545eb9",
+        "fitness": [
+          "run-8",
+          "run-9"
+        ]
+      }
+    },
+    {
+      "id": "ev-4",
+      "kind": "frozen-review",
+      "obligation": "trust-review",
+      "recorded_at": "2026-12-27T03:01:39.657Z",
+      "detail": {
+        "lineage_id": "sha256:254ea7bdea36d8b693b91c6259fc049c80f3dd6e3eb35909ffa2eb6174fa385e",
+        "candidate_id": "sha256:551443783c7ae10b474e64e7b66a0a6934caf83a7aada3ba470ce03df3ffcebd",
+        "candidate_tree": "8564592d6c0f1a0bc1676121ebc20831227a3273",
+        "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+        "attestation": "relayed"
+      }
+    }
+  ],
+  "base": "5ee585a9a8c045fc333953a2b95469d260798fbf",
+  "runs": [
+    {
+      "id": "run-1",
+      "purpose": "repro-test",
+      "command": "node --test test/publish/artifact.test.ts test/publish/publish.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:1b66fc03a7b33c7c1d5e86246a83cbbc4c25d3d2791309440779f978b48031dc",
+      "tree": "sha256:d1fec2d997d791e3c448b2adc1cd487cf4776f3bdcf8a0fef79c260308dad5f4",
+      "recorded_at": "2026-12-27T02:59:01.378Z",
+      "tests": 35,
+      "tests_passed": 30,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-2",
+      "purpose": "repro-test",
+      "command": "node --test test/publish/artifact.test.ts test/publish/publish.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:7891325a30bdf6de21d35e760a82b3d3902ffe7b802b3d4bd6e8d8c4dd1c088c",
+      "tree": "sha256:01801417e1c42cabc5fdef8554ec46ec8178aed9f2875e8cfa269d596ad386a2",
+      "recorded_at": "2026-12-27T02:59:28.175Z",
+      "tests": 35,
+      "tests_passed": 35,
+      "tests_skipped": 0,
+      "counterproof": [
+        "run-3",
+        "run-4"
+      ]
+    },
+    {
+      "id": "run-3",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "5ee585a9a8c045fc333953a2b95469d260798fbf",
+      "mount": "sha256:41d20347c28142868217f1df2371235f39fb9949657ba813d422066f858927d3",
+      "command": "node --test test/publish/artifact.test.ts test/publish/publish.test.ts",
+      "exit_code": 1,
+      "output_sha256": "sha256:e7e818a22af0ef769f18702ab7d13b8b2a0333c5e979ce2ec4aece97685bbe7d",
+      "tree": "sha256:01801417e1c42cabc5fdef8554ec46ec8178aed9f2875e8cfa269d596ad386a2",
+      "recorded_at": "2026-12-27T02:59:28.175Z",
+      "tests": 35,
+      "tests_passed": 30,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-4",
+      "purpose": "counterproof",
+      "obligation": "repro-test",
+      "base": "5ee585a9a8c045fc333953a2b95469d260798fbf",
+      "mount": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "control": true,
+      "command": "node --test test/publish/artifact.test.ts test/publish/publish.test.ts",
+      "exit_code": 0,
+      "output_sha256": "sha256:cd860d07e4ace15510628be45d3b3ce37e84b1611cd87daf620ea81fb3136db8",
+      "tree": "sha256:01801417e1c42cabc5fdef8554ec46ec8178aed9f2875e8cfa269d596ad386a2",
+      "recorded_at": "2026-12-27T02:59:28.175Z",
+      "tests": 34,
+      "tests_passed": 34,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-5",
+      "purpose": "checks",
+      "name": "lint",
+      "command": "pnpm lint",
+      "exit_code": 0,
+      "output_sha256": "sha256:29ff5414fdcfd6e34451a1c18b551b43fb3d1038a0a309e3d0787308cc40562e",
+      "tree": "sha256:f37d8870db80ef80d3f77a6a52dff067ddda1cbcd622e42f2ad0ba7873545eb9",
+      "recorded_at": "2026-12-27T03:00:15.001Z"
+    },
+    {
+      "id": "run-6",
+      "purpose": "checks",
+      "name": "typecheck",
+      "command": "pnpm typecheck",
+      "exit_code": 0,
+      "output_sha256": "sha256:5ac71a99decf5b92dbfe798066cbe8ea317395f8f764f5a8879fd3511ca99454",
+      "tree": "sha256:f37d8870db80ef80d3f77a6a52dff067ddda1cbcd622e42f2ad0ba7873545eb9",
+      "recorded_at": "2026-12-27T03:00:15.001Z"
+    },
+    {
+      "id": "run-7",
+      "purpose": "checks",
+      "name": "test",
+      "command": "pnpm test",
+      "exit_code": 0,
+      "output_sha256": "sha256:16a05a5df2848dcb364f66578d19a67f5b67e4101b2c389e398598f9b7ae5fee",
+      "tree": "sha256:f37d8870db80ef80d3f77a6a52dff067ddda1cbcd622e42f2ad0ba7873545eb9",
+      "recorded_at": "2026-12-27T03:00:15.001Z",
+      "tests": 323,
+      "tests_passed": 323,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-8",
+      "purpose": "fitness",
+      "ref": "adr:0005",
+      "command": "node --test \"test/publish/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:de34487ebe58b9ee53a1f33352a95b3b426fdd4b9e7171b723f4cd348e085b18",
+      "tree": "sha256:f37d8870db80ef80d3f77a6a52dff067ddda1cbcd622e42f2ad0ba7873545eb9",
+      "recorded_at": "2026-12-27T03:00:15.001Z",
+      "tests": 40,
+      "tests_passed": 40,
+      "tests_skipped": 0
+    },
+    {
+      "id": "run-9",
+      "purpose": "fitness",
+      "ref": "adr:0006",
+      "command": "node --test \"test/generate/**/*.test.ts\"",
+      "exit_code": 0,
+      "output_sha256": "sha256:699c5d0cb349687dd491bc8424c5853314c892291fc8193d48a8a94994526e3f",
+      "tree": "sha256:f37d8870db80ef80d3f77a6a52dff067ddda1cbcd622e42f2ad0ba7873545eb9",
+      "recorded_at": "2026-12-27T03:00:15.001Z",
+      "tests": 17,
+      "tests_passed": 17,
+      "tests_skipped": 0
+    }
+  ],
+  "reviews": [
+    {
+      "schema_version": 2,
+      "lineage_id": "sha256:254ea7bdea36d8b693b91c6259fc049c80f3dd6e3eb35909ffa2eb6174fa385e",
+      "generation": 1,
+      "predecessor_lineage_id": null,
+      "migration": null,
+      "recovery": null,
+      "revision": 3,
+      "status": "approved",
+      "genesis": {
+        "candidate": {
+          "projection": "idd-tree-diff/v1",
+          "base_tree": "a3852d97d61094d1e81273aa2d460122f1206773",
+          "candidate_tree": "8564592d6c0f1a0bc1676121ebc20831227a3273",
+          "paths": [
+            "src/publish/artifact.ts",
+            "test/publish/artifact.test.ts",
+            "test/publish/publish.test.ts"
+          ],
+          "diff_hash": "sha256:b85efcc06956e9e8eef5f940ab8cf8ca1633b527ffec638d3c7ac04dff8be68b",
+          "paths_digest": "sha256:5cb089355e514d64d0ea29af5d9e2969b758c24dffd110acb3af519ab5ad85c2",
+          "authored_lines": 68,
+          "original_changed_lines": 93
+        },
+        "candidate_id": "sha256:551443783c7ae10b474e64e7b66a0a6934caf83a7aada3ba470ce03df3ffcebd",
+        "paths": [
+          "src/publish/artifact.ts",
+          "test/publish/artifact.test.ts",
+          "test/publish/publish.test.ts"
+        ],
+        "classification": "high-risk",
+        "selected_domains": [
+          "trust"
+        ],
+        "evidence_fingerprint": "8564592d6c0f1a0bc1676121ebc20831227a3273",
+        "original_changed_lines": 93,
+        "authored_lines": 68
+      },
+      "current_candidate_id": "sha256:551443783c7ae10b474e64e7b66a0a6934caf83a7aada3ba470ce03df3ffcebd",
+      "current_candidate": {
+        "projection": "idd-tree-diff/v1",
+        "base_tree": "a3852d97d61094d1e81273aa2d460122f1206773",
+        "candidate_tree": "8564592d6c0f1a0bc1676121ebc20831227a3273",
+        "paths": [
+          "src/publish/artifact.ts",
+          "test/publish/artifact.test.ts",
+          "test/publish/publish.test.ts"
+        ],
+        "diff_hash": "sha256:b85efcc06956e9e8eef5f940ab8cf8ca1633b527ffec638d3c7ac04dff8be68b",
+        "paths_digest": "sha256:5cb089355e514d64d0ea29af5d9e2969b758c24dffd110acb3af519ab5ad85c2",
+        "authored_lines": 68,
+        "original_changed_lines": 93
+      },
+      "lenses": {
+        "trust": {
+          "selected": true,
+          "status": "completed",
+          "request_id": "redact-pdf-errors:lens-start:1:0",
+          "result_digest": "sha256:0fa38eeaca8882e0d194fd5ba5d8378917d98e795204f8f7a9dfdb78f111f3cc",
+          "result": {
+            "findings": []
+          },
+          "operation": null,
+          "result_request_id": "redact-pdf-errors:lens-result:1:1"
+        },
+        "runtime": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "evolution": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        },
+        "efficiency": {
+          "selected": false,
+          "status": "skipped",
+          "request_id": null,
+          "result_digest": null,
+          "result": null,
+          "operation": null
+        }
+      },
+      "findings": [],
+      "findings_digest": "sha256:4d59fd4aa8eefff6dbf7cd085cc100ee928217573658f8bbc301aa4a3f1adc0f",
+      "correction_budget": {
+        "limit_lines": 47,
+        "used_lines": 0,
+        "failed_attempts": 0,
+        "max_failed_attempts": 3
+      },
+      "correction_history": [],
+      "validation_history": [],
+      "follow_ups": [],
+      "pending_operation": null,
+      "pending_correction": null,
+      "terminal_reason": "no-unresolved-blocking-findings"
+    }
+  ],
+  "closed_at": "2026-12-27T03:01:39.902Z"
+}

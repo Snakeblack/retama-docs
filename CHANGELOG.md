@@ -5,6 +5,12 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+- Los errores de validación de los PDF identifican el documento por su índice en el manifiesto sin revelar su nombre ni su tamaño (redact-pdf-errors)
+
+### Security
+- Desde el commit 3b9d79af9f4cdaf5677c5230ec895a5b102f2ae2 hasta 5ee585a9a8c045fc333953a2b95469d260798fbf, ambos incluidos (versiones 0.4.0 a 0.15.0), los errores de validación podían mostrar en el registro del CI el nombre de un PDF y, si el tamaño no coincidía, el tamaño real y el declarado en el manifiesto.
+
 ## [0.15.0] - 2026-12-27
 
 ### Added
