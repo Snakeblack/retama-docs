@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-27
+
 ### Added
 - Comprobar antes de publicar que el contenido de cada documento coincide con el revisado en local (m4-reviewed-content)
 
