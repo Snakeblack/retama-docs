@@ -3,7 +3,7 @@
 // que se escribe.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -388,8 +388,47 @@ describe('publicación en el área de clientes', () => {
       const dir = artifact(THREE);
       rmSync(join(dir, 'guia-de-usuario.pdf'));
       const { result } = await run(area, dir);
-      assert.deepEqual(problems(result), [`${join(dir, 'guia-de-usuario.pdf')}: no existe`]);
+      assert.deepEqual(problems(result), [`${join(dir, 'manifest.json')}: /documents/2/file: no existe`]);
       assert.equal(area.requests.length, 0);
+    });
+  });
+
+  test('un PDF no declarado en v3 no deja su nombre ni tamaño en los errores ni permite envíos', async () => {
+    await withArea(async (area) => {
+      const key = 'referencia-privada';
+      const dir = artifact(
+        [
+          { key: 'psa', version: 1 },
+          { key, version: 1 },
+        ],
+        [{ key: 'psa', version: 1 }],
+      );
+      const file = versionsOf(dir);
+      const data = JSON.parse(readFileSync(file, 'utf8'));
+      data.contract = 3;
+      data.type = 'web-app';
+      data.documents.psa.reviewedSha256 = 'a'.repeat(64);
+      writeFileSync(file, JSON.stringify(data));
+      const path = join(dir, 'manifest.json');
+      const manifest = JSON.parse(readFileSync(path, 'utf8'));
+      for (const entry of manifest.documents) entry.reviewedSha256 = 'a'.repeat(64);
+      writeManifest(dir, manifest);
+      const pdf = join(dir, `${key}.pdf`);
+      const bytes = readFileSync(pdf);
+      async function rejected(reason: string) {
+        const { result, lines } = await run(area, dir);
+        assert.deepEqual(problems(result), [`${path}: /documents/1/${reason}`]);
+        assert.deepEqual(lines, []);
+        assert.equal(area.requests.length, 0);
+      }
+      writeFileSync(pdf, Buffer.alloc(bytes.length));
+      await rejected('sha256: su SHA-256 no es el del manifiesto');
+      writeFileSync(pdf, '');
+      await rejected('bytes: el tamaño del PDF no coincide con el manifiesto');
+      rmSync(pdf);
+      await rejected('file: no existe');
+      mkdirSync(pdf);
+      await rejected('file: no es un fichero normal');
     });
   });
 

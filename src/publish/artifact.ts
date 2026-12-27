@@ -140,13 +140,6 @@ export function validateManifest(value: unknown): ManifestCheck {
   return issues.empty ? { ok: true, manifest: value as unknown as Manifest } : { ok: false, issues };
 }
 
-function pdfProblem(entry: ManifestDocument, pdf: Buffer): string | null {
-  if (pdf.byteLength !== entry.bytes) return `ocupa ${pdf.byteLength} bytes y el manifiesto dice ${entry.bytes}`;
-  if (createHash('sha256').update(pdf).digest('hex') !== entry.sha256) return 'su SHA-256 no es el del manifiesto';
-  if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') return 'no es un PDF';
-  return null;
-}
-
 /** Lee y valida el artefacto de una carpeta. Devuelve sus documentos en el orden del manifiesto. */
 export function readArtifact(dir: string): Checked<ArtifactDocument[]> {
   let entries: Dirent[];
@@ -176,12 +169,22 @@ export function readArtifact(dir: string): Checked<ArtifactDocument[]> {
     );
   }
   const documents: ArtifactDocument[] = [];
-  for (const document of checked.manifest.documents) {
-    const path = join(dir, document.file);
-    const pdf = readRegular(path, MAX_PDF_BYTES);
-    const problem = pdf.ok ? pdfProblem(document, pdf.bytes) : pdf.message;
-    if (problem !== null) problems.push(`${path}: ${problem}`);
-    else if (pdf.ok) documents.push({ entry: document, pdf: pdf.bytes });
+  const issues = new Issues();
+  for (const [index, document] of checked.manifest.documents.entries()) {
+    const path = pointer('/documents', index);
+    const pdf = readRegular(join(dir, document.file), MAX_PDF_BYTES);
+    if (!pdf.ok) {
+      issues.add(pointer(path, 'file'), pdf.message);
+    } else if (pdf.bytes.byteLength !== document.bytes) {
+      issues.add(pointer(path, 'bytes'), 'el tamaño del PDF no coincide con el manifiesto');
+    } else if (createHash('sha256').update(pdf.bytes).digest('hex') !== document.sha256) {
+      issues.add(pointer(path, 'sha256'), 'su SHA-256 no es el del manifiesto');
+    } else if (pdf.bytes.subarray(0, 5).toString('latin1') !== '%PDF-') {
+      issues.add(pointer(path, 'file'), 'no es un PDF');
+    } else {
+      documents.push({ entry: document, pdf: pdf.bytes });
+    }
   }
+  problems.push(...report(manifestPath, issues));
   return problems.length > 0 ? { ok: false, problems } : { ok: true, value: documents };
 }

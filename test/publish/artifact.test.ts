@@ -256,21 +256,21 @@ describe('validación del artefacto recibido', () => {
     writeFileSync(elsewhere, readFileSync(linked.pdfPath));
     rmSync(linked.pdfPath);
     symlinkSync(elsewhere, linked.pdfPath);
-    assert.deepEqual(problems(linked.dir), [`${linked.pdfPath}: es un enlace simbólico`]);
+    assert.deepEqual(problems(linked.dir), [`${linked.manifestPath}: /documents/0/file: es un enlace simbólico`]);
 
     const folder = artifact();
     rmSync(folder.pdfPath);
     mkdirSync(folder.pdfPath);
-    assert.deepEqual(problems(folder.dir), [`${folder.pdfPath}: no es un fichero normal`]);
+    assert.deepEqual(problems(folder.dir), [`${folder.manifestPath}: /documents/0/file: no es un fichero normal`]);
 
     const pipe = artifact();
     rmSync(pipe.pdfPath);
     execFileSync('mkfifo', [pipe.pdfPath]);
-    assert.deepEqual(problems(pipe.dir), [`${pipe.pdfPath}: no es un fichero normal`]);
+    assert.deepEqual(problems(pipe.dir), [`${pipe.manifestPath}: /documents/0/file: no es un fichero normal`]);
 
     const missing = artifact();
     rmSync(missing.pdfPath);
-    assert.deepEqual(problems(missing.dir), [`${missing.pdfPath}: no existe`]);
+    assert.deepEqual(problems(missing.dir), [`${missing.manifestPath}: /documents/0/file: no existe`]);
   });
 
   test('rechaza un PDF que no coincide con su entrada del manifiesto', () => {
@@ -278,13 +278,14 @@ describe('validación del artefacto recibido', () => {
     const pdf = readFileSync(altered.pdfPath);
     pdf[pdf.length - 2] = 0x41;
     writeFileSync(altered.pdfPath, pdf);
-    assert.deepEqual(problems(altered.dir), [`${altered.pdfPath}: su SHA-256 no es el del manifiesto`]);
+    assert.deepEqual(problems(altered.dir), [
+      `${altered.manifestPath}: /documents/0/sha256: su SHA-256 no es el del manifiesto`,
+    ]);
 
     const longer = artifact();
     writeFileSync(longer.pdfPath, Buffer.concat([readFileSync(longer.pdfPath), Buffer.from('x')]));
-    const bytes = longer.manifest.documents[0]?.bytes ?? 0;
     assert.deepEqual(problems(longer.dir), [
-      `${longer.pdfPath}: ocupa ${bytes + 1} bytes y el manifiesto dice ${bytes}`,
+      `${longer.manifestPath}: /documents/0/bytes: el tamaño del PDF no coincide con el manifiesto`,
     ]);
 
     const notPdf = artifact();
@@ -293,7 +294,7 @@ describe('validación del artefacto recibido', () => {
     const entry = notPdf.manifest.documents[0] as ManifestDocument;
     const { bytes: textBytes, sha256 } = manifestEntry({ ...entry, changes: entry.changes ?? [] }, text);
     writeManifest(notPdf.dir, { manifest: 1, documents: [{ ...entry, bytes: textBytes, sha256 }] });
-    assert.deepEqual(problems(notPdf.dir), [`${notPdf.pdfPath}: no es un PDF`]);
+    assert.deepEqual(problems(notPdf.dir), [`${notPdf.manifestPath}: /documents/0/file: no es un PDF`]);
   });
 
   test('da los fallos de todos los PDF a la vez', () => {
@@ -305,8 +306,8 @@ describe('validación del artefacto recibido', () => {
     rmSync(join(dir, 'documento-funcional.pdf'));
     writeFileSync(join(dir, 'casos-de-uso.pdf'), fakePdf('casos-de-usx'));
     assert.deepEqual(problems(dir), [
-      `${join(dir, 'documento-funcional.pdf')}: no existe`,
-      `${join(dir, 'casos-de-uso.pdf')}: su SHA-256 no es el del manifiesto`,
+      `${join(dir, 'manifest.json')}: /documents/0/file: no existe`,
+      `${join(dir, 'manifest.json')}: /documents/1/sha256: su SHA-256 no es el del manifiesto`,
     ]);
   });
 });
