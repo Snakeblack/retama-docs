@@ -119,7 +119,7 @@ describe('validación del artefacto recibido', () => {
         },
         [
           '/documents/0: la clave 10 no es un campo admitido (key, title, summary, position, version, file, bytes, ' +
-            'sha256, changes)',
+            'sha256, changes, reviewedSha256)',
         ],
       ],
       [

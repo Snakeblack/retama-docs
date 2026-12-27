@@ -233,7 +233,7 @@ describe('versiones y cambios de un documento, con Ajv', () => {
 
 describe('versión del contrato del fichero de versiones', () => {
   test('una versión posterior pide actualizar retama-docs', () => {
-    const checked = validateVersions({ contract: 3 });
+    const checked = validateVersions({ contract: 4 });
     assert.equal(checked.ok, false);
     if (checked.ok) return;
     assert.match(
@@ -299,5 +299,31 @@ describe('lectura del fichero de versiones', () => {
     const file = join(dir, 'valido.json');
     writeFileSync(file, JSON.stringify(withDocument({ version: 1, date: '2026-12-02' })));
     assert.equal(readVersions(file).ok, true);
+  });
+});
+
+describe('contrato de versiones v3', () => {
+  const accepts = schemaValidator('versions/v3');
+  for (const kind of ['valid', 'invalid'] as const) {
+    for (const { name, value } of examples('versions/v3', kind)) {
+      test(name, () => {
+        assert.equal(accepts(value), kind === 'valid');
+        assert.equal(validateVersions(value).ok, kind === 'valid');
+      });
+    }
+  }
+  test('solo la versión 3 admite la huella y exige 64 dígitos hexadecimales en minúscula', () => {
+    for (const reviewedSha256 of ['a'.repeat(63), 'F'.repeat(64), '0'.repeat(65), null, 1, 'a'.repeat(64)]) {
+      const file = {
+        contract: 3,
+        type: 'web-app',
+        project: 'Prueba',
+        documents: { psa: { date: '2026-12-26', version: 1, reviewedSha256 } },
+      };
+      const valid = reviewedSha256 === 'a'.repeat(64);
+      assert.equal(accepts(file), valid);
+      assert.equal(validateVersions(file).ok, valid);
+      assert.equal(validateVersions({ ...file, contract: 2 }).ok, false);
+    }
   });
 });

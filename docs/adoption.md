@@ -110,6 +110,26 @@ La carpeta de salida no puede existir ni estar dentro de un repositorio de git. 
 deja en ella un PDF por documento y `manifest.json`; si falla uno, no crea ninguno. El contenido y los PDF se quedan
 fuera del repositorio porque pueden llevar textos del cliente.
 
+## Revisar el contenido
+
+Para vincular cada versión a lo que has revisado, usa el [contrato 3](../contracts/versions/v3/README.md).
+La primera vez, prepara un borrador local con el contrato 2, con el tipo, las versiones, las fechas y los
+cambios definitivos. Si ya usas el 3 puedes conservar las huellas anteriores durante la revisión. Para
+añadir un documento nuevo, usa una copia local del borrador con el contrato 2 y sin las huellas.
+
+Tras exportar el contenido, genera una vista previa en una carpeta nueva fuera de Git.
+
+```sh
+node ../retama-docs/src/generate.ts --review --content ../contenido.json --versions docs/client/versions.json --out ../revision
+```
+
+Revisa los PDF. Si son correctos, pon `contract` a 3 y copia en el campo `reviewedSha256` de cada
+documento la huella de su clave en `../revision/review.json`. Si usaste un borrador aparte, pasa su
+ruta a `--versions` durante la revisión y guarda en el proyecto solo la declaración definitiva.
+Repite la generación normal sin `--review`. El CI usa siempre el modo normal. Una discrepancia detiene
+el lote completo. Repite la revisión al cambiar el contenido o la versión del generador. Para cambiar lo
+que ya ve el cliente, sube también la versión del documento y explica los cambios.
+
 ## Los workflows
 
 1. Copia `examples/documents.yml` en `.github/workflows/documents.yml` y `examples/documents-check.yml` en

@@ -49,6 +49,8 @@ export function checkDeclared(
         );
       }
     }
+    const reviewed = versions.contract === 3 ? versions.documents[entry.key]?.reviewedSha256 : undefined;
+    if (document.reviewedSha256 !== reviewed) add('reviewedSha256', 'la revisión no coincide con la del proyecto');
     const version = versions.documents[entry.key];
     if (!version) return;
     if (document.version !== version.version) add('version', `no es la que declara ${names.versions}`);

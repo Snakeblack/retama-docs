@@ -15,12 +15,14 @@ import { checkFigures } from './render/figures.ts';
 import { loadCoverage } from './render/glyphs.ts';
 import { checkCharacters, FONT_DIR, type RenderOptions, renderDocument } from './render/render.ts';
 import { type EnsureOptions, ensureTypst, Failure } from './render/typst.ts';
+import { reviewHash } from './review.ts';
 import { readVersions } from './versions/versions.ts';
 
 export interface GenerateOptions {
   content: string;
   versions: string;
   out: string;
+  review?: boolean;
   /** Solo para las pruebas: otra caché o descarga de Typst, otros documentos u otras fuentes o plantilla. */
   typst?: EnsureOptions;
   definitions?: readonly DocumentDefinition[];
@@ -76,8 +78,26 @@ export async function generate(options: GenerateOptions): Promise<Generated> {
   ];
   if (checked.length > 0) return { ok: false, problems: checked };
 
-  const typst = await ensureTypst(options.typst);
   const problems: string[] = [];
+  const reviews: Record<string, string> = Object.create(null);
+  if (options.review || versions.value.contract === 3) {
+    for (const document of documents) {
+      const digest = reviewHash(document);
+      reviews[document.key] = digest;
+      if (
+        !options.review &&
+        versions.value.contract === 3 &&
+        versions.value.documents[document.key]?.reviewedSha256 !== digest
+      ) {
+        problems.push(
+          document.key +
+            ': el contenido o el generador ha cambiado. Revisa el PDF con --review y actualiza reviewedSha256',
+        );
+      }
+    }
+    if (problems.length) return { ok: false, problems };
+  }
+  const typst = await ensureTypst(options.typst);
   const pdfs: { document: (typeof documents)[number]; pdf: Buffer }[] = [];
   for (const document of documents) {
     const rendered = await renderDocument(document, { ...options.render, typst });
@@ -86,11 +106,22 @@ export async function generate(options: GenerateOptions): Promise<Generated> {
   }
   if (problems.length > 0) return { ok: false, problems };
 
-  const manifest: Manifest = { manifest: 1, documents: pdfs.map(({ document, pdf }) => manifestEntry(document, pdf)) };
+  const manifest: Manifest = {
+    manifest: 1,
+    documents: pdfs.map(({ document, pdf }) => {
+      const entry = manifestEntry(document, pdf);
+      const digest = reviews[document.key];
+      if (digest && !options.review) entry.reviewedSha256 = digest;
+      return entry;
+    }),
+  };
   const work = await mkdtemp(join(dirname(out), '.retama-docs-'));
   try {
     for (const { document, pdf } of pdfs) await writeFile(join(work, `${document.key}.pdf`), pdf);
-    await writeFile(join(work, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
+    await writeFile(
+      join(work, options.review ? 'review.json' : MANIFEST_FILE),
+      `${JSON.stringify(options.review ? reviews : manifest, null, 2)}\n`,
+    );
     if (existsSync(out)) return { ok: false, problems: [`${options.out}: ya existe: indica una carpeta nueva`] };
     await rename(work, out);
   } finally {
@@ -99,13 +130,23 @@ export async function generate(options: GenerateOptions): Promise<Generated> {
   return { ok: true, manifest, warnings: minimumWarnings(versions.value, options.versions) };
 }
 
-const USAGE = 'uso: node src/generate.ts --content <fichero> --versions <fichero> --out <carpeta>';
+const USAGE = 'uso: node src/generate.ts --content <fichero> --versions <fichero> --out <carpeta> [--review]';
 
 async function main(): Promise<number> {
-  let values: { content?: string | undefined; versions?: string | undefined; out?: string | undefined };
+  let values: {
+    content?: string | undefined;
+    versions?: string | undefined;
+    out?: string | undefined;
+    review?: boolean | undefined;
+  };
   try {
     ({ values } = parseArgs({
-      options: { content: { type: 'string' }, versions: { type: 'string' }, out: { type: 'string' } },
+      options: {
+        content: { type: 'string' },
+        versions: { type: 'string' },
+        out: { type: 'string' },
+        review: { type: 'boolean' },
+      },
       strict: true,
     }));
   } catch (error) {
@@ -118,7 +159,7 @@ async function main(): Promise<number> {
     return 2;
   }
   try {
-    const result = await generate({ content, versions, out });
+    const result = await generate({ content, versions, out, review: values.review === true });
     if (!result.ok) {
       for (const problem of result.problems) console.error(problem);
       return 1;

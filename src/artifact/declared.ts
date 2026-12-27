@@ -43,7 +43,7 @@ export function declaredDocuments<T extends CatalogEntry>(
       }
     } else if (!data) {
       const fix =
-        versions.contract === 2
+        versions.contract !== 1
           ? 'quítalo, actualiza retama-docs o, si es a medida, dale custom'
           : 'quítalo o actualiza retama-docs';
       problems.push(`${name}: ${at}: retama-docs no conoce este documento (conoce ${knownKeys.join(', ')}): ${fix}`);

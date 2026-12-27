@@ -640,3 +640,30 @@ describe('recorrido completo del documento funcional', () => {
     });
   });
 });
+
+test('el contrato 3 exige que todas las huellas del manifiesto coincidan con las declaradas', async () => {
+  await withArea(async (area) => {
+    const dir = artifact(THREE);
+    const file = versionsOf(dir);
+    const data = JSON.parse(readFileSync(file, 'utf8'));
+    const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+    data.contract = 3;
+    data.type = 'web-app';
+    for (const entry of manifest.documents) {
+      data.documents[entry.key].reviewedSha256 = 'a'.repeat(64);
+      entry.reviewedSha256 = 'a'.repeat(64);
+    }
+    writeFileSync(file, JSON.stringify(data));
+    for (const hash of [undefined, 'b'.repeat(64), 'no válida']) {
+      manifest.documents[2].reviewedSha256 = hash;
+      writeManifest(dir, manifest);
+      assert.match(problems((await run(area, dir)).result).join(' '), /reviewedSha256/);
+      assert.equal(area.requests.length, 0);
+    }
+    area.current.set('documento-funcional', 1);
+    manifest.documents[2].reviewedSha256 = 'a'.repeat(64);
+    writeManifest(dir, manifest);
+    assert.equal((await run(area, dir)).result.ok, true);
+    assert.equal(area.requests.length, 3);
+  });
+});

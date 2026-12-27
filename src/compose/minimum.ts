@@ -23,7 +23,7 @@ const MINIMUM: Record<ProjectType, { label: string; documents: readonly { key: s
 
 /** Un aviso por cada documento del mínimo recomendado que no declara el fichero de versiones, que se nombra `name`. */
 export function minimumWarnings(versions: Versions, name: string): string[] {
-  if (versions.contract !== 2) return [];
+  if (versions.contract === 1) return [];
   const { label, documents } = MINIMUM[versions.type];
   return documents
     .filter(({ key }) => !Object.hasOwn(versions.documents, key))

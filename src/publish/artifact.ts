@@ -61,7 +61,7 @@ function entry(value: unknown, path: string, issues: Issues): void {
     issues.add(path, `debe ser un documento, un objeto con ${FIELDS.join(', ')} y, desde la versión 2, changes`);
     return;
   }
-  checkFields(value, path, FIELDS, ['changes'], issues);
+  checkFields(value, path, FIELDS, ['changes', 'reviewedSha256'], issues);
   const has = (field: string): boolean => Object.hasOwn(value, field);
   if (has('key') && !isDocumentKey(value.key)) {
     issues.add(
@@ -86,6 +86,9 @@ function entry(value: unknown, path: string, issues: Issues): void {
   }
   if (has('bytes') && !isWhole(value.bytes, 1, MAX_PDF_BYTES)) {
     issues.add(pointer(path, 'bytes'), `debe ser un entero de 1 a ${MAX_PDF_BYTES}, el tamaño del PDF en bytes`);
+  }
+  if (has('reviewedSha256') && !(typeof value.reviewedSha256 === 'string' && SHA256.test(value.reviewedSha256))) {
+    issues.add(pointer(path, 'reviewedSha256'), 'huella de revisión no válida');
   }
   if (has('sha256') && !(typeof value.sha256 === 'string' && SHA256.test(value.sha256))) {
     issues.add(pointer(path, 'sha256'), 'debe ser el SHA-256 del PDF: 64 cifras hexadecimales en minúscula');

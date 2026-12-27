@@ -68,6 +68,7 @@ alternativo. Los contratos están en `contracts/`.
 contracts/content/v1/    esquema, documentación y ejemplos del contenido
 contracts/versions/v1/   esquema, documentación y ejemplos del fichero de versiones
 contracts/versions/v2/   lo mismo de su versión 2, con el tipo de proyecto y los documentos a medida
+contracts/versions/v3/   añade la huella del contenido revisado a cada documento
 examples/                workflows de ejemplo que copian los proyectos, como dice la guía de adopción
 src/                     código que se ejecuta en los proyectos
 templates/               plantilla de Typst, con la marca de Retama
@@ -214,7 +215,12 @@ contenido y con el título de su fuente, y necesita al menos una (ADR 0009). Nin
 documentos a medida van detrás de los seis, en el orden del fichero. Su título sale en la portada, así que también se
 comprueba que las fuentes tienen cada uno de sus caracteres.
 
-La versión 2 del fichero declara también el tipo de proyecto, que da su mínimo recomendado de documentos, como dice el
+Desde el [contrato 3](../../contracts/versions/v3/README.md), cada documento lleva `reviewedSha256`
+(ADR 0010). La generación contrasta la composición y la versión del generador con esa huella antes de
+crear los PDF. El manifiesto la conserva para que se compare con la del proyecto al publicar. La vista
+previa local con `--review` escribe los PDF y `review.json` sin manifiesto y no se puede publicar.
+
+Desde la versión 2 el fichero declara también el tipo de proyecto, que da su mínimo recomendado de documentos, como dice el
 [alcance funcional](../product/functional-scope.md#mínimo-recomendado-por-tipo-de-proyecto). Si el fichero no
 declara alguno, la generación escribe en la salida de error una línea por cada uno, después de crear los PDF, y
 termina bien:
