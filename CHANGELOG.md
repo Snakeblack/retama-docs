@@ -5,6 +5,8 @@ y las versiones, [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-27
+
 ### Fixed
 - Los errores de validación de los PDF identifican el documento por su índice en el manifiesto sin revelar su nombre ni su tamaño (redact-pdf-errors)
 
